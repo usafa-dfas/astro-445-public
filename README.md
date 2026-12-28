@@ -2,7 +2,7 @@
 
 Self-contained interactive HTML apps for lecture. The menu is `index.html` at the repo root.
 
-This repo is the private working copy. On every push to `main`, the workflow in `.github/workflows/publish.yml` copies the apps to the public repo [`usafa-dfas/astro-445-apps`](https://github.com/usafa-dfas/astro-445-apps), which serves them with GitHub Pages at https://usafa-dfas.github.io/astro-445-apps/. Make changes here, never in the public repo.
+This repo is public. GitHub Pages serves it directly from `main` at https://usafa-dfas.github.io/astro-445-public/.
 
 ## Apps
 | Folder | App |
@@ -30,36 +30,13 @@ This repo is the private working copy. On every push to `main`, the workflow in 
 ## Adding a lesson
 1. Create a folder, e.g. `nutation-demo/`, and put the app in `nutation-demo/index.html`.
 2. Copy the `<a class="card">` block in the root `index.html`, and change the link and text.
-3. `git add . && git commit -m "Add nutation demo" && git push` to `main`. The publish workflow copies it to the public repo, and Pages redeploys a minute or two later.
+3. `git add . && git commit -m "Add nutation demo" && git push` to `main`. Pages redeploys the site a minute or two later.
 
 Apps load Three.js and fonts from public CDNs, so viewers need an internet connection.
 
 The Star Tracker Explorer embeds star positions from the [HYG database](https://github.com/astronexus/HYG-Database) (v4.1, CC BY-SA 4.0): the stars brighter than magnitude 5, with close pairs merged.
 
 ## Publishing
-The workflow copies everything except `README.md`, `CLAUDE.md`, `.gitattributes` and the `.git`, `.github` and `.claude` folders, and deletes from the public repo anything deleted here. It also writes a short README into the public repo. Anyone can read the published apps' source in their browser; keeping this repo private hides only its history and the files above.
+There is no build step or publish workflow. Pages is set to deploy from the `main` branch, `/ (root)` folder (Settings → Pages), so merging to `main` updates the site.
 
-One-time setup:
-1. **Create the public repo.** Create `usafa-dfas/astro-445-apps` as a public repo. It can start empty.
-2. **Make a deploy key.** On your own computer run `ssh-keygen -t ed25519 -C "astro-445 publish" -f astro445_deploy -N ""`. This makes `astro445_deploy` (private) and `astro445_deploy.pub` (public).
-3. **Give the public repo the public half.** In `astro-445-apps`, open Settings → Deploy keys → Add deploy key. Paste the contents of `astro445_deploy.pub` and tick **Allow write access**.
-4. **Give this repo the private half.** In `Astro-445`, open Settings → Secrets and variables → Actions → New repository secret. Name it `PUBLIC_DEPLOY_KEY` and paste the whole contents of `astro445_deploy`, including the BEGIN and END lines. Then delete both key files from your computer.
-5. **Run the first publish.** Push to `main`, or open Actions → "Publish apps to the public site" → Run workflow. Check that `astro-445-apps` now holds the apps.
-6. **Turn on Pages for the public repo.** In `astro-445-apps`, open Settings → Pages → Deploy from a branch → `main` / root.
-7. **Make this repo private.** In `Astro-445`, first turn off its Pages site (Settings → Pages), then open Settings → General → Danger Zone → Change visibility → Private. The old address https://usafa-dfas.github.io/Astro-445/ stops working; share the new one.
-
-If the workflow fails, its log says why. The usual causes are a missing secret, a deploy key added without write access, or an organization policy that disables deploy keys or Actions on private repos.
-
-### Publishing from your own computer
-If Actions can't run (for example, while the organization's billing is locked), publish by hand with a script in `tools/`. It fetches `main` from GitHub, copies the same files the workflow would, and pushes one commit to the public repo. You don't need a local copy of either repo, and nothing on your computer is changed. It signs in to GitHub as you, so you need write access to `astro-445-apps`, and it needs [git](https://git-scm.com/downloads).
-
-1. **Merge your changes into `main` first.** The script publishes `main` exactly as it is on GitHub.
-2. **Download the script.** On GitHub, open `tools/publish.ps1` (Windows) or `tools/publish.sh` (Mac/Linux) and use "Download raw file".
-3. **Run it from the folder you saved it to.**
-   - Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File publish.ps1`
-   - Mac/Linux: `bash publish.sh`
-
-   The first time, git opens a browser window to sign in to GitHub.
-4. **Wait for Pages.** It refreshes the site a minute or two after the push.
-
-Add `-DryRun` (Windows) or `--dry-run` (Mac/Linux) to see what would change without pushing. If git says it doesn't know who you are, run `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"` once.
+Every file in this repo is public, and so is its history on every branch. Never commit solutions, answer keys, quizzes, exams or other instructor-only material here, even on a branch. Those belong in the course's private instructor-only repo.
