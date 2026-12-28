@@ -65,6 +65,27 @@ footer { color: var(--muted); font-size: 14px; }
       <span class="eqn">I₁ω₁² + I₂ω₂² + I₃ω₃² = 2T</span>
       <span class="go">Open →</span>
     </a>
+    <a class="card" href="attitude-sensor-tour/">
+      <span class="topic">Sensors and actuators · Lesson 22</span>
+      <h2>Attitude Sensor Tour</h2>
+      <p>How each attitude sensor works and what it leaves unknown: sun sensor cells, the Earth's horizon, the magnetic field around an orbit, star streaks, the Sagnac effect in fiber optic and ring laser gyros, a MEMS Coriolis gyro, and an accelerometer that reads zero in orbit.</p>
+      <span class="eqn">Δt = 4AΩ/c², &nbsp;ρ = asin(R/(R + h))</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="star-tracker-explorer/">
+      <span class="topic">Sensors and actuators · Lesson 22</span>
+      <h2>Star Tracker Explorer</h2>
+      <p>Wahba's problem with real stars. A star tracker measures star directions in the body frame, and Davenport's q-method turns them into the attitude, step by step: the matrix K, its eigenvalues, the residual, pointing versus roll accuracy, the Appendix A sun sensor and magnetometer, and a drifting gyro reset by star fixes.</p>
+      <span class="eqn">Kq = λq, &nbsp;λ<sub>max</sub> → q̂</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="attitude-actuator-explorer/">
+      <span class="topic">Sensors and actuators · Lesson 22</span>
+      <h2>Attitude Actuator Explorer</h2>
+      <p>One spacecraft makes the same slew four ways: reaction wheels, control moment gyroscopes, thrusters, and magnetic torque rods. Watch wheels saturate under a steady push, a pyramid survive a failed wheel, CMGs go singular, thrusters limit-cycle in their deadband, and torque rods stall about the field.</p>
+      <span class="eqn">g = m × B, &nbsp;ḣ = −g<sub>cmd</sub></span>
+      <span class="go">Open →</span>
+    </a>
     <a class="card" href="spinning-top-explorer/">
       <span class="topic">Spin stabilization · Lesson 23</span>
       <h2>Spinning Top Explorer</h2>
@@ -91,6 +112,69 @@ footer { color: var(--muted); font-size: 14px; }
       <h2>Gyrostat Explorer</h2>
       <p>A platform with a momentum wheel, run with three wheel momenta side by side. Watch the wheel lift an intermediate-axis spin out of the unstable band, see a damper separate two designs with identical rigid poles, and hold a still platform with momentum bias.</p>
       <span class="eqn">I<sub>a</sub>′ = I<sub>a</sub> + h<sub>s</sub>/ω<sub>a</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="momentum-precession-explorer/">
+      <span class="topic">Multispin vehicles · Lesson 27</span>
+      <h2>Momentum Precession Explorer</h2>
+      <p>A steady torque acts on a platform held steady by a spinning wheel. How far and how fast does its pointing move, and how big must the wheel be? Fly three wheels against a requirement, watch the cycloid of precession and nutation, read the smallest wheel off a sizing chart, and compare outside and internal damping.</p>
+      <span class="eqn">c/h<sub>s</sub>, &nbsp;cI<sub>t</sub>/h<sub>s</sub>², &nbsp;h<sub>s</sub>/I<sub>t</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="gravity-gradient-explorer/">
+      <span class="topic">Gravity gradient · Lessons 28–29</span>
+      <h2>Gravity-Gradient Explorer</h2>
+      <p>Gravity pulls harder on the near end of a long satellite. Which way must it fly to stay pointed at the Earth? Fly three satellites in the orbit frame, size the torque from the Lesson 28 appendix, and place them on the stability map: option A against option B, and gyroscopic stability that damping destroys.</p>
+      <span class="eqn">g = 3ω<sub>c</sub>² c<sup>×</sup>Ic, &nbsp;I<sub>p</sub> &gt; I<sub>r</sub> &gt; I<sub>y</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="libration-capture-explorer/">
+      <span class="topic">Gravity gradient · Lesson 30</span>
+      <h2>Libration Capture Explorer</h2>
+      <p>A gravity-gradient satellite swings like a pendulum and never stops on its own. Follow large swings and tumbles on the phase plane, add a damper and watch the swing decay, and see a tumbling satellite captured the right way up or upside down.</p>
+      <span class="eqn">θ̈ + 2ζω<sub>l</sub>θ̇ + (ω<sub>l</sub>²/2) sin 2θ = 0</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="reaction-wheel-dynamics-explorer/">
+      <span class="topic">Active control · Lesson 33</span>
+      <h2>Reaction Wheel Dynamics Explorer</h2>
+      <p>The plant model for an Earth-pointing satellite with three reaction wheels. See every term of the torque balance, watch roll-wheel momentum migrate to the yaw wheel, fill the wheels to saturation and dump them, and catch the classic simulation mistakes by their symptoms.</p>
+      <span class="eqn">I<sub>T</sub>ω̇ = … − ω<sub>B</sub> × (I<sub>T</sub>ω<sub>B</sub> + h<sub>w</sub>) + g<sub>c</sub> …, &nbsp;ḣ<sub>w</sub> = −g<sub>c</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="linearization-explorer/">
+      <span class="topic">Active control · Lesson 34</span>
+      <h2>Linearization Explorer</h2>
+      <p>How good is the linear model? Fly the nonlinear satellite beside its linear shadow, read the nine-state A matrix and its pitch / roll–yaw split, and name every eigenvalue: pitch libration, wheel nutation and the orbit-rate mode.</p>
+      <span class="eqn">ẋ = Ax + Bu, &nbsp;A = ∂f/∂x at ω = 0, q = [1 0 0 0], h = h<sub>nom</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="lqr-design-explorer/">
+      <span class="topic">Active control · Lesson 35</span>
+      <h2>LQR Design Explorer</h2>
+      <p>What do Q and R do? Design three pitch controllers by Bryson's rule or by hand, see the gain come out of the Riccati equation, follow the poles as the weights change, and watch the response cost exactly x₀ᵀPx₀.</p>
+      <span class="eqn">J = ∫(xᵀQx + uᵀRu) dt, &nbsp;K = R⁻¹BᵀP</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="lqr-tuning-lab/">
+      <span class="topic">Active control · Lesson 36</span>
+      <h2>LQR Tuning Lab</h2>
+      <p>Can you tune an LQR that meets all four requirements on the real satellite? Three designs slew 30° and hold against a disturbance with a torque-limited wheel, scored PASS or FAIL, with integral action, windup, momentum weighting and the error quaternion.</p>
+      <span class="eqn">u = sat(−K[z, δq, ω]), &nbsp;ż = δq</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="thruster-phase-plane/">
+      <span class="topic">Nonlinear control · Lesson 38</span>
+      <h2>Thruster Phase Plane Explorer</h2>
+      <p>Can an on-off thruster stop a tumble? Detumble three satellites with P or PD switching laws on the phase plane, watch P conserve energy while PD captures the satellite on its switching line, trade the slope of the line against its sliding region, and race PD against a coast-then-brake parabolic law.</p>
+      <span class="eqn">u = T sgn(−k<sub>p</sub>θ − k<sub>d</sub>θ̇), &nbsp;θ̇ = −λθ</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="limit-cycle-explorer/">
+      <span class="topic">Nonlinear control · Lessons 39–40</span>
+      <h2>Limit Cycle &amp; Deadband Explorer</h2>
+      <p>Why does a thruster delay make an on-off controller fire for ever? Predict the limit cycle with describing functions and the gain margin, compare it with the simulation, then size a deadband that removes it.</p>
+      <span class="eqn">N(A) = 4T/πA = g.m., &nbsp;d &gt; 2T/(π g.m.)</span>
       <span class="go">Open →</span>
     </a>
   </section>

@@ -1,0 +1,1571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Limit Cycle Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console (matches the Lesson 23 to 38 apps). Control rail | three satellites beside a describing-function, loop or phase-plane pane, over a history strip | analysis rail */
+:root {
+  --scheme: light;
+  --paper: #eaedf0;
+  --panel: #f9fafb;
+  --view: #f3f5f7;
+  --ink: #141a21;
+  --muted: #586370;
+  --rule: #cfd5dc;
+  --run0: #2257c2;
+  --run1: #cc2b26;
+  --run2: #1b8655;
+  --paxis: #47515d;
+  --frame: #6a7582;
+  --hw: #c97a00;
+  --pos: #08808f;
+  --neg: #a3366f;
+  --cmd: #7340c2;
+  --ggt: #08808f;
+  --gyro: #e07a14;
+  --dist: #a3366f;
+  --ax1: #cc2b26;
+  --ax2: #1b8655;
+  --ax3: #2257c2;
+  --face: #c97a00;
+  --good: #1b8655;
+  --warn: #b86e00;
+  --bad: #cc2b26;
+  --hull: #c5ccd4;
+  --hull-top: #9aa5b1;
+  --edge: #47515d;
+  --earth: #3f7cb8;
+  --earth-line: #a9c6e3;
+  --accent: #c97a00;
+  --on-accent: #1a1305;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --run0: #5b96ff; --run1: #ff5d51; --run2: #45c58c;
+    --paxis: #b8c0ca; --frame: #7f8a97; --hw: #ffb01f; --pos: #35c3cc; --neg: #ff7ab8; --cmd: #ac8dff; --ggt: #35c3cc; --gyro: #ffa24a; --dist: #ff7ab8; --ax1: #ff5d51; --ax2: #45c58c; --ax3: #5b96ff; --face: #ffb01f;
+    --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51;
+    --hull: #4a5561; --hull-top: #6b7784; --edge: #aab4bf;
+    --earth: #3a74ad; --earth-line: #6f9bc6;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --run0: #5b96ff; --run1: #ff5d51; --run2: #45c58c;
+  --paxis: #b8c0ca; --frame: #7f8a97; --hw: #ffb01f; --pos: #35c3cc; --neg: #ff7ab8; --cmd: #ac8dff; --ggt: #35c3cc; --gyro: #ffa24a; --dist: #ff7ab8; --ax1: #ff5d51; --ax2: #45c58c; --ax3: #5b96ff; --face: #ffb01f;
+  --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51;
+  --hull: #4a5561; --hull-top: #6b7784; --edge: #aab4bf;
+  --earth: #3a74ad; --earth-line: #6f9bc6;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  color-scheme: dark;
+}
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.lede b { color: var(--ink); font-weight: 600; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; align-content: start; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 54px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+.subnote { margin: -6px 0 0 62px; font-family: var(--f-num); font-size: 11.5px; color: var(--muted); }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+/* three number boxes side by side, one per axis */
+.trio { display: grid; grid-template-columns: 54px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.trio .lab { font-size: 13px; line-height: 1.15; padding-bottom: 5px; }
+.trio .lab .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; }
+.trio label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: center; }
+.trio label .sym { color: var(--ink); }
+.trio label.idle { opacity: 0.55; }
+.trio label .nu { display: none; font-size: 10.5px; font-style: italic; }
+.trio label.idle .nu { display: block; }
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 54px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg.wrap { flex-wrap: wrap; row-gap: 4px; }
+.runedit .seg .btn { padding: 3px 8px; font-size: 13px; }
+.runedit { display: grid; gap: 9px; padding-left: 8px; border-left: 3px solid var(--sw); }
+.runedit [hidden] { display: none !important; }
+#runSeg .btn { padding: 4px 10px; }
+#runSeg .btn .sw { width: 9px; height: 9px; margin-right: 5px; }
+.swaps .btn { padding: 3px 8px; font-size: 12.5px; }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+#gl, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#pp { touch-action: none; }
+#pp.grab { cursor: grab; }
+#pp.panning { cursor: grabbing; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; text-align: center;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.vlabel .ex { display: block; font-family: var(--f-num); font-size: 11px; font-weight: 400; color: var(--muted); }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; margin: 0; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; right: 10px; width: max-content; max-width: calc(100% - 20px); font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.overlay[hidden] { display: none !important; }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn, .hist-head > .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.question { margin: 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--earth); background: var(--view); border-radius: 0 5px 5px 0; }
+.question .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+.st[data-s="na"] { color: var(--muted); }
+
+/* runs as columns, quantities as rows */
+table.lanes { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+table.lanes col.k { width: 37%; }
+table.lanes th { font-size: 12.5px; font-weight: 700; text-align: right; padding: 0 0 5px 4px; line-height: 1.15; color: var(--c, var(--muted)); }
+table.lanes th:first-child { text-align: left; padding-left: 0; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+table.lanes td { font-family: var(--f-num); font-size: 12px; text-align: right; padding: 4px 0 4px 4px; border-top: 1px solid var(--rule); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.lanes td:first-child { font-family: var(--f-ui); font-size: 13.5px; color: var(--muted); text-align: left; padding-left: 0; white-space: normal; }
+table.lanes td:first-child .u { font-family: var(--f-num); font-size: 10.5px; }
+table.lanes td .st { font-size: 11px; padding: 0 5px; }
+table.lanes tr.sep td { border-top: 2px solid var(--rule); }
+table.lanes td.bad { color: var(--bad); }
+table.lanes td.good { color: var(--good); }
+table.lanes td.wrap { white-space: normal; line-height: 1.25; }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist li[data-s="warn"] .mk { border-color: var(--warn); color: var(--warn); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+.eqs .note { font-family: var(--f-ui); }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) minmax(340px, 1fr); }
+  .stage { grid-template-rows: minmax(700px, auto) auto 230px; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 400px; }
+  .tclock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+table.modes col.k { width: 46%; }
+table.modes td { white-space: normal; }
+.runedit-in { display: grid; gap: 9px; }
+.runedit-in[hidden] { display: none; }
+.pp-legend { position: absolute; right: 22px; top: 82px; display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: right; pointer-events: none; padding: 3px 7px; border-radius: 5px; background: color-mix(in srgb, var(--view) 85%, transparent); }
+.pp-legend:empty { display: none; }
+.viewbar .seg[hidden] { display: none; }
+.pp-legend span::before { content: ""; display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--c); margin-right: 5px; vertical-align: 3px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lessons 39–40 · Nonlinear control (2, 3)</div>
+      <h1>Limit Cycle &amp; Deadband Explorer</h1>
+    </div>
+    <p class="lede">A real thruster valve takes time to open and close. That small delay turns the chattering of an on-off controller into a limit cycle: the thruster never stops firing. <b>Why does the delay cause it, how big is it, and how wide must a deadband be to remove it?</b> Describing functions answer all three.</p>
+    <div class="top-actions">
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the 3D view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>P</kbd></dt><dd>Next pane</dd>
+            <dt><kbd>Z</kbd></dt><dd>History: whole run or the last few seconds</dd>
+            <dt>Scroll</dt><dd>Phase plane: zoom about the pointer; over an axis, or with <kbd>Shift</kbd> for the rate axis, one axis only. Drag to pan, double-click to fit</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Edit run 1, 2 or 3</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="l39">Lesson 39<small>delay → limit cycle</small></button>
+        <button class="btn" type="button" data-preset="period">Delay sets period<small>td 0.05, 0.2, 0.5 s</small></button>
+        <button class="btn" type="button" data-preset="gains">Gains and size<small>kd 20, 50, 200</small></button>
+        <button class="btn" type="button" data-preset="l40">Lesson 40<small>deadband 0, ½, 2 dmin</small></button>
+        <button class="btn" type="button" data-preset="margin">Why 2 × dmin<small>1, 1.5, 2 dmin</small></button>
+        <button class="btn" type="button" data-preset="width">Deadband width<small>2, 5, 10 dmin</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Satellite and thruster</h2>
+      <div class="slider">
+        <label for="TR" title="Torque of the thruster pair about pitch"><span class="sym">T</span><span class="u">N·m</span></label>
+        <input type="range" id="TR" min="-4" max="-1.5" step="0.01" aria-label="Thruster torque slider, logarithmic">
+        <input type="number" id="TN" min="1e-6" step="any" aria-label="Thruster torque, N·m">
+      </div>
+      <div class="slider">
+        <label for="IpR" title="Pitch moment of inertia"><span class="sym">I<sub>p</sub></span><span class="u">kg·m²</span></label>
+        <input type="range" id="IpR" min="5" max="100" step="1" aria-label="Pitch inertia slider">
+        <input type="number" id="IpN" min="1" step="any" aria-label="Pitch inertia, kg·m²">
+      </div>
+      <div class="slider">
+        <label for="gdR" title="A constant disturbance torque on pitch; 0 for none"><span class="sym">g<sub>d</sub></span><span class="u">N·m</span></label>
+        <input type="range" id="gdR" min="-7" max="-4" step="0.01" aria-label="Disturbance torque slider, logarithmic; the far left is none">
+        <input type="number" id="gdN" min="0" step="any" aria-label="Disturbance torque, N·m">
+      </div>
+      <div class="slider">
+        <label for="durR" title="Length of each run">run<span class="u">s</span></label>
+        <input type="range" id="durR" min="1" max="3.5" step="0.01" aria-label="Run length slider, logarithmic">
+        <input type="number" id="durN" min="5" step="any" aria-label="Run length, s">
+      </div>
+      <label class="check"><input type="checkbox" id="chkGG"> Gravity-gradient torque on pitch</label>
+    </section>
+
+    <section class="group">
+      <h2>Three runs <span class="unit">PD, delay, deadband</span></h2>
+      <div class="seg" role="group" aria-label="Run to edit" id="runSeg">
+        <button class="btn" type="button" data-edit="0"><span class="sw" style="--sw:var(--run0)"></span>Run 1</button>
+        <button class="btn" type="button" data-edit="1"><span class="sw" style="--sw:var(--run1)"></span>Run 2</button>
+        <button class="btn" type="button" data-edit="2"><span class="sw" style="--sw:var(--run2)"></span>Run 3</button>
+      </div>
+      <div class="runedit" id="runEdit" style="--sw:var(--run0)">
+        <div class="trio">
+          <div class="lab">Law<span class="u">PD, delay</span></div>
+          <label><span><span class="sym">k</span><sub>p</sub></span><input type="number" id="kp" min="0" step="any" aria-label="kp, proportional gain"></label>
+          <label><span><span class="sym">k</span><sub>d</sub></span><input type="number" id="kd" min="0" step="any" aria-label="kd, derivative gain"></label>
+          <label title="The thruster's delay between command and torque"><span><span class="sym">t</span><sub>d</sub>, s</span><input type="number" id="td" min="0" step="any" aria-label="Thruster delay, s"></label>
+        </div>
+        <div class="trio">
+          <div class="lab">Deadband<span class="u">on u*</span></div>
+          <label title="Thruster off while |u*| ≤ d"><span><span class="sym">d</span></span><input type="number" id="dd" min="0" step="any" aria-label="Deadband d on the relay input"></label>
+          <label title="The deadband as a multiple of the smallest one that removes the limit cycle, 2T/(π gm)"><span>× <span class="sym">d</span><sub>min</sub></span><input type="number" id="dk" min="0" step="any" aria-label="Deadband as a multiple of d_min"></label>
+          <span></span>
+        </div>
+        <div class="trio">
+          <div class="lab">Start<span class="u">pitch, rate</span></div>
+          <label><span><span class="sym">θ</span><sub>0</sub>, deg</span><input type="number" id="th0" step="any" aria-label="Initial pitch angle, deg"></label>
+          <label><span><span class="sym">θ̇</span><sub>0</sub>, °/s</span><input type="number" id="w0" step="any" aria-label="Initial pitch rate, deg/s"></label>
+          <span></span>
+        </div>
+        <p class="note" id="runNote"></p>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="chkPred"> Predicted limit-cycle amplitude on the history</label>
+        <label class="check"><input type="checkbox" id="chkLabels"> Labels</label>
+      </div>
+      <p class="note">A plume shows which thruster pair is firing; a limit cycle shows as a steady flicker between the two. The controller samples every millisecond, so the shortest delay it can model is 1 ms.</p>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+        <canvas id="gl" aria-label="3D view of the three satellites"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Orbit frame, pitch</div>
+        <div class="overlay legend" role="group" aria-label="Runs to show" id="runChips">
+          <button class="chip" type="button" data-run="0" style="--sw:var(--run0)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+          <button class="chip" type="button" data-run="1" style="--sw:var(--run1)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+          <button class="chip" type="button" data-run="2" style="--sw:var(--run2)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction">
+            <button class="btn" type="button" data-view="iso">Iso</button>
+            <button class="btn" type="button" data-view="top">Top</button>
+            <button class="btn" type="button" data-view="side">Side</button>
+          </div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+        <div class="overlay exag">true attitude · plume = thruster pair firing</div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <canvas id="pp" aria-label="Describing function, loop frequency response or phase plane"></canvas>
+        <div class="overlay vtitle" id="paneTitle">Describing function</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg">
+            <button class="btn" type="button" data-pane="df">N(A)</button>
+            <button class="btn" type="button" data-pane="bode">Loop</button>
+            <button class="btn" type="button" data-pane="phase">Phase plane</button>
+          </div>
+          <div class="seg" role="group" aria-label="Phase plane range" id="ppSeg">
+            <button class="btn" type="button" data-pp="all">Whole run</button>
+            <button class="btn" type="button" data-pp="late">Last seconds</button>
+          </div>
+        </div>
+        <div class="overlay panecap" id="paneCap"></div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-1" max="2.5" step="0.01" aria-label="Simulation speed relative to real time">
+        <input type="number" id="speedN" min="0.1" max="316" step="any" aria-label="Simulation speed, times real time" title="Type a speed, times real time, from 0.1 to 316"><span class="speedX" aria-hidden="true">×</span>
+        <output id="speedOut"></output>
+      </div>
+      <span class="phase-chip" id="phaseChip">—</span>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="th">Pitch <span class="sym">θ</span></button>
+          <button class="btn" type="button" data-q="us">Relay input <span class="sym">u</span>*</button>
+          <button class="btn" type="button" data-q="u">Thruster</button>
+          <button class="btn" type="button" data-q="on">Firing time</button>
+        </div>
+        <button class="btn" type="button" id="zoomBtn" aria-pressed="false">Last seconds</button>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="History plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <p class="question"><span class="lbl">The question</span>Why does a thruster delay cause a limit cycle, how big is it, and how wide must a deadband be to remove it?</p>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Limit cycle</dt>
+          <dd>A steady oscillation that the system keeps up by itself. Larger oscillations shrink back to it and smaller ones grow to it.</dd>
+          <dt>Describing function N(A)</dt>
+          <dd>The gain of a nonlinearity for a sinusoid of amplitude A: the fundamental of its output divided by its input. For a relay it is 4T/πA: huge for small inputs, small for large ones.</dd>
+          <dt>Gain margin</dt>
+          <dd>How much the loop gain can grow before the loop goes unstable, measured where the phase reaches −180°. A delay adds phase lag, so it gives the loop a finite gain margin.</dd>
+          <dt>Deadband</dt>
+          <dd>The thruster stays off while |u*| ≤ d. That caps the relay's gain at 2T/πd, so it can be kept below the gain margin.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Prediction and measurement</h2>
+      <table class="lanes">
+        <colgroup><col class="k"><col><col><col></colgroup>
+        <thead><tr><th>Run</th><th style="--c:var(--run0)">1</th><th style="--c:var(--run1)">2</th><th style="--c:var(--run2)">3</th></tr></thead>
+        <tbody id="runBody"></tbody>
+      </table>
+      <p class="note" id="runTabNote"></p>
+    </section>
+
+    <section class="group">
+      <h2>Checks worth running</h2>
+      <ul class="checklist" id="checks"></ul>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div>
+          <div class="lab">Loop</div>
+          <div><i>G</i>(<i>s</i>) = 1/(<i>I</i><sub>p</sub><i>s</i>² + 3<i>ω</i><sub>c</sub>²(<i>I</i><sub>r</sub> − <i>I</i><sub>y</sub>)), &nbsp;<i>K</i>(<i>s</i>) = <i>k</i><sub>p</sub> + <i>k</i><sub>d</sub><i>s</i>, &nbsp;delay e<sup>−<i>st</i><sub>d</sub></sup></div>
+          <div>1 + <i>G</i>(<i>s</i>)<i>K</i>(<i>s</i>)<i>N</i>(<i>A</i>)e<sup>−<i>st</i><sub>d</sub></sup> = 0 &nbsp;⇒&nbsp; <i>N</i>(<i>A</i>) = g.m. at <i>ω</i><sub>g.m.</sub>, where ∠<i>GK</i>e<sup>−<i>jωt</i><sub>d</sub></sup> = −180°</div>
+        </div>
+        <div class="box">
+          <div class="lab">Describing functions</div>
+          <div>ideal relay: <i>N</i>(<i>A</i>) = 4<i>T</i>/π<i>A</i>, &nbsp;limit cycle <i>A</i><sub>g.m.</sub> = 4<i>T</i>/(π g.m.)</div>
+          <div>deadband: <i>N</i>(<i>A</i>) = (4<i>T</i>/π<i>A</i>)√(1 − (<i>d</i>/<i>A</i>)²), peak 2<i>T</i>/π<i>d</i> at <i>A</i> = √2 <i>d</i></div>
+          <div>no limit cycle if <i>d</i> &gt; <i>d</i><sub>min</sub> = 2<i>T</i>/(π g.m.); use about 2<i>d</i><sub>min</sub></div>
+        </div>
+        <div>
+          <div class="lab">Pitch amplitude and period</div>
+          <div><i>θ</i> amplitude ≈ 4<i>T</i>/(π<i>I</i><sub>p</sub><i>ω</i><sub>g.m.</sub>²), &nbsp;period 2π/<i>ω</i><sub>g.m.</sub> ≈ 4<i>t</i><sub>d</sub> when <i>k</i><sub>d</sub><i>ω</i> ≫ <i>k</i><sub>p</sub></div>
+        </div>
+        <p class="note">The controller samples every 1 ms and the thruster carries out each command t<sub>d</sub> later; each step is exact for the constant thruster torque, with gravity gradient and the disturbance added. The measured amplitudes and period come from the last stretch of each run (half the range of u* and θ, and the spacing of the zero crossings of u*).</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-3) return sci(x, Math.max(0, sig - 2));
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+/* a setting as typed: three significant figures, no trailing zeros */
+const fn = (v) => (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5) ? sci(+v.toPrecision(3), 1).replace('.0 ×', ' ×') : String(+v.toPrecision(3)).replace('-', MINUS));
+const pow10 = (e) => '10' + String(e).split('').map((c) => SUP[c]).join('');
+const SYM = (s) => `<span class="sym">${s}</span>`;
+/* a vector with each part as a number to 2 significant figures, or 0 */
+const vsci = (v, tiny) => `[${v.map((x) => (Math.abs(x) < (tiny || 1e-15) ? '0' : sci(x, 2))).join(', ')}]`;
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const add = (...vs) => [0, 1, 2].map((i) => vs.reduce((s, v) => s + v[i], 0));
+const scl = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (q) => [q[0], -q[1], -q[2], -q[3]];
+const qaa = (x, y, z, a) => { const s = Math.sin(a / 2); return [Math.cos(a / 2), x * s, y * s, z * s]; };
+/* qrot(q, v_body) = v_orbit; the notes' Q_P/O is the transpose of this rotation */
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+function qFromCols(a, b, c) {
+  const m00 = a[0], m11 = b[1], m22 = c[2], tr = m00 + m11 + m22;
+  let q;
+  if (tr > 0) { const s = 2 * Math.sqrt(tr + 1); q = [0.25 * s, (b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s]; }
+  else if (m00 > m11 && m00 > m22) { const s = 2 * Math.sqrt(1 + m00 - m11 - m22); q = [(b[2] - c[1]) / s, 0.25 * s, (b[0] + a[1]) / s, (c[0] + a[2]) / s]; }
+  else if (m11 > m22) { const s = 2 * Math.sqrt(1 + m11 - m00 - m22); q = [(c[0] - a[2]) / s, (b[0] + a[1]) / s, 0.25 * s, (c[1] + b[2]) / s]; }
+  else { const s = 2 * Math.sqrt(1 + m22 - m00 - m11); q = [(a[1] - b[0]) / s, (c[0] + a[2]) / s, (c[1] + b[2]) / s, 0.25 * s]; }
+  return q;
+}
+
+
+/* =========================================================
+   Physics: pitch with a delayed on-off thruster, and its describing-function analysis
+   ========================================================= */
+const MU = 3.986004418e14, RE = 6378.137e3, WC = Math.sqrt(MU / Math.pow(RE + 600e3, 3)), DIRY = 10;   // Ir - Iy, kg m^2
+const DT = 0.001;   // controller sample time, s
+const kgg = () => (S.gg ? 3 * WC * WC * DIRY : 0);   // N m/rad
+const wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU);
+const ustar = (D, th, w) => -D.kp * th - D.kd * w;
+const relay = (D, u) => (u > D.d ? 1 : u < -D.d ? -1 : 0);
+/* the loop K G e^{-s td} at frequency w: gain and phase (rad) */
+function loopAt(D, w) {
+  const g = 1 / Math.abs(S.Ip * w * w - kgg()), k = Math.hypot(D.kp, D.kd * w);
+  return { mag: g * k, ph: -Math.PI + Math.atan2(D.kd * w, D.kp) - w * D.td, gmag: g, kmag: k };
+}
+/* where the phase reaches -180 deg: atan(kd w/kp) = w td, found by bisection beyond the peak of atan(kd w/kp) - w td */
+function analyse(D) {
+  const T = S.T, out = { wgm: NaN, gm: Infinity, A: 0, thA: 0, period: NaN, dmin: 0, Nmax: Infinity, A1: NaN, A2: NaN, cycle: false };
+  if (D.td > 0 && D.kd > 0 && D.kd / Math.max(D.kp, 1e-300) > D.td) {
+    const f = (w) => Math.atan2(D.kd * w, D.kp) - w * D.td;
+    let lo = Math.sqrt(Math.max(D.kp / (D.kd * D.td) - (D.kp / D.kd) ** 2, 0)) || 1e-9, hi = Math.max(lo * 2, 10 / D.td);
+    while (f(hi) > 0) hi *= 2;
+    for (let i = 0; i < 200; i++) { const m = 0.5 * (lo + hi); if (f(m) > 0) lo = m; else hi = m; }
+    const w = 0.5 * (lo + hi), L = loopAt(D, w);
+    out.wgm = w; out.gm = 1 / L.mag; out.period = TAU / w;
+    out.A = 4 * T / (Math.PI * out.gm); out.thA = out.A / L.kmag;
+    out.dmin = 2 * T / (Math.PI * out.gm);
+  } else if (D.td > 0) { out.gm = 0; }
+  out.Nmax = D.d > 0 ? 2 * T / (Math.PI * D.d) : Infinity;
+  if (Number.isFinite(out.gm) && out.gm > 0) {
+    if (D.d <= 0) { out.cycle = true; out.A2 = out.A; }
+    else if (out.Nmax >= out.gm) {
+      // gm^2 A^4 - (4T/pi)^2 A^2 + (4T/pi)^2 d^2 = 0, for A^2
+      const c = (4 * T / Math.PI) ** 2, disc = c * c - 4 * out.gm ** 2 * c * D.d * D.d;
+      out.A1 = Math.sqrt((c - Math.sqrt(Math.max(disc, 0))) / (2 * out.gm ** 2)); out.A2 = Math.sqrt((c + Math.sqrt(Math.max(disc, 0))) / (2 * out.gm ** 2));
+      out.cycle = true; out.thA = out.A2 / loopAt(D, out.wgm).kmag;
+    } else out.thA = 0;
+  }
+  return out;
+}
+/* the describing function itself, and a numerical check of it from the Fourier coefficient b1 */
+const Nof = (A, d, T) => (A <= d ? 0 : 4 * T / (Math.PI * A) * Math.sqrt(1 - (d / A) ** 2));
+function Nnum(A, d, T) {
+  const n = 20000; let b1 = 0;
+  for (let i = 0; i < n; i++) { const ph = (i + 0.5) / n * TAU, x = A * Math.sin(ph), u = x > d ? T : x < -d ? -T : 0; b1 += u * Math.sin(ph); }
+  return 2 * b1 / n / A;
+}
+
+/* =========================================================
+   State
+   ========================================================= */
+const mkRun = (o) => Object.assign({ kp: 1, kd: 50, td: 0.2, d: 0, th0: 0, w0: 0, name: '' }, o);
+const S = {
+  T: 2e-3, Ip: 20, gd: 0, gg: true, dur: 30,
+  runs: [mkRun({}), mkRun({}), mkRun({})],
+  edit: 0, shown: [true, true, true],
+  speed: 1, playing: !reduceMotion,
+  pane: 'df', pp: 'late', view: null, zoom: false,
+  show: { pred: true, labels: true },
+};
+let currentPreset = 'l39';
+let A = [{}, {}, {}];   // the analysis of each run
+const Y = [0, 1, 2].map(() => ({ th: 0, w: 0, buf: new Int8Array(1), bi: 0 }));
+let simT = 0;
+const REC = [0, 1, 2].map(() => ({}));
+function resetRecords() { for (let r = 0; r < 3; r++) REC[r] = { on: 0, sw: 0, last: 0 }; }
+/* the last stretch of each run at full resolution, for the measured cycle and the zoomed history */
+const RCAP = 8000, RDT = 0.0025;
+const RB = [0, 1, 2].map(() => ({ th: new Float64Array(RCAP), w: new Float64Array(RCAP), us: new Float64Array(RCAP), u: new Int8Array(RCAP), t: new Float64Array(RCAP), n: 0, i: 0 }));
+let rLast = -Infinity;
+function ringPush() {
+  rLast = simT;
+  for (let r = 0; r < 3; r++) {
+    const R = RB[r], y = Y[r], D = S.runs[r], j = R.i;
+    R.t[j] = simT; R.th[j] = wrap(y.th); R.w[j] = y.w; R.us[j] = ustar(D, wrap(y.th), y.w); R.u[j] = y.buf[y.bi];
+    R.i = (j + 1) % RCAP; R.n = Math.min(R.n + 1, RCAP);
+  }
+}
+const ringAt = (R, k) => (R.i - R.n + k + RCAP) % RCAP;   // k-th oldest sample
+/* the cycle measured over the last stretch: half the range of u* and theta, the spacing of u* zero crossings, the firing */
+function measure(r) {
+  const R = RB[r], An = A[r], win = Math.min(R.n * RDT, Math.max(8, Number.isFinite(An.period) ? 12 * An.period : 8), simT * 0.5);
+  const out = { usA: NaN, thA: NaN, period: NaN, fire: NaN, rev: NaN, quiet: true };
+  if (R.n < 20 || win <= 0) return out;
+  const t1 = R.t[ringAt(R, R.n - 1)], t0 = t1 - win;
+  let umin = Infinity, umax = -Infinity, tmin = Infinity, tmax = -Infinity, tmean = 0, cnt = 0, on = 0, rev = 0, last = null, ups = [];
+  for (let k = 0; k < R.n; k++) {
+    const j = ringAt(R, k); if (R.t[j] < t0) continue;
+    const us = R.us[j], th = R.th[j], u = R.u[j];
+    umin = Math.min(umin, us); umax = Math.max(umax, us); tmin = Math.min(tmin, th); tmax = Math.max(tmax, th); tmean += us; cnt++;
+    if (u !== 0) on++;
+    if (last !== null && u !== last) rev++;
+    last = u;
+  }
+  if (cnt < 10) return out;
+  tmean /= cnt;
+  let prev = null;
+  for (let k = 0; k < R.n; k++) { const j = ringAt(R, k); if (R.t[j] < t0) continue; const v = R.us[j] - tmean; if (prev !== null && prev < 0 && v >= 0) ups.push(R.t[j]); prev = v; }
+  out.usA = (umax - umin) / 2; out.thA = (tmax - tmin) / 2; out.fire = on / cnt; out.rev = rev / win * 60; out.quiet = rev === 0;
+  if (ups.length >= 3) out.period = (ups[ups.length - 1] - ups[0]) / (ups.length - 1);
+  return out;
+}
+let M = [{}, {}, {}];
+
+/* ---------- history over the whole run ---------- */
+const HCAP = 12000;
+const Ht = new Float64Array(HCAP);
+const HK = ['th', 'us', 'u', 'on'];
+const HQ = {}; HK.forEach((k) => { HQ[k] = [0, 1, 2].map(() => new Float32Array(HCAP)); });
+const PPa = [0, 1, 2].map(() => ({ th: new Float32Array(HCAP), w: new Float32Array(HCAP) }));
+let hN = 0, hLast = -Infinity, hDt = 0.01;
+const segUse = [0, 1, 2].map(() => [0, 0, 0]);
+function histCompact() {
+  let j = 0;
+  for (let i = 0; i < hN; i += 2, j++) { Ht[j] = Ht[i]; for (let r = 0; r < 3; r++) { HK.forEach((k) => { HQ[k][r][j] = HQ[k][r][i]; }); PPa[r].th[j] = PPa[r].th[i]; PPa[r].w[j] = PPa[r].w[i]; } }
+  hN = j; hDt *= 2;
+}
+function histPush(force) {
+  if (!force && simT - hLast < hDt - 1e-9) return;
+  if (hN >= HCAP) histCompact();
+  const i = hN++;
+  Ht[i] = simT; hLast = simT;
+  for (let r = 0; r < 3; r++) {
+    const y = Y[r], th = wrap(y.th), U = segUse[r], tot = U[0] + U[1] + U[2];
+    HQ.th[r][i] = th * R2D; HQ.us[r][i] = ustar(S.runs[r], th, y.w); HQ.on[r][i] = REC[r].on;
+    HQ.u[r][i] = tot > 0 ? (U[2] - U[0]) / tot : y.buf[y.bi];
+    PPa[r].th[i] = th; PPa[r].w[i] = y.w;
+    U[0] = U[1] = U[2] = 0;
+  }
+}
+const frameUse = [0, 1, 2].map(() => [0, 0, 0]);
+function advance(dt) {
+  if (!(dt > 0)) return;
+  let n = Math.max(1, Math.round(dt / DT));
+  const a = S.T / S.Ip, gdA = S.gd / S.Ip, g = kgg() / S.Ip;
+  while (n-- > 0) {
+    for (let r = 0; r < 3; r++) {
+      const y = Y[r], D = S.runs[r];
+      // command now, carried out td later: the buffer holds the commands in flight
+      y.buf[y.bi] = relay(D, ustar(D, wrap(y.th), y.w));
+      y.bi = (y.bi + 1) % y.buf.length;
+      const s = y.buf[y.bi];
+      const acc = s * a + gdA - g * Math.sin(y.th) * Math.cos(y.th);
+      y.th += y.w * DT + 0.5 * acc * DT * DT; y.w += acc * DT;
+      segUse[r][s + 1] += DT; frameUse[r][s + 1] += DT;
+      const R = REC[r]; if (s !== 0) R.on += DT; if (s !== R.last) { R.sw++; R.last = s; }
+    }
+    simT += DT;
+    if (simT - rLast >= RDT - 1e-9) ringPush();
+    histPush(false);
+  }
+}
+
+/* =========================================================
+   3D scene: three satellites pitching, with thruster plumes
+   ========================================================= */
+const DQ = qaa(1, 0, 0, Math.PI);
+const vp = el('viewport');
+let G = null, vpW = 1, vpH = 1;
+const tmpV = HAS3D ? new THREE.Vector3() : null;
+const LANE = 2.6, BUS = 0.42;
+function initGL() {
+  const canvas = el('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  controls.minDistance = 0.6; controls.maxDistance = 120;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const M = {
+    hull: new THREE.MeshPhongMaterial({ shininess: 35 }), face: new THREE.MeshPhongMaterial({ shininess: 35 }), edge: new THREE.LineBasicMaterial(),
+    pod: new THREE.MeshPhongMaterial({ shininess: 50 }),
+    plumeP: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), plumeN: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }),
+    vert: new THREE.LineDashedMaterial({ dashSize: 0.06, gapSize: 0.05 }),
+    earth: new THREE.MeshPhongMaterial({ shininess: 10 }), grid: new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }),
+  };
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1), edgeGeo = new THREE.EdgesGeometry(boxGeo), sphereGeo = new THREE.SphereGeometry(1, 64, 40);
+  const ground = new THREE.Group(); scene.add(ground);
+  ground.add(new THREE.Mesh(sphereGeo, M.earth));
+  { const pts = [];
+    for (let lat = -60; lat <= 60; lat += 30) for (let lo = 0; lo < 360; lo += 5) { const a = lat * D2R, b = lo * D2R, c = (lo + 5) * D2R; pts.push(Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(c), Math.cos(a) * Math.sin(c), Math.sin(a)); }
+    for (let lo = 0; lo < 360; lo += 30) for (let lat = -90; lat < 90; lat += 5) { const b = lo * D2R, a = lat * D2R, c = (lat + 5) * D2R; pts.push(Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(c) * Math.cos(b), Math.cos(c) * Math.sin(b), Math.sin(c)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.map((x) => x * 1.002), 3));
+    ground.add(new THREE.LineSegments(geo, M.grid)); }
+  ground.scale.setScalar(40); ground.position.set(0, 0, -46.5);
+  const podGeo = new THREE.BoxGeometry(0.12, 0.16, 0.12);
+  // a cone along -x for the plume, tip at the nozzle
+  const plumeGeo = new THREE.ConeGeometry(0.09, 0.5, 18, 1, true); plumeGeo.rotateZ(-Math.PI / 2); plumeGeo.translate(-0.25, 0, 0);
+  const lanes = [0, 1, 2].map(() => {
+    const lane = new THREE.Group(); scene.add(lane);
+    const veh = new THREE.Group(); lane.add(veh);
+    const box = new THREE.Mesh(boxGeo, [M.hull, M.hull, M.hull, M.hull, M.face, M.hull]), edges = new THREE.LineSegments(edgeGeo, M.edge);
+    box.scale.set(2 * BUS, 2 * BUS, 2.6 * BUS); edges.scale.copy(box.scale); veh.add(box, edges);
+    // thruster pods at the top and bottom faces: a +x force at the top and a -x force at the bottom torque the body about +y (pitch)
+    const top = 1.3 * BUS + 0.06, pods = [];
+    [[0, top], [0, -top]].forEach(([x, z]) => { const p = new THREE.Mesh(podGeo, M.pod); p.position.set(x, 0, z); veh.add(p); pods.push(p); });
+    const mk = (mat, z, dir) => { const m = new THREE.Mesh(plumeGeo, mat); m.position.set(dir * 0.06, 0, z); if (dir > 0) m.rotation.z = Math.PI; veh.add(m); m.visible = false; return m; };
+    // +T: exhaust leaves the top pod toward -x and the bottom pod toward +x; -T the reverse
+    const plumes = { p: [mk(M.plumeP, top, -1), mk(M.plumeP, -top, 1)], n: [mk(M.plumeN, top, 1), mk(M.plumeN, -top, -1)] };
+    const vert = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 1.1), new THREE.Vector3(0, 0, -1.25)]), M.vert); vert.computeLineDistances(); lane.add(vert);
+    return { lane, veh, plumes };
+  });
+  return { renderer, scene, cam, controls, hemi, sun, M, lanes };
+}
+function laneOffsets() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]);
+  const off = [null, null, null];
+  vis.forEach((r, i) => { off[r] = (i - (vis.length - 1) / 2) * LANE; });
+  return { off, n: Math.max(1, vis.length) };
+}
+const laneGeo = [{}, {}, {}];
+function updateDynamic() {
+  const { off } = laneOffsets();
+  for (let r = 0; r < 3; r++) {
+    const L = G.lanes[r], on = S.shown[r];
+    L.lane.visible = on; if (!on) continue;
+    L.lane.position.set(off[r], 0, 0);
+    const q = qmul(DQ, qaa(0, 1, 0, Y[r].th));
+    L.veh.quaternion.set(q[1], q[2], q[3], q[0]);
+    // what the thruster did over the last frame: a chattering thruster shows both plumes
+    const U = frameUse[r], tot = U[0] + U[1] + U[2], cur = Y[r].buf[Y[r].bi];
+    const pOn = tot > 0 ? U[2] > 0 : cur > 0, nOn = tot > 0 ? U[0] > 0 : cur < 0;
+    L.plumes.p.forEach((m) => { m.visible = pOn; }); L.plumes.n.forEach((m) => { m.visible = nOn; });
+    laneGeo[r].off = off[r];
+  }
+}
+const labelsEl = el('labels');
+function mkLabel(html, color, cls) { const d = document.createElement('div'); d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color); d.innerHTML = html; d.hidden = true; labelsEl.appendChild(d); return d; }
+const LB = { lane: [0, 1, 2].map((r) => mkLabel('', `var(--run${r})`, 'lane')), down: mkLabel('to Earth ↓', 'var(--muted)', 'small') };
+const laneKey = ['', '', ''];
+function placeLabel(lab, v, dx = 0, dy = 0) {
+  tmpV.set(v[0], v[1], v[2]).project(G.cam);
+  if (tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1) { lab.hidden = true; return; }
+  lab.hidden = false;
+  const x = (tmpV.x + 1) * 0.5 * vpW + dx, y = (1 - tmpV.y) * 0.5 * vpH + dy;
+  lab.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+}
+function updateLabels() {
+  let first = -1;
+  for (let r = 0; r < 3; r++) {
+    const on = S.shown[r] && S.show.labels, html = `Run ${r + 1}<span class="ex">θ ${sci(wrap(Y[r].th), 2)} rad</span><span class="ex">firing ${fx(REC[r].on, 1)} s</span>`;
+    if (html !== laneKey[r]) { LB.lane[r].innerHTML = html; laneKey[r] = html; }
+    if (on) { placeLabel(LB.lane[r], [laneGeo[r].off, 0, 1.45]); if (first < 0) first = r; } else LB.lane[r].hidden = true;
+  }
+  if (S.show.labels && first >= 0) placeLabel(LB.down, [laneGeo[first].off, 0, -1.4], 34, 0); else LB.down.hidden = true;
+}
+let COL = {};
+function readColors() {
+  const names = ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'run0', 'run1', 'run2', 'frame', 'hw', 'pos', 'neg', 'face', 'good', 'warn', 'bad', 'hull', 'hull-top', 'edge', 'earth', 'earth-line', 'accent'];
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) {
+    const Cc = (n) => new THREE.Color(COL[n]), M = G.M;
+    G.renderer.setClearColor(Cc('view'), 1);
+    G.hemi.intensity = COL.dark ? 0.5 : 0.62; G.sun.intensity = COL.dark ? 0.78 : 0.68;
+    G.hemi.groundColor = COL.dark ? new THREE.Color(0x30363e) : new THREE.Color(0x9098a0);
+    M.hull.color = Cc('hull'); M.face.color = Cc('face'); M.edge.color = Cc('edge'); M.pod.color = Cc('hull-top');
+    M.plumeP.color = Cc('pos'); M.plumeN.color = Cc('neg');
+    M.vert.color = Cc('muted'); M.earth.color = Cc('earth'); M.grid.color = Cc('earth-line');
+  }
+  drawPlot(); drawPane();
+}
+function resize() {
+  if (!G) return;
+  const r = vp.getBoundingClientRect();
+  vpW = Math.max(1, Math.round(r.width)); vpH = Math.max(1, Math.round(r.height));
+  G.renderer.setSize(vpW, vpH, false); G.cam.aspect = vpW / vpH; G.cam.updateProjectionMatrix();
+}
+const ISO_L = HAS3D ? new THREE.Vector3(0.3, -1, 0.3).normalize() : null;
+function fit(dir) {
+  if (!G) return;
+  if (!dir) dir = new THREE.Vector3().subVectors(G.cam.position, G.controls.target).normalize();
+  if (!(dir.lengthSq() > 0.5)) dir = ISO_L.clone();
+  const n = laneOffsets().n, rho = 1.35 + 0.5 * LANE * (n - 1);
+  const a = vpW / vpH, vf = G.cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * a);
+  const d = rho / Math.sin(Math.min(vf, hf) / 2), c = new THREE.Vector3(0, 0, -0.1);
+  G.controls.target.copy(c); G.cam.position.copy(c).addScaledVector(dir, d);
+  G.cam.near = d * 0.01; G.cam.far = d * 40; G.cam.updateProjectionMatrix(); G.controls.update();
+}
+function viewDir(w) {
+  if (w === 'top') return new THREE.Vector3(0.0001, -0.0001, 1).normalize();
+  if (w === 'side') return new THREE.Vector3(0.0001, -1, 0.0001).normalize();
+  return ISO_L.clone();
+}
+
+
+/* =========================================================
+   Second pane: describing function, loop frequency response, phase plane
+   ========================================================= */
+const ppCv = el('pp'), pctx2 = ppCv.getContext('2d');
+let capH = 30;
+function canvasSetup(cv, ctx, bg) {
+  const rect = cv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width)), H = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { W, H };
+}
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+const UIF = (w, px) => `${w} ${px}px "Barlow Semi Condensed", Arial, sans-serif`;
+function niceStep(range, n) { const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticksOf(a, b, n) { const s = niceStep(b - a, n), out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v); return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) }; }
+function drawPane() { if (S.pane === 'df') drawDF(); else if (S.pane === 'bode') drawBode(); else drawPhase(); }
+/* log axes: decade grid lines and labels */
+function logGrid(ctx, X, Y, x0, x1, y0, y1, m, pw, ph, vertical) {
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  for (let e = Math.floor(x0); e <= Math.ceil(x1); e++) for (let f = 1; f < 10; f++) { const v = e + Math.log10(f); if (v < x0 || v > x1) continue; const x = Math.round(X(v)) + 0.5; ctx.globalAlpha = f === 1 ? 1 : 0.35; ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); }
+  ctx.stroke(); ctx.beginPath();
+  if (vertical) for (let e = Math.floor(y0); e <= Math.ceil(y1); e++) for (let f = 1; f < 10; f++) { const v = e + Math.log10(f); if (v < y0 || v > y1) continue; const y = Math.round(Y(v)) + 0.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = COL.muted; ctx.font = MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let e = Math.ceil(x0); e <= Math.floor(x1); e++) ctx.fillText(pow10(e), X(e), m.t + ph + 12);
+  if (vertical) { ctx.textAlign = 'right'; for (let e = Math.ceil(y0); e <= Math.floor(y1); e++) ctx.fillText(pow10(e), m.l - 6, Y(e)); }
+}
+function drawDF() {
+  const ctx = pctx2, { W, H } = canvasSetup(ppCv, ctx, COL.view);
+  if (!COL.ink) return;
+  const m = { l: 56, r: 16, t: 50, b: capH + 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  if (pw < 80 || ph < 80) return;
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), T = S.T;
+  // the range: around the predicted amplitudes and deadbands
+  const refs = []; vis.forEach((r) => { const An = A[r], D = S.runs[r]; if (An.A > 0) refs.push(An.A); if (D.d > 0) refs.push(D.d); });
+  const ref = refs.length ? Math.exp(refs.reduce((s, v) => s + Math.log(v), 0) / refs.length) : 4 * T / Math.PI;
+  const x0 = Math.log10(ref) - 1.6, x1 = Math.log10(ref) + 1.4;
+  const gms = vis.map((r) => A[r].gm).filter((g) => Number.isFinite(g) && g > 0), gref = gms.length ? Math.max(...gms) : 4 * T / (Math.PI * ref);
+  const y0 = Math.log10(gref) - 1.6, y1 = Math.log10(gref) + 1.4;
+  const X = (v) => m.l + (v - x0) / (x1 - x0) * pw, Yp = (v) => m.t + (y1 - v) / (y1 - y0) * ph;
+  logGrid(ctx, X, Yp, x0, x1, y0, y1, m, pw, ph, true);
+  ctx.textAlign = 'left'; ctx.fillStyle = COL.muted; ctx.fillText('N(A), the relay\'s gain', 8, m.t - 14); ctx.textAlign = 'right'; ctx.fillText('A, amplitude of the relay input u*', m.l + pw, m.t + ph + 26);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  // ideal relay for reference
+  ctx.strokeStyle = COL.muted; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(x0), Yp(Math.log10(4 * T / Math.PI) - x0)); ctx.lineTo(X(x1), Yp(Math.log10(4 * T / Math.PI) - x1)); ctx.stroke(); ctx.setLineDash([]);
+  vis.forEach((r, j) => {
+    const D = S.runs[r], An = A[r], col = COL['run' + r];
+    // the run's describing function
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); let on = false;
+    for (let i = 0; i <= 400; i++) { const lx = x0 + (x1 - x0) * i / 400, N = Nof(Math.pow(10, lx), D.d, T); if (!(N > 0)) { on = false; continue; } const y = Yp(Math.log10(N)); if (on) ctx.lineTo(X(lx), y); else ctx.moveTo(X(lx), y); on = true; }
+    ctx.stroke(); ctx.lineWidth = 1;
+    // its gain margin
+    if (Number.isFinite(An.gm) && An.gm > 0) {
+      const y = Yp(Math.log10(An.gm)); ctx.strokeStyle = col; ctx.setLineDash([7, 5]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(m.l, y + j * 2 - 2); ctx.lineTo(m.l + pw, y + j * 2 - 2); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+      const shared = vis.slice(0, j).some((q) => Number.isFinite(A[q].gm) && Math.abs(A[q].gm - An.gm) < 1e-3 * An.gm);
+      ctx.fillStyle = col; ctx.font = UIF(600, 12); ctx.textAlign = 'left'; if (!shared) ctx.fillText(`g.m. ${fg(An.gm, 3)}`, m.l + 6 + j * 74, y - 10);
+      if (Number.isFinite(An.A2)) { ctx.beginPath(); ctx.arc(X(Math.log10(An.A2)), y, 6, 0, TAU); ctx.fill(); }
+      if (Number.isFinite(An.A1)) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.fillStyle = COL.view; ctx.beginPath(); ctx.arc(X(Math.log10(An.A1)), y, 6, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1; }
+    }
+    if (D.d > 0) { const lx = Math.log10(Math.SQRT2 * D.d); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X(lx), Yp(Math.log10(An.Nmax)) - 9); ctx.lineTo(X(lx) - 5, Yp(Math.log10(An.Nmax)) - 16); ctx.lineTo(X(lx) + 5, Yp(Math.log10(An.Nmax)) - 16); ctx.fill(); }
+    // what the simulation measured
+    const Mr = M[r]; if (Mr && Number.isFinite(Mr.usA) && !Mr.quiet && Number.isFinite(An.gm) && An.gm > 0) { const x = X(Math.log10(Mr.usA)), y = Yp(Math.log10(An.gm)); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 9); ctx.lineTo(x - 7, y); ctx.closePath(); ctx.stroke(); ctx.lineWidth = 1; }
+  });
+  ctx.restore();
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph - 1);
+}
+function drawBode() {
+  const ctx = pctx2, { W, H } = canvasSetup(ppCv, ctx, COL.view);
+  if (!COL.ink) return;
+  const vis = [0, 1, 2].filter((r) => S.shown[r]);
+  const m = { l: 56, r: 16, t: 50, b: capH + 40 }, pw = W - m.l - m.r, phAll = H - m.t - m.b, gap = 46, ph1 = (phAll - gap) * 0.5, ph2 = phAll - gap - ph1;
+  if (pw < 80 || ph1 < 50) return;
+  const ws = vis.map((r) => A[r].wgm).filter(Number.isFinite), wref = ws.length ? Math.exp(ws.reduce((s, v) => s + Math.log(v), 0) / ws.length) : 5;
+  const x0 = Math.log10(wref) - 2, x1 = Math.log10(wref) + 1.2;
+  const X = (v) => m.l + (v - x0) / (x1 - x0) * pw;
+  // magnitude |GK|, log
+  let mmin = Infinity, mmax = -Infinity;
+  vis.forEach((r) => { for (let i = 0; i <= 60; i++) { const w = Math.pow(10, x0 + (x1 - x0) * i / 60), v = Math.log10(loopAt(S.runs[r], w).mag); mmin = Math.min(mmin, v); mmax = Math.max(mmax, v); } });
+  if (!isFinite(mmin)) { mmin = -2; mmax = 2; }
+  const y0 = Math.floor(Math.min(mmin, -0.3)), y1 = Math.ceil(Math.max(mmax, 0.3));
+  const m1 = { l: m.l, t: m.t }, Y1 = (v) => m.t + (y1 - v) / (y1 - y0) * ph1;
+  logGrid(ctx, X, Y1, x0, x1, y0, y1, { l: m.l, t: m.t }, pw, ph1, true);
+  ctx.strokeStyle = COL.ink; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(m.l, Y1(0)); ctx.lineTo(m.l + pw, Y1(0)); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText('|G K|, loop gain', 8, m.t - 14);
+  // phase, deg
+  const t2 = m.t + ph1 + gap, p0 = -360, p1 = -90, Y2 = (v) => t2 + (p1 - v) / (p1 - p0) * ph2;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  for (let e = Math.floor(x0); e <= Math.ceil(x1); e++) { const x = Math.round(X(e)) + 0.5; if (e >= x0 && e <= x1) { ctx.moveTo(x, t2); ctx.lineTo(x, t2 + ph2); } }
+  for (let v = p0; v <= p1; v += 45) { const y = Math.round(Y2(v)) + 0.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); }
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; for (let v = p0; v <= p1; v += 90) ctx.fillText(`${v < 0 ? '−' : ''}${Math.abs(v)}°`, m.l - 6, Y2(v));
+  ctx.textAlign = 'center'; for (let e = Math.ceil(x0); e <= Math.floor(x1); e++) ctx.fillText(pow10(e), X(e), t2 + ph2 + 12);
+  ctx.textAlign = 'left'; ctx.fillText('phase of G K e^(−s td)', 8, t2 - 20); ctx.textAlign = 'right'; ctx.fillText('ω, rad/s', m.l + pw, t2 + ph2 + 26);
+  ctx.strokeStyle = COL.bad; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(m.l, Y2(-180)); ctx.lineTo(m.l + pw, Y2(-180)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, t2 + ph2 - m.t); ctx.clip();
+  vis.forEach((r, j) => {
+    const D = S.runs[r], An = A[r], col = COL['run' + r];
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const lx = x0 + (x1 - x0) * i / 300, y = Y1(Math.log10(loopAt(D, Math.pow(10, lx)).mag)); if (i) ctx.lineTo(X(lx), y); else ctx.moveTo(X(lx), y); }
+    ctx.stroke(); ctx.beginPath(); let on = false;
+    for (let i = 0; i <= 300; i++) { const lx = x0 + (x1 - x0) * i / 300, p = loopAt(D, Math.pow(10, lx)).ph * R2D; if (p < p0 - 30) { on = false; continue; } const y = Y2(p); if (on) ctx.lineTo(X(lx), y); else ctx.moveTo(X(lx), y); on = true; }
+    ctx.stroke(); ctx.lineWidth = 1;
+    if (Number.isFinite(An.wgm)) {
+      const x = X(Math.log10(An.wgm)), L = loopAt(D, An.wgm);
+      ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, Y1(Math.log10(L.mag))); ctx.lineTo(x, Y2(-180)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, Y2(-180), 5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(x, Y1(Math.log10(L.mag)), 5, 0, TAU); ctx.fill();
+      ctx.font = UIF(600, 12.5); ctx.textAlign = 'right'; const lab = `ω ${fg(An.wgm, 3)} rad/s, g.m. ${fg(An.gm, 3)}`, ly = t2 + ph2 - 12 - 17 * (vis.length - 1 - j), lw = ctx.measureText(lab).width;
+      ctx.fillStyle = COL.view; ctx.globalAlpha = 0.88; ctx.fillRect(m.l + pw - 12 - lw, ly - 8, lw + 8, 16); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillText(lab, m.l + pw - 8, ly);
+    }
+  });
+  ctx.restore();
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph1 - 1); ctx.strokeRect(m.l + 0.5, t2 + 0.5, pw - 1, ph2 - 1);
+}
+/* the phase plane in rad and rad/s, scaled to whatever is on show, with each run's switching line and deadband strip */
+let PV = null;   // the phase-plane view last drawn, with its frame, for the wheel and drag
+function drawPhase() {
+  const ctx = pctx2, { W, H } = canvasSetup(ppCv, ctx, COL.view);
+  if (!COL.ink) return;
+  const m = { l: 66, r: 14, t: 50, b: capH + 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  if (pw < 60 || ph < 60) return;
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), late = S.pp === 'late';
+  const fine = lateWin() <= RCAP * RDT * 0.98, t0 = simT - lateWin();
+  const pts = (r, f) => { if (late && fine) { const R = RB[r]; for (let k = 0; k < R.n; k++) { const j = ringAt(R, k); if (R.t[j] >= t0) f(R.th[j], R.w[j]); } } else for (let i = 0; i < hN; i++) { if (late && Ht[i] < t0) continue; f(PPa[r].th[i], PPa[r].w[i]); } };
+  let cx = 0, cy = 0, xr, yr;
+  if (S.view) ({ cx, cy, xr, yr } = S.view);
+  else {
+    let xm = 0, wm = 0; vis.forEach((r) => pts(r, (a, b) => { xm = Math.max(xm, Math.abs(a)); wm = Math.max(wm, Math.abs(b)); }));
+    if (late) vis.forEach((r) => { const D = S.runs[r]; if (D.d > 0) { xm = Math.max(xm, 1.2 * D.d / Math.max(D.kp, 1e-300) * (xm > 0 ? 0 : 1)); } });
+    if (!(xm > 0)) xm = 1e-6; if (!(wm > 0)) wm = 1e-7;
+    xr = 1.15 * xm; yr = 1.15 * wm;
+  }
+  PV = { cx, cy, xr, yr, m, pw, ph };
+  const x0 = cx - xr, x1 = cx + xr, y0 = cy - yr, y1 = cy + yr;
+  // tick labels in multiples of a power of ten, named in the axis title
+  const ex = Math.floor(Math.log10(Math.max(Math.abs(x0), Math.abs(x1)))), ey = Math.floor(Math.log10(Math.max(Math.abs(y0), Math.abs(y1)))), sx = Math.pow(10, ex), sy = Math.pow(10, ey);
+  const X = (v) => m.l + (v - x0) / (2 * xr) * pw, Yp = (v) => m.t + (y1 - v) / (2 * yr) * ph;
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  const xt = ticksOf(x0 / sx, x1 / sx, pw / 70), yt = ticksOf(y0 / sy, y1 / sy, ph / 34);
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v * sx)) + 0.5; ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Yp(v * sy)) + 0.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); });
+  ctx.stroke();
+  ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.7; ctx.beginPath();
+  if (y0 <= 0 && y1 >= 0) { ctx.moveTo(m.l, Math.round(Yp(0)) + 0.5); ctx.lineTo(m.l + pw, Math.round(Yp(0)) + 0.5); }
+  if (x0 <= 0 && x1 >= 0) { ctx.moveTo(Math.round(X(0)) + 0.5, m.t); ctx.lineTo(Math.round(X(0)) + 0.5, m.t + ph); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v * sx), m.t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(fx(v, yt.d), m.l - 6, Yp(v * sy)));
+  ctx.textAlign = 'left'; ctx.fillText(`pitch rate θ̇, rad/s × ${pow10(ey)}`, 8, m.t - 14); ctx.textAlign = 'right'; ctx.fillText(`pitch θ, rad × ${pow10(ex)}`, m.l + pw, m.t + ph + 26);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  vis.forEach((r) => {
+    const D = S.runs[r], col = COL['run' + r];
+    if (!(D.kd > 0)) return;
+    const line = (c, dash, wdt) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = wdt; ctx.beginPath(); ctx.moveTo(X(x0), Yp((c - D.kp * x0) / D.kd)); ctx.lineTo(X(x1), Yp((c - D.kp * x1) / D.kd)); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; };
+    line(0, [7, 5], 1.3);
+    if (D.d > 0) {
+      ctx.fillStyle = col; ctx.globalAlpha = 0.1; ctx.beginPath(); ctx.moveTo(X(x0), Yp((D.d - D.kp * x0) / D.kd)); ctx.lineTo(X(x1), Yp((D.d - D.kp * x1) / D.kd)); ctx.lineTo(X(x1), Yp((-D.d - D.kp * x1) / D.kd)); ctx.lineTo(X(x0), Yp((-D.d - D.kp * x0) / D.kd)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      line(D.d, [2, 3], 1); line(-D.d, [2, 3], 1);
+    }
+  });
+  vis.forEach((r) => {
+    ctx.strokeStyle = COL['run' + r]; ctx.lineWidth = 1.6; ctx.beginPath(); let first = true;
+    pts(r, (a, b) => { const x = X(a), y = Yp(b); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    const cx = X(wrap(Y[r].th)), cy = Yp(Y[r].w);
+    ctx.fillStyle = COL['run' + r]; ctx.strokeStyle = COL.view; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+  });
+  ctx.restore();
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph - 1);
+}
+/* how far back "the last seconds" reaches: a dozen predicted periods, at least 4 s */
+function lateWin() {
+  if (PRESETS[currentPreset] && PRESETS[currentPreset].win) return Math.min(PRESETS[currentPreset].win, simT);
+  let p = 0; [0, 1, 2].forEach((r) => { if (S.shown[r] && Number.isFinite(A[r].period)) p = Math.max(p, A[r].period); });
+  return Math.min(RCAP * RDT * 0.98, Math.max(4, 6 * p), simT);
+}
+
+/* =========================================================
+   Time-history plot (2D canvas)
+   ========================================================= */
+const plotCv = el('plot'), pctx = plotCv.getContext('2d');
+const PL = { q: 'th', hoverX: null, m: { l: 66, r: 16, t: 20, b: 24 } };
+const QINFO = {
+  th: { unit: 'pitch θ, deg', key: 'th', scale: R2D },
+  us: { unit: 'relay input u* = −kpθ − kdθ̇ (dashed: predicted ±A, dotted: ±d)', key: 'us', scale: 1, pred: true },
+  u: { unit: 'thruster: +1 = +T, −1 = −T, 0 = off (whole run: the average over each point)', key: 'u', scale: 1 },
+  on: { unit: 'thruster firing time so far, s', key: 'on', scale: 1 },
+};
+function setLegend() {
+  el('hlegs').innerHTML = [0, 1, 2].filter((r) => S.shown[r]).map((r) => `<span class="hleg"><span class="ln" style="--c:var(--run${r})"></span>${runName(r)}</span>`).join('');
+  el('zoomBtn').setAttribute('aria-pressed', String(S.zoom));
+}
+function drawPlot() {
+  const ctx = pctx, { W, H } = canvasSetup(plotCv, ctx, COL.panel);
+  if (!COL.ink) return;
+  const { l, r: mr, t, b } = PL.m, pw = W - l - mr, ph = H - t - b;
+  if (pw < 40 || ph < 30) return;
+  const info = QINFO[PL.q], key = info.key, zoom = S.zoom && PL.q !== 'on';
+  // the series to draw: the whole run, or the last seconds at full resolution
+  const series = (k, f) => {
+    if (zoom && lateWin() > RCAP * RDT * 0.98) { const a = HQ[key][k], t0 = simT - lateWin(); for (let i = 0; i < hN; i++) if (Ht[i] >= t0) f(Ht[i], a[i]); }
+    else if (zoom) { const R = RB[k], t0 = simT - lateWin(); for (let i = 0; i < R.n; i++) { const j = ringAt(R, i); if (R.t[j] < t0) continue; const v = key === 'th' ? R.th[j] * R2D : key === 'us' ? R.us[j] : R.u[j]; f(R.t[j], v); } }
+    else { const a = HQ[key][k]; for (let i = 0; i < hN; i++) f(Ht[i], a[i]); }
+  };
+  const x1 = zoom ? simT : Math.max(simT, S.dur, 1e-3), x0 = zoom ? simT - lateWin() : 0;
+  let mn = Infinity, mx = -Infinity;
+  for (let k = 0; k < 3; k++) { if (!S.shown[k]) continue; series(k, (_, v) => { if (!isFinite(v)) return; if (v < mn) mn = v; if (v > mx) mx = v; }); if (info.pred && S.show.pred && A[k].cycle && zoom) { mx = Math.max(mx, A[k].A2); mn = Math.min(mn, -A[k].A2); } }
+  if (PL.q === 'u') { mn = -1; mx = 1; }
+  if (!isFinite(mn)) { mn = 0; mx = 1; }
+  let span = mx - mn; if (span < 1e-15) span = Math.max(Math.abs(mx) * 0.1, 1e-12);
+  let y0 = mn - 0.08 * span, y1 = mx + 0.08 * span; if (mn >= 0 && mn < 0.3 * span) y0 = 0;
+  const X = (v) => l + (v - x0) / Math.max(x1 - x0, 1e-9) * pw, Yp = (v) => t + (y1 - v) / (y1 - y0) * ph;
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  const e = Math.floor(Math.log10(Math.max(Math.abs(y0), Math.abs(y1), 1e-30))), ysc = e < -2 ? Math.pow(10, e) : 1, yt = ticksOf(y0 / ysc, y1 / ysc, ph / 30), yv = yt.v.map((v) => v * ysc), xt = ticksOf(x0, x1, pw / 70);
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yv.forEach((v) => { const y = Math.round(Yp(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yv.forEach((v) => ctx.fillText(fx(v / ysc, yt.d), l - 6, Yp(v)));
+  if (y0 < 0 && y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Yp(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Yp(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(info.unit + (ysc !== 1 ? `, × ${pow10(Math.round(Math.log10(ysc)))}` : '') + (zoom ? ` · last ${fx(x1 - x0, 1)} s` : ''), 6, 9); ctx.fillText('t, s', 6, t + ph + 12);
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+  if (info.pred) for (let k = 0; k < 3; k++) {
+    if (!S.shown[k]) continue;
+    const hl = (v, dash) => { const y = Math.round(Yp(v)) + 0.5; ctx.strokeStyle = COL['run' + k]; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke(); ctx.setLineDash([]); };
+    if (S.show.pred && A[k].cycle) { hl(A[k].A2, [8, 5]); hl(-A[k].A2, [8, 5]); }
+    if (S.runs[k].d > 0) { hl(S.runs[k].d, [2, 3]); hl(-S.runs[k].d, [2, 3]); }
+  }
+  for (let k = 0; k < 3; k++) {
+    if (!S.shown[k]) continue;
+    ctx.strokeStyle = COL['run' + k]; ctx.lineWidth = zoom ? 1.4 : 1.8; ctx.beginPath(); let first = true, pv = 0;
+    series(k, (tt, v) => { const xx = X(tt), yy = Yp(v); if (first || (key === 'th' && Math.abs(v - pv) > 180)) { ctx.moveTo(xx, yy); first = false; } else ctx.lineTo(xx, yy); pv = v; });
+    ctx.stroke(); ctx.lineWidth = 1;
+  }
+  if (!zoom) { const xc = Math.round(X(simT)) + 0.5; ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, t); ctx.lineTo(xc, t + ph); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+}
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function autoName(r) {
+  const D = S.runs[r], An = A[r], p = [`td ${fn(D.td)} s`];
+  if (D.d > 0) p.push(An.dmin > 0 ? `d ${fn(+(D.d / An.dmin).toPrecision(3))} dmin` : `d ${fn(D.d)}`);
+  else p.push('no deadband');
+  return p.join(', ');
+}
+const runName = (r) => S.runs[r].name || autoName(r);
+const ST = (s, t) => `<span class="st" data-s="${s}">${t}</span>`;
+const fgi = (v, n) => (v === Infinity ? '∞' : Number.isFinite(v) ? fg(v, n) : '—');
+function runTable() {
+  const cell = (r, html, cls) => `<td${cls ? ` class="${cls}"` : ''}>${S.shown[r] ? html : ''}</td>`;
+  const row = (lab, f, sep) => `<tr${sep ? ' class="sep"' : ''}><td>${lab}</td>${[0, 1, 2].map((r) => f(r)).join('')}</tr>`;
+  let h = '';
+  h += row(`k<sub>p</sub>, k<sub>d</sub>; t<sub>d</sub> <span class="u">s</span>`, (r) => { const D = S.runs[r]; return cell(r, `${fn(D.kp)}, ${fn(D.kd)};<br>${fn(D.td)} s`, 'wrap'); });
+  h += row(`ω<sub>g.m.</sub> <span class="u">rad/s</span>`, (r) => cell(r, fgi(A[r].wgm, 3)), true);
+  h += row(`… against π/2t<sub>d</sub>`, (r) => cell(r, S.runs[r].td > 0 ? fg(Math.PI / (2 * S.runs[r].td), 3) : '—'));
+  h += row('Gain margin g.m.', (r) => cell(r, fgi(A[r].gm, 3)));
+  h += row(`d<sub>min</sub> = 2T/(π g.m.)`, (r) => cell(r, A[r].dmin > 0 ? sci(A[r].dmin, 2) : '—'), true);
+  h += row('Deadband d', (r) => cell(r, S.runs[r].d > 0 ? sci(S.runs[r].d, 2) : '0'));
+  h += row(`N<sub>max</sub> = 2T/πd`, (r) => cell(r, fgi(A[r].Nmax, 3)));
+  h += row('Limit cycle predicted?', (r) => { const k = A[r].dmin > 0 ? S.runs[r].d / A[r].dmin : 0; return cell(r, A[r].cycle ? ST('bad', 'yes') : !Number.isFinite(A[r].gm) ? ST('ok', 'no delay') : k < 1.25 ? ST('warn', 'marginal') : ST('ok', 'no')); });
+  h += row(`A<sub>1</sub>, threshold`, (r) => cell(r, Number.isFinite(A[r].A1) ? sci(A[r].A1, 2) : '—'));
+  h += row(`A<sub>2</sub>, the cycle in u*`, (r) => cell(r, A[r].cycle ? sci(A[r].A2, 2) : '—'));
+  h += row(`… in θ <span class="u">rad</span>`, (r) => cell(r, A[r].cycle ? sci(A[r].thA, 2) : '—'));
+  h += row('Period 2π/ω<sub>g.m.</sub> <span class="u">s</span>', (r) => cell(r, A[r].cycle ? fg(A[r].period, 3) : '—'));
+  h += row('Measured, last stretch: u*', (r) => cell(r, M[r].quiet ? 'quiet' : sci(M[r].usA, 2)), true);
+  h += row(`… θ <span class="u">rad</span>`, (r) => cell(r, M[r].quiet ? '—' : sci(M[r].thA, 2)));
+  h += row('… period <span class="u">s</span>', (r) => cell(r, M[r].quiet || !Number.isFinite(M[r].period) ? '—' : fg(M[r].period, 3)));
+  h += row('… firing <span class="u">% of the time</span>', (r) => cell(r, Number.isFinite(M[r].fire) ? fx(100 * M[r].fire, 0) : '—'));
+  h += row('… reversals <span class="u">per minute</span>', (r) => cell(r, Number.isFinite(M[r].rev) ? fg(M[r].rev, 3) : '—'));
+  h += row('Firing so far <span class="u">s</span>', (r) => cell(r, fx(REC[r].on, 1)), true);
+  h += row('Reversals so far', (r) => cell(r, String(REC[r].sw)));
+  el('runBody').innerHTML = h;
+  el('runTabNote').innerHTML = 'The prediction is the describing function\'s; the measurement is over the last stretch of the run, about a dozen predicted periods (at least 4 s). The predicted frequency is usually very close; the amplitude of u* comes out higher, because u* contains the rate, a triangle wave rather than a sinusoid.';
+}
+function card() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]);
+  const head = (r) => `<span class="sw" style="--sw:var(--run${r})"></span><span><span class="nm" style="--c:var(--run${r})">${runName(r)}:</span> `;
+  const now = (r) => `<span class="now">θ ${sci(wrap(Y[r].th), 2)} rad · firing ${fx(REC[r].on, 1)} s · ${REC[r].sw} reversals</span></span>`;
+  const state = (r) => {
+    const Mr = M[r], An = A[r];
+    if (simT < 2) return 'starting.';
+    if (!(S.runs[r].td > 0)) return Mr.quiet ? 'quiet.' : `chattering at the controller's sample rate, ${fg(Mr.rev / 60, 3)} reversals a second, with the satellite held within ${sci(Mr.thA, 1)} rad: no limit cycle, because the loop never reaches −180°.`;
+    if (Mr.quiet) return 'quiet: the thruster has not fired in the last stretch.';
+    if (Number.isFinite(Mr.period) && Mr.fire > 0.3) return `in a limit cycle: period ${fg(Mr.period, 3)} s${An.cycle ? ` (predicted ${fg(An.period, 3)})` : ''}, the thruster firing ${fx(100 * Mr.fire, 0)}% of the time.`;
+    if (Mr.fire > 0.3) return `firing ${fx(100 * Mr.fire, 0)}% of the time${S.runs[r].td === 0 ? ': chattering at the controller\'s sample rate' : ''}.`;
+    return `occasional pulses, ${fg(Mr.rev / 2, 2)} a minute, firing ${fx(100 * Mr.fire, 0)}% of the time.`;
+  };
+  let t, s, watch;
+  const sc = currentPreset;
+  if (sc === 'l39') {
+    t = 'A thruster delay turns chattering into a limit cycle';
+    s = 'Lesson 39\'s Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m, kp = 1, kd = 50, starting a hair from the origin. With no delay (run 1) the relay chatters at the controller\'s sample rate and the satellite sits at the origin: the loop\'s phase never reaches −180°, so its gain margin is infinite. A 0.1 s or 0.2 s delay adds phase lag ωt<sub>d</sub>, the phase reaches −180° near π/2t<sub>d</sub>, and the loop has a finite gain margin, 3.14 at 7.84 rad/s for 0.2 s. The relay\'s gain 4T/πA is larger than that for any small amplitude, so the oscillation grows until N(A) equals the gain margin: A = 4T/(π·3.14) = 8.1 × 10⁻⁴, a pitch amplitude of 2.1 × 10⁻⁶ rad and a 0.80 s period.';
+    watch = '"Last seconds" on the history, Relay input tab: run 3 oscillates between the dashed ±A lines. The N(A) pane: the limit cycle sits where the relay\'s curve crosses the gain-margin line; the diamond is the measured amplitude.';
+  } else if (sc === 'period') {
+    t = 'The delay sets the period';
+    s = 'The same PD law with delays of 0.05, 0.2 and 0.5 s. Because kdω ≫ kp, the PD law adds almost +90° of phase, so the loop reaches −180° where the delay has added the last −90°: ω<sub>g.m.</sub> ≈ π/2t<sub>d</sub>, and the period is about four times the delay, whatever the gains. A longer delay also means a lower frequency, so the pitch amplitude 4T/(πI<sub>p</sub>ω²) grows as t<sub>d</sub>².';
+    watch = 'The Loop pane: each phase curve crosses −180° at its own ω<sub>g.m.</sub>. The history, "Last seconds": three periods, 0.2, 0.8 and 2 s.';
+  } else if (sc === 'gains') {
+    t = 'The gains set the size of the cycle in u*, not in pitch';
+    s = 'kd = 20, 50 and 200 with kp = 1 and a 0.2 s delay. The period barely moves. Near ω<sub>g.m.</sub>, |GK| ≈ kd/(I<sub>p</sub>ω), so the gain margin falls as kd grows and the relay-input amplitude 4T/(π g.m.) grows with kd. The pitch amplitude 4T/(πI<sub>p</sub>ω²) does not depend on the gains at all: the cycle is set by the thruster, the inertia and the delay.';
+    watch = 'The table: u* amplitude in proportion to kd, θ amplitude the same for all three.';
+  } else if (sc === 'l40') {
+    t = 'A deadband removes the limit cycle';
+    s = 'Lesson 40\'s Appendix A: the Lesson 39 loop (0.2 s delay, g.m. 3.14) from a 5° error. A deadband caps the relay\'s gain at N<sub>max</sub> = 2T/πd; below the gain margin, no limit cycle can exist, which needs d &gt; d<sub>min</sub> = 2T/(π g.m.) = 4.06 × 10⁻⁴. With no deadband (run 1) the thruster fires for the whole 900 s. With half the minimum (run 2) N<sub>max</sub> still crosses the gain margin: the quadratic gives A₁ = 2.1 × 10⁻⁴ and A₂ = 7.8 × 10⁻⁴, and the cycle settles at A₂, the thruster firing 721 s. With twice the minimum (run 3) the thruster fires 32 s, mostly to remove the 5°, then gives an occasional short pulse.';
+    watch = 'The N(A) pane: run 2\'s curve crosses its gain margin twice (open circle A₁, filled A₂); run 3\'s stays below it. The Firing time history.';
+  } else if (sc === 'margin') {
+    t = 'Why twice the minimum deadband';
+    s = 'd = 1, 1.5 and 2 × d<sub>min</sub>, from 5°. In theory d<sub>min</sub> is enough, but the describing function ignores harmonics and u* is not a sinusoid: at exactly d<sub>min</sub> the limit cycle survives and the thruster fires for most of the run. At 1.5 × d<sub>min</sub> it dies out; 2 × d<sub>min</sub> leaves a comfortable margin, which is the rule of thumb.';
+    watch = 'The Firing time history, and the measured column of the table.';
+  } else if (sc === 'width') {
+    t = 'A wider deadband points less tightly';
+    s = 'd = 2, 5 and 10 × d<sub>min</sub>, all wide enough to remove the limit cycle, from 5°. Once the error is gone the satellite drifts inside its band and the thruster gives an occasional pulse, so the pointing error grows with the band: about 0.02°, 0.1° and 0.2°. The firing changes little, because each pulse lasts at least the delay. A steady disturbance would have to be paid for whatever the band; the band only sets how far the satellite wanders between pulses.';
+    watch = 'The phase plane, "Last seconds": each run wanders inside its own deadband strip.';
+  } else {
+    t = 'Your own runs';
+    s = 'Each run has its own PD gains, delay, deadband and start. The table predicts a limit cycle where N(A) can reach the gain margin, and measures what the simulation does.';
+    watch = 'Size a deadband with "× dmin", then try 1, 1.5 and 2.';
+  }
+  return { t, s, runs: vis.map((r) => head(r) + state(r) + now(r)), watch };
+}
+let lastV = '';
+function updateReadouts() {
+  M = [0, 1, 2].map(measure);
+  el('tOut').textContent = `${fx(simT, simT < 100 ? 2 : 1)} s`;
+  el('phaseChip').textContent = [0, 1, 2].some((r) => S.shown[r] && !M[r].quiet && M[r].fire > 0.3) ? 'Thruster busy' : 'Thruster mostly off';
+  const v = card(), key = v.t + v.s + v.runs.join('') + v.watch;
+  if (key !== lastV) {
+    el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+    el('vRuns').innerHTML = v.runs.map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !v.runs.length;
+    el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+    lastV = key;
+  }
+  runTable(); checks();
+  if (S.pane !== 'phase') drawPane();
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-300);
+function checks() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), items = [], done = simT >= S.dur - 1e-6, sc = currentPreset, T = S.T;
+  // the describing function, numerically
+  { const D = S.runs.find((x) => x.d > 0) || { d: 0 }, dd = D.d > 0 ? D.d : 1e-3, Aq = Math.SQRT2 * dd, n1 = Nnum(Aq, dd, T), n0 = Nnum(3 * dd, 0, T);
+    items.push({ s: near(n1, 2 * T / (Math.PI * dd), 1e-4) && near(n0, 4 * T / (Math.PI * 3 * dd), 1e-4) ? 'ok' : 'bad', t: 'The describing functions match a numerical Fourier fit', sub: `b₁/A at A = √2 d: ${sci(n1, 4)} vs 2T/πd ${sci(2 * T / (Math.PI * dd), 4)}; ideal relay ${sci(n0, 4)} vs 4T/πA ${sci(4 * T / (Math.PI * 3 * dd), 4)}` }); }
+  vis.forEach((r) => {
+    const D = S.runs[r], An = A[r];
+    if (Number.isFinite(An.wgm)) items.push({ s: Math.abs(loopAt(D, An.wgm).ph + Math.PI) < 1e-9 ? 'ok' : 'bad', t: `Run ${r + 1}: the loop phase is −180° at ω<sub>g.m.</sub> = ${fg(An.wgm, 3)} rad/s`, sub: `π/2t<sub>d</sub> = ${fg(Math.PI / (2 * D.td), 3)} rad/s; g.m. ${fg(An.gm, 3)}` });
+  });
+  const late = simT > Math.min(S.dur, 20);
+  if (late) vis.forEach((r) => {
+    const An = A[r], Mr = M[r];
+    if (An.cycle && !Mr.quiet && Number.isFinite(Mr.period)) items.push({ s: near(Mr.period, An.period, 0.03) ? 'ok' : 'bad', t: `Run ${r + 1}: the measured period matches 2π/ω<sub>g.m.</sub> = ${fg(An.period, 3)} s`, sub: `measured ${fg(Mr.period, 3)} s; pitch amplitude ${sci(Mr.thA, 2)} rad against ${sci(An.thA, 2)} predicted` });
+    const k = An.dmin > 0 ? S.runs[r].d / An.dmin : 0;
+    if (!An.cycle && Number.isFinite(An.gm) && An.gm > 0 && done) {
+      if (k < 1.25) items.push({ s: 'warn', t: `Run ${r + 1}: d is only ${fg(k, 3)} × d<sub>min</sub>, at the edge of the prediction`, sub: `the describing function ignores harmonics; the simulation fires ${fx(100 * Mr.fire, 1)}% of the last stretch` });
+      else items.push({ s: Mr.fire < 0.05 ? 'ok' : 'bad', t: `Run ${r + 1}: N<sub>max</sub> below the gain margin, so no limit cycle`, sub: `firing ${fx(100 * Mr.fire, 1)}% of the last stretch` });
+    }
+  });
+  if (sc === 'l39') {
+    const An = A[2];
+    if (S.shown[2]) items.push({ s: near(An.wgm, 7.84, 0.005) && near(An.gm, 3.14, 0.005) && near(An.A, 8.1e-4, 0.01) && near(An.thA, 2.1e-6, 0.02) ? 'ok' : 'bad', t: 'Appendix A: ω<sub>g.m.</sub> 7.84 rad/s, g.m. 3.14, A 8.1 × 10⁻⁴, pitch 2.1 × 10⁻⁶ rad', sub: `computed ${fg(An.wgm, 3)} rad/s, ${fg(An.gm, 3)}, ${sci(An.A, 2)}, ${sci(An.thA, 2)} rad` });
+    if (S.shown[2] && late && !M[2].quiet) items.push({ s: near(M[2].period, 0.802, 0.01) && near(M[2].thA, 2.0e-6, 0.1) && near(M[2].usA, 1.0e-3, 0.1) ? 'ok' : 'bad', t: 'Appendix A: the simulation cycles at 0.802 s, 2.0 × 10⁻⁶ rad, u* 1.0 × 10⁻³', sub: `measured ${fg(M[2].period, 3)} s, ${sci(M[2].thA, 2)} rad, u* ${sci(M[2].usA, 2)} (23% above the prediction: harmonics); ${fg(M[2].rev / 60, 2)} reversals a second` });
+    if (S.shown[0]) items.push({ s: !Number.isFinite(A[0].wgm) ? 'ok' : 'bad', t: 'No delay: the phase never reaches −180°, so no limit cycle is predicted', sub: 'the relay still chatters, at the controller\'s sample rate' });
+  }
+  if (sc === 'period' && late) vis.forEach((r) => { const D = S.runs[r], Mr = M[r]; items.push({ s: Number.isFinite(Mr.period) && near(Mr.period, 4 * D.td, 0.03) ? 'ok' : 'bad', t: `t<sub>d</sub> = ${fn(D.td)} s: period about 4t<sub>d</sub> = ${fn(4 * D.td)} s`, sub: `measured ${fgi(Mr.period, 3)} s` }); });
+  if (sc === 'gains' && late && vis.length === 3) {
+    const th = vis.map((r) => M[r].thA), us = vis.map((r) => M[r].usA / S.runs[r].kd);
+    items.push({ s: Math.max(...th) / Math.min(...th) < 1.15 ? 'ok' : 'bad', t: 'The pitch amplitude is the same for all three gains', sub: th.map((v) => sci(v, 2)).join(', ') + ' rad' });
+    items.push({ s: Math.max(...us) / Math.min(...us) < 1.15 ? 'ok' : 'bad', t: 'The relay-input amplitude grows in proportion to kd', sub: `u*/kd: ${us.map((v) => sci(v, 2)).join(', ')}` });
+  }
+  if (sc === 'l40') {
+    const An = A[1];
+    if (S.shown[1]) items.push({ s: near(An.dmin, 4.06e-4, 0.01) && near(An.A1, 2.1e-4, 0.03) && near(An.A2, 7.8e-4, 0.02) ? 'ok' : 'bad', t: 'Appendix A: d<sub>min</sub> 4.06 × 10⁻⁴; at ½ d<sub>min</sub>, A₁ 2.1 and A₂ 7.8 × 10⁻⁴', sub: `computed ${sci(An.dmin, 3)}, ${sci(An.A1, 2)}, ${sci(An.A2, 2)}` });
+    if (done) { const want = [900, 721, 32]; vis.forEach((r) => { items.push({ s: near(REC[r].on, want[r], 0.03) ? 'ok' : 'bad', t: `${['No deadband', '½ d<sub>min</sub>', '2 d<sub>min</sub>'][r]}: thruster fires about ${want[r]} s of 900`, sub: `simulated ${fx(REC[r].on, 1)} s` }); });
+      if (S.shown[1] && !M[1].quiet) items.push({ s: near(M[1].usA, A[1].A2, 0.05) ? 'ok' : 'bad', t: 'At ½ d<sub>min</sub> the cycle settles at A₂', sub: `measured ${sci(M[1].usA, 2)} against ${sci(A[1].A2, 2)}` }); }
+  }
+  if (sc === 'margin' && done) vis.forEach((r) => { const k = [1, 1.5, 2][r], cyc = k === 1; items.push({ s: (REC[r].on > 300) === cyc ? 'ok' : 'bad', t: `${k} × d<sub>min</sub>: ${cyc ? 'the limit cycle survives' : 'the limit cycle dies out'}`, sub: `firing ${fx(REC[r].on, 0)} s of 900` }); });
+  if (sc === 'width' && done) vis.forEach((r) => { let mx = 0; for (let i = 0; i < hN; i++) if (Ht[i] >= simT - lateWin()) mx = Math.max(mx, Math.abs(HQ.th[r][i]) * D2R); const lim = S.runs[r].d / S.runs[r].kp * 1.3; items.push({ s: mx <= lim ? 'ok' : 'bad', t: `Run ${r + 1} stays within about d/kp of the orbit frame`, sub: `largest |θ| over the last stretch ${fg(mx * R2D, 2)}° against d/kp = ${fg(S.runs[r].d / S.runs[r].kp * R2D, 2)}°` }); });
+  el('checks').innerHTML = items.map((it) => `<li data-s="${it.s}"><span class="mk">${it.s === 'ok' ? '✓' : it.s === 'bad' ? '✕' : it.s === 'warn' ? '!' : '·'}</span><span>${it.t}<span class="sub">${it.sub}</span></span></li>`).join('');
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function resetRuns() {
+  A = S.runs.map(analyse);
+  // a deadband given as a multiple of d_min follows the loop it belongs to
+  S.runs.forEach((D, r) => { if (D.dk != null && A[r].dmin > 0) { D.d = D.dk * A[r].dmin; A[r] = analyse(D); } });
+  for (let r = 0; r < 3; r++) {
+    const D = S.runs[r], y = Y[r];
+    y.th = D.th0 * D2R; y.w = D.w0 * D2R; y.buf = new Int8Array(Math.max(1, Math.round(D.td / DT) + 1)); y.bi = 0;
+    segUse[r].fill(0); frameUse[r].fill(0); RB[r].n = 0; RB[r].i = 0;
+  }
+  simT = 0; hN = 0; hLast = -Infinity; hDt = Math.max(0.005, S.dur / 8000); rLast = -Infinity;
+  resetRecords(); ringPush(); histPush(true); M = [0, 1, 2].map(measure);
+}
+function rebuild() { pastEnd = false; resetRuns(); syncInputs(); setLegend(); lastV = ''; updateReadouts(); drawPane(); drawPlot(); }
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+const fmt = (v) => (!Number.isFinite(v) ? '' : v !== 0 && Math.abs(v) < 1e-3 ? Number(v.toPrecision(3)).toExponential() : String(+v.toPrecision(5)));
+const PAIRS = [
+  ['TR', 'TN', (v) => { S.T = v; }, () => S.T, 1e-6, true],
+  ['IpR', 'IpN', (v) => { S.Ip = v; }, () => S.Ip, 1, false],
+  ['gdR', 'gdN', (v) => { S.gd = v <= 1.01e-7 ? 0 : v; }, () => S.gd, 0, true],
+  ['durR', 'durN', (v) => { S.dur = v; }, () => S.dur, 5, true],
+];
+const toRange = (v, log) => (log ? (v > 0 ? Math.log10(v) : -7) : v);
+const fromRange = (x, log) => (log ? +Math.pow(10, x).toPrecision(3) : x);
+const setBox = (id, v) => { const b = el(id); if (document.activeElement !== b) b.value = v; };
+function syncInputs() {
+  PAIRS.forEach(([rid, nid, , get, , log]) => { el(rid).value = toRange(get(), log); setBox(nid, fmt(get())); });
+  el('chkGG').checked = S.gg; el('chkPred').checked = S.show.pred; el('chkLabels').checked = S.show.labels;
+  const D = S.runs[S.edit], An = A[S.edit];
+  setBox('kp', fmt(D.kp)); setBox('kd', fmt(D.kd)); setBox('td', fmt(D.td));
+  setBox('dd', fmt(D.d)); setBox('dk', An.dmin > 0 ? fmt(+(D.d / An.dmin).toPrecision(4)) : '');
+  setBox('th0', fmt(D.th0)); setBox('w0', fmt(D.w0));
+  el('runNote').innerHTML = !(D.td > 0) ? 'No delay: the loop never reaches −180°, so the relay chatters without a limit cycle.' : !Number.isFinite(An.wgm) ? 'The loop\'s phase never reaches −180° with these gains.' : `ω<sub>g.m.</sub> ${fg(An.wgm, 3)} rad/s, g.m. ${fg(An.gm, 3)}, d<sub>min</sub> ${sci(An.dmin, 2)}. ${An.cycle ? `Limit cycle predicted: u* ${sci(An.A2, 2)}, θ ${sci(An.thA, 2)} rad, period ${fg(An.period, 3)} s.` : 'N<sub>max</sub> is below the gain margin: no limit cycle.'}`;
+  el('runEdit').style.setProperty('--sw', `var(--run${S.edit})`);
+  $$('#runSeg [data-edit]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.edit === S.edit)));
+  $$('#runChips [data-run]').forEach((b) => { const r = +b.dataset.run; b.setAttribute('aria-pressed', String(S.shown[r])); b.querySelector('.nm').innerHTML = runName(r); });
+  $$('#paneSeg [data-pane]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pane === S.pane)));
+  $$('#ppSeg [data-pp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pp === S.pp)));
+  el('ppSeg').hidden = S.pane !== 'phase'; ppCv.classList.toggle('grab', S.pane === 'phase');
+  $$('#histTabs [data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === PL.q)));
+  el('paneTitle').textContent = S.pane === 'df' ? 'Describing function' : S.pane === 'bode' ? 'Loop frequency response' : 'Phase plane';
+  el('paneCap').innerHTML = S.pane === 'df'
+    ? 'Each run\'s relay gain N(A) against the amplitude of its input (dotted: the ideal relay, 4T/πA). Dashed: the loop\'s gain margin. A limit cycle sits where the curve meets it: filled circle A₂ (stable), open circle A₁ (the threshold). A triangle marks a deadband\'s peak gain, a diamond the amplitude the simulation measured.'
+    : S.pane === 'bode' ? 'The linear loop G K e<sup>−st<sub>d</sub></sup>: its gain above, its phase below. The delay drags the phase down; where it reaches −180° (dot), the gain margin is 1/|GK|.'
+      : 'Pitch rate against pitch in rad and rad/s, scaled to fit. Dashed: the switching line; shaded: the deadband strip |kpθ + kdθ̇| ≤ d. "Last seconds" shows the limit cycle itself. Scroll to zoom (over an axis, or with Shift, one axis), drag to pan; double-click or either range button fits again.';
+  syncSpeed();
+}
+function speedText() { return `${fg(S.speed, 2)}× · ${fn(S.dur)} s in ${fg(S.dur / S.speed, 2)} s`; }
+function syncSpeed() { el('speedR').value = Math.log10(S.speed); speedShow(); }
+function edited() { currentPreset = 'custom'; }
+PAIRS.forEach(([rid, nid, set, get, mn, log]) => {
+  const r = el(rid), n = el(nid);
+  r.addEventListener('input', () => { const v = fromRange(+r.value, log); set(v); n.value = fmt(get()); edited(); rebuild(); });
+  n.addEventListener('change', () => { let v = parseFloat(n.value); if (!Number.isFinite(v)) { n.value = fmt(get()); return; } if (mn != null) v = Math.max(mn, v); set(v); n.value = fmt(get()); r.value = toRange(get(), log); edited(); rebuild(); });
+});
+const numBox = (id, apply) => el(id).addEventListener('change', (e) => { const v = parseFloat(e.target.value); apply(Number.isFinite(v) ? v : NaN); S.runs[S.edit].name = ''; edited(); rebuild(); });
+numBox('kp', (v) => { if (v >= 0) S.runs[S.edit].kp = v; });
+numBox('kd', (v) => { if (v >= 0) S.runs[S.edit].kd = v; });
+numBox('td', (v) => { if (v >= 0) S.runs[S.edit].td = Math.round(v / DT) * DT; });
+numBox('dd', (v) => { const D = S.runs[S.edit]; D.d = v > 0 ? v : 0; D.dk = null; });
+numBox('dk', (v) => { const D = S.runs[S.edit]; if (v >= 0) D.dk = v; else { D.dk = null; D.d = 0; } });
+numBox('th0', (v) => { if (Number.isFinite(v)) S.runs[S.edit].th0 = v; });
+numBox('w0', (v) => { if (Number.isFinite(v)) S.runs[S.edit].w0 = v; });
+el('chkGG').addEventListener('change', (e) => { S.gg = e.target.checked; edited(); rebuild(); });
+el('chkPred').addEventListener('change', (e) => { S.show.pred = e.target.checked; drawPlot(); });
+el('chkLabels').addEventListener('change', (e) => { S.show.labels = e.target.checked; });
+function setEdit(r) { S.edit = r; syncInputs(); }
+$$('#runSeg [data-edit]').forEach((b) => b.addEventListener('click', () => setEdit(+b.dataset.edit)));
+$$('#runChips [data-run]').forEach((b) => b.addEventListener('click', () => { const r = +b.dataset.run; S.shown[r] = !S.shown[r]; if (!S.shown.some(Boolean)) S.shown[r] = true; syncInputs(); setLegend(); fit(); lastV = ''; updateReadouts(); drawPane(); }));
+const PANES = ['df', 'bode', 'phase'];
+function setPane(p) { S.pane = p; syncInputs(); drawPane(); }
+$$('#paneSeg [data-pane]').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
+$$('#ppSeg [data-pp]').forEach((b) => b.addEventListener('click', () => { S.pp = b.dataset.pp; S.view = null; syncInputs(); drawPane(); }));
+/* the wheel zooms the phase plane about the pointer: over an axis, or with Shift for the rate axis, that axis only. A drag pans */
+function setView(v) { S.view = { cx: v.cx, cy: v.cy, xr: clamp(v.xr, 1e-12, 4), yr: clamp(v.yr, 1e-13, 10) }; drawPane(); }
+ppCv.addEventListener('wheel', (e) => {
+  if (S.pane !== 'phase' || !PV) return;
+  const d = e.deltaY || e.deltaX; if (!d) return;
+  e.preventDefault();
+  const { m, pw, ph } = PV, rc = ppCv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
+  const f = Math.exp(clamp(d * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -250, 250) * 0.0015);
+  const onY = px < m.l, onX = py > m.t + ph, kx = e.shiftKey || onY ? 1 : f, ky = onX && !onY ? 1 : f;
+  const vx = PV.cx - PV.xr + 2 * PV.xr * (clamp(px, m.l, m.l + pw) - m.l) / pw, vy = PV.cy + PV.yr - 2 * PV.yr * (clamp(py, m.t, m.t + ph) - m.t) / ph;
+  const xr = clamp(PV.xr * kx, 1e-12, 4), yr = clamp(PV.yr * ky, 1e-13, 10);
+  setView({ cx: vx - (vx - PV.cx) * xr / PV.xr, cy: vy - (vy - PV.cy) * yr / PV.yr, xr, yr });
+}, { passive: false });
+let pan = null;
+ppCv.addEventListener('pointerdown', (e) => { if (S.pane !== 'phase' || !PV || e.button !== 0) return; pan = { x: e.clientX, y: e.clientY, v: { cx: PV.cx, cy: PV.cy, xr: PV.xr, yr: PV.yr }, pw: PV.pw, ph: PV.ph, moved: false }; ppCv.setPointerCapture(e.pointerId); });
+ppCv.addEventListener('pointermove', (e) => {
+  if (!pan) return;
+  const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+  if (!pan.moved && Math.hypot(dx, dy) < 4) return;
+  pan.moved = true; ppCv.classList.add('panning');
+  setView({ cx: pan.v.cx - 2 * pan.v.xr * dx / pan.pw, cy: pan.v.cy + 2 * pan.v.yr * dy / pan.ph, xr: pan.v.xr, yr: pan.v.yr });
+});
+const endPan = () => { pan = null; ppCv.classList.remove('panning'); };
+ppCv.addEventListener('pointerup', endPan); ppCv.addEventListener('pointercancel', endPan);
+ppCv.addEventListener('dblclick', () => { if (S.pane === 'phase') { S.view = null; drawPane(); } });
+function setTab(q) { PL.q = q; syncInputs(); drawPlot(); }
+$$('#histTabs [data-q]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.q)));
+function setZoom(z) { S.zoom = z; setLegend(); drawPlot(); }
+el('zoomBtn').addEventListener('click', () => setZoom(!S.zoom));
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+/* the speed box shows the speed to three figures, and the readout the rest; a typed speed is held to the slider's range */
+function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+
+/* Lessons 39 and 40, Appendix A, and the points they make */
+const APP = { T: 2e-3, Ip: 20, gd: 0, gg: true };
+const NEAR0 = { th0: 1e-4 };   // a hair from the origin, so the loop has something to cycle on
+const PRESETS = {
+  l39: { plant: APP, dur: 30, speed: 1, tab: 'us', zoom: true, pane: 'df', runs: [{ td: 0, ...NEAR0 }, { td: 0.1, ...NEAR0 }, { td: 0.2, ...NEAR0 }] },
+  period: { plant: APP, dur: 40, speed: 2, tab: 'th', zoom: true, pane: 'bode', runs: [{ td: 0.05, ...NEAR0 }, { td: 0.2, ...NEAR0 }, { td: 0.5, ...NEAR0 }] },
+  gains: { plant: APP, dur: 30, speed: 1, tab: 'us', zoom: true, pane: 'df', runs: [{ kd: 20, ...NEAR0, name: 'kd 20' }, { kd: 50, ...NEAR0, name: 'kd 50' }, { kd: 200, ...NEAR0, name: 'kd 200' }] },
+  l40: { plant: APP, dur: 900, speed: 45, tab: 'on', zoom: false, pane: 'df', runs: [{ th0: 5, dk: null }, { th0: 5, dk: 0.5 }, { th0: 5, dk: 2 }] },
+  margin: { plant: APP, dur: 900, speed: 45, tab: 'on', zoom: false, pane: 'df', runs: [{ th0: 5, dk: 1 }, { th0: 5, dk: 1.5 }, { th0: 5, dk: 2 }] },
+  width: { plant: APP, dur: 1800, speed: 90, tab: 'th', zoom: true, pane: 'phase', win: 1200, runs: [{ th0: 5, dk: 2 }, { th0: 5, dk: 5 }, { th0: 5, dk: 10 }] },
+};
+function applyPreset(name) {
+  currentPreset = name;
+  const p = PRESETS[name];
+  Object.assign(S, p.plant); S.dur = p.dur;
+  S.runs = p.runs.map((o) => mkRun(o));
+  S.shown = [true, true, true]; S.pane = p.pane; S.pp = 'late'; S.view = null;
+  S.speed = p.speed; S.zoom = p.zoom;
+  PL.q = p.tab;
+  rebuild(); fit();
+  if (!reduceMotion) setPlaying(true);
+}
+$$('[data-preset]').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.dur - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+el('fitBtn').addEventListener('click', () => fit());
+$$('.viewbar [data-view]').forEach((b) => b.addEventListener('click', () => fit(viewDir(b.dataset.view))));
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click();
+  else if (k === 'f') fit();
+  else if (k === 'p') setPane(PANES[(PANES.indexOf(S.pane) + 1) % PANES.length]);
+  else if (k === 'z') setZoom(!S.zoom);
+  else if (k === '1' || k === '2' || k === '3') setEdit(+k - 1);
+  else if (k === '0') fit(viewDir('iso'));
+  else if (k === 't') fit(viewDir('top'));
+  else if (k === 's') fit(viewDir('side'));
+});
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+if (HAS3D) {
+  try { G = initGL(); new ResizeObserver(() => resize()).observe(vp); resize(); el('gl').addEventListener('dblclick', () => fit()); } catch (err) { G = null; }
+}
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The describing function, the plots and the analysis still work.';
+  vp.appendChild(d);
+  $$('.viewport .viewbar, #runChips, .viewport .exag').forEach((x) => { x.hidden = true; });
+}
+COL = readColors();
+new ResizeObserver(() => drawPane()).observe(el('paneWrap'));
+new ResizeObserver(() => { capH = el('paneCap').offsetHeight; drawPane(); }).observe(el('paneCap'));
+S.playing = false;
+applyPreset('l39');
+setPlaying(!reduceMotion);
+applyTheme();
+if (G) fit(ISO_L.clone());
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawPlot(); drawPane(); });
+
+let last = performance.now(), roAcc = 0;
+function frame(now) {
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  for (let r = 0; r < 3; r++) frameUse[r].fill(0);
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.dur) { dt = Math.max(0, S.dur - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  if (G) { updateDynamic(); G.sun.position.copy(G.cam.position); G.sun.target.position.copy(G.controls.target); G.controls.update(); G.renderer.render(G.scene, G.cam); updateLabels(); }
+  drawPlot(); if (S.pane === 'phase') drawPane();
+  roAcc += dtReal; if (roAcc > 0.15) { roAcc = 0; updateReadouts(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__lc = { S, Y, REC, A: () => A, M: () => M, measure, analyse, Nof, Nnum, advance, rebuild, applyPreset, updateReadouts, t: () => simT, setPlaying, setPane, setTab, setEdit, setZoom, G: () => G };
+})();
+</script>
+</body>
+</html>

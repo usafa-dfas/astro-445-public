@@ -208,7 +208,10 @@ a.btn { text-decoration: none; display: inline-block; }
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
   padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
 }
-.transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
 .transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tclock { margin-left: auto; font-size: 15px; }
@@ -521,6 +524,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <div class="speed">
         <label for="speedR">Speed</label>
         <input type="range" id="speedR" min="-1" max="1" step="0.01" aria-label="Simulation speed">
+        <input type="number" id="speedN" min="0.1" max="10" step="any" aria-label="Simulation speed, times real time" title="Type a speed, times real time, from 0.1 to 10"><span class="speedX" aria-hidden="true">×</span>
         <output id="speedOut"></output>
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
@@ -2098,7 +2102,7 @@ function syncInputs() {
   el('nuR').value = S.nu; el('nuN').value = fmt2(S.nu);
   el('opR').value = S.opacity; el('opOut').textContent = Math.round(S.opacity * 100) + '%';
   el('trailR').value = S.trailLen; el('trailOut').textContent = S.trailLen === 0 ? 'off' : S.trailLen;
-  const sv = Math.log10(S.speed); el('speedR').value = sv; el('speedOut').textContent = speedText();
+  const sv = Math.log10(S.speed); el('speedR').value = sv; speedShow();
   el('chkGrat').checked = S.show.grat; el('chkFamily').checked = S.show.family; el('chkH').checked = S.show.hplane; el('chkLabels').checked = S.show.labels;
   el('chkSpinTrace').checked = S.show.spinTrace;
   $$('#layoutSeg [data-layout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === S.layout)));
@@ -2123,7 +2127,10 @@ bindPair('epsR', 'epsN', { min: 0, get: () => S.eps, set: (v) => { S.eps = v; } 
 bindPair('nuR', 'nuN', { min: 0, get: () => S.nu, set: (v) => { S.nu = v; rebuild({ resetPlot: true }); } });
 el('opR').addEventListener('input', () => { S.opacity = +el('opR').value; el('opOut').textContent = Math.round(S.opacity * 100) + '%'; applyOpacity(); });
 el('trailR').addEventListener('input', () => { S.trailLen = +el('trailR').value; el('trailOut').textContent = S.trailLen === 0 ? 'off' : S.trailLen; });
-el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); el('speedOut').textContent = speedText(); });
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+/* the speed box shows the speed to three figures, and the readout the rest; a typed speed is held to the slider's range */
+function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 el('chkGrat').addEventListener('change', (e) => { S.show.grat = e.target.checked; if (G) updateEllipsoids(); });
 el('chkFamily').addEventListener('change', (e) => { S.show.family = e.target.checked; if (G) updateFamily(); });
 el('chkH').addEventListener('change', (e) => { S.show.hplane = e.target.checked; });

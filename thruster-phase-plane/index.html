@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thruster Phase Plane Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console (matches the Lesson 23 to 36 apps). Control rail | three satellites beside a phase-plane or slope-trade pane, over a history strip | analysis rail */
+:root {
+  --scheme: light;
+  --paper: #eaedf0;
+  --panel: #f9fafb;
+  --view: #f3f5f7;
+  --ink: #141a21;
+  --muted: #586370;
+  --rule: #cfd5dc;
+  --run0: #2257c2;
+  --run1: #cc2b26;
+  --run2: #1b8655;
+  --paxis: #47515d;
+  --frame: #6a7582;
+  --hw: #c97a00;
+  --pos: #08808f;
+  --neg: #a3366f;
+  --cmd: #7340c2;
+  --ggt: #08808f;
+  --gyro: #e07a14;
+  --dist: #a3366f;
+  --ax1: #cc2b26;
+  --ax2: #1b8655;
+  --ax3: #2257c2;
+  --face: #c97a00;
+  --good: #1b8655;
+  --warn: #b86e00;
+  --bad: #cc2b26;
+  --hull: #c5ccd4;
+  --hull-top: #9aa5b1;
+  --edge: #47515d;
+  --earth: #3f7cb8;
+  --earth-line: #a9c6e3;
+  --accent: #c97a00;
+  --on-accent: #1a1305;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --run0: #5b96ff; --run1: #ff5d51; --run2: #45c58c;
+    --paxis: #b8c0ca; --frame: #7f8a97; --hw: #ffb01f; --pos: #35c3cc; --neg: #ff7ab8; --cmd: #ac8dff; --ggt: #35c3cc; --gyro: #ffa24a; --dist: #ff7ab8; --ax1: #ff5d51; --ax2: #45c58c; --ax3: #5b96ff; --face: #ffb01f;
+    --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51;
+    --hull: #4a5561; --hull-top: #6b7784; --edge: #aab4bf;
+    --earth: #3a74ad; --earth-line: #6f9bc6;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --run0: #5b96ff; --run1: #ff5d51; --run2: #45c58c;
+  --paxis: #b8c0ca; --frame: #7f8a97; --hw: #ffb01f; --pos: #35c3cc; --neg: #ff7ab8; --cmd: #ac8dff; --ggt: #35c3cc; --gyro: #ffa24a; --dist: #ff7ab8; --ax1: #ff5d51; --ax2: #45c58c; --ax3: #5b96ff; --face: #ffb01f;
+  --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51;
+  --hull: #4a5561; --hull-top: #6b7784; --edge: #aab4bf;
+  --earth: #3a74ad; --earth-line: #6f9bc6;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  color-scheme: dark;
+}
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.lede b { color: var(--ink); font-weight: 600; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; align-content: start; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 54px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+.subnote { margin: -6px 0 0 62px; font-family: var(--f-num); font-size: 11.5px; color: var(--muted); }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+/* three number boxes side by side, one per axis */
+.trio { display: grid; grid-template-columns: 54px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.trio .lab { font-size: 13px; line-height: 1.15; padding-bottom: 5px; }
+.trio .lab .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; }
+.trio label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: center; }
+.trio label .sym { color: var(--ink); }
+.trio label.idle { opacity: 0.55; }
+.trio label .nu { display: none; font-size: 10.5px; font-style: italic; }
+.trio label.idle .nu { display: block; }
+.trio[hidden] { display: none; }
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 54px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg.wrap { flex-wrap: wrap; row-gap: 4px; }
+.runedit .seg .btn { padding: 3px 8px; font-size: 13px; }
+.runedit { display: grid; gap: 9px; padding-left: 8px; border-left: 3px solid var(--sw); }
+.runedit [hidden] { display: none !important; }
+#runSeg .btn { padding: 4px 10px; }
+#runSeg .btn .sw { width: 9px; height: 9px; margin-right: 5px; }
+.swaps .btn { padding: 3px 8px; font-size: 12.5px; }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+#gl, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#pp { touch-action: none; }
+#pp.grab { cursor: grab; }
+#pp.panning { cursor: grabbing; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; text-align: center;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.vlabel .ex { display: block; font-family: var(--f-num); font-size: 11px; font-weight: 400; color: var(--muted); }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; margin: 0; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; right: 10px; width: max-content; max-width: calc(100% - 20px); font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.overlay[hidden] { display: none !important; }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn, .hist-head > .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.question { margin: 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--earth); background: var(--view); border-radius: 0 5px 5px 0; }
+.question .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+.st[data-s="na"] { color: var(--muted); }
+
+/* runs as columns, quantities as rows */
+table.lanes { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+table.lanes col.k { width: 37%; }
+table.lanes th { font-size: 12.5px; font-weight: 700; text-align: right; padding: 0 0 5px 4px; line-height: 1.15; color: var(--c, var(--muted)); }
+table.lanes th:first-child { text-align: left; padding-left: 0; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+table.lanes td { font-family: var(--f-num); font-size: 12px; text-align: right; padding: 4px 0 4px 4px; border-top: 1px solid var(--rule); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.lanes td:first-child { font-family: var(--f-ui); font-size: 13.5px; color: var(--muted); text-align: left; padding-left: 0; white-space: normal; }
+table.lanes td:first-child .u { font-family: var(--f-num); font-size: 10.5px; }
+table.lanes td .st { font-size: 11px; padding: 0 5px; }
+table.lanes tr.sep td { border-top: 2px solid var(--rule); }
+table.lanes td.bad { color: var(--bad); }
+table.lanes td.good { color: var(--good); }
+table.lanes td.wrap { white-space: normal; line-height: 1.25; }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist li[data-s="warn"] .mk { border-color: var(--warn); color: var(--warn); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+.eqs .note { font-family: var(--f-ui); }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) minmax(340px, 1fr); }
+  .stage { grid-template-rows: minmax(700px, auto) auto 230px; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 400px; }
+  .tclock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+table.modes col.k { width: 46%; }
+table.modes td { white-space: normal; }
+.runedit-in { display: grid; gap: 9px; }
+.runedit-in[hidden] { display: none; }
+.pp-legend { position: absolute; right: 22px; top: 82px; display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: right; pointer-events: none; padding: 3px 7px; border-radius: 5px; background: color-mix(in srgb, var(--view) 85%, transparent); }
+.pp-legend:empty { display: none; }
+.viewbar .seg[hidden] { display: none; }
+.pp-legend span::before { content: ""; display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--c); margin-right: 5px; vertical-align: 3px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson 38 · Nonlinear control (1)</div>
+      <h1>Thruster Phase Plane Explorer</h1>
+    </div>
+    <p class="lede">A thruster is either on or off, so the linear tools stop working; the phase plane does not, because it shows the actual trajectories. <b>Can an on-off thruster stop a tumble, and what does its switching law have to look at?</b> Three satellites side by side, each with its own law.</p>
+    <div class="top-actions">
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the 3D view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>P</kbd></dt><dd>Next pane</dd>
+            <dt><kbd>Z</kbd></dt><dd>Phase plane: fit, near the origin, wide</dd>
+            <dt>Scroll</dt><dd>Phase plane: zoom about the pointer; over an axis, or with <kbd>Shift</kbd> for the rate axis, one axis only. Drag to pan, double-click to fit</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Edit run 1, 2 or 3</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="appA">Appendix A<small>P vs PD detumble</small></button>
+        <button class="btn" type="button" data-preset="lamA">Line slope (1)<small>λ 0.01, 0.02, 0.05</small></button>
+        <button class="btn" type="button" data-preset="lamB">Line slope (2)<small>λ 0.02, 0.05, 0.1</small></button>
+        <button class="btn" type="button" data-preset="tumble">Tumble or librate<small>thrusters off</small></button>
+        <button class="btn" type="button" data-preset="ratio">Only kp/kd<small>same λ, ×10 gains</small></button>
+        <button class="btn" type="button" data-preset="fast">Faster tumble<small>1°/s, three slopes</small></button>
+        <button class="btn" type="button" data-preset="coast">Coast, then brake<small>parabolic curve vs PD</small></button>
+        <button class="btn" type="button" data-preset="optimal">Parabola vs PD<small>time against firing</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Satellite and thruster</h2>
+      <div class="slider">
+        <label for="TR" title="Torque of the thruster pair about pitch"><span class="sym">T</span><span class="u">N·m</span></label>
+        <input type="range" id="TR" min="-4" max="-1.5" step="0.01" aria-label="Thruster torque slider, logarithmic">
+        <input type="number" id="TN" min="1e-6" step="any" aria-label="Thruster torque, N·m">
+      </div>
+      <div class="slider">
+        <label for="IpR" title="Pitch moment of inertia"><span class="sym">I<sub>p</sub></span><span class="u">kg·m²</span></label>
+        <input type="range" id="IpR" min="5" max="100" step="1" aria-label="Pitch inertia slider">
+        <input type="number" id="IpN" min="1" step="any" aria-label="Pitch inertia, kg·m²">
+      </div>
+      <div class="slider">
+        <label for="durR" title="Length of each run">run<span class="u">s</span></label>
+        <input type="range" id="durR" min="2" max="4" step="0.01" aria-label="Run length slider, logarithmic">
+        <input type="number" id="durN" min="10" step="any" aria-label="Run length, s">
+      </div>
+      <label class="check"><input type="checkbox" id="chkGG"> Gravity-gradient torque on pitch</label>
+      <p class="note" id="plantNote"></p>
+    </section>
+
+    <section class="group">
+      <h2>Three runs <span class="unit">switching law, start</span></h2>
+      <div class="seg" role="group" aria-label="Run to edit" id="runSeg">
+        <button class="btn" type="button" data-edit="0"><span class="sw" style="--sw:var(--run0)"></span>Run 1</button>
+        <button class="btn" type="button" data-edit="1"><span class="sw" style="--sw:var(--run1)"></span>Run 2</button>
+        <button class="btn" type="button" data-edit="2"><span class="sw" style="--sw:var(--run2)"></span>Run 3</button>
+      </div>
+      <div class="runedit" id="runEdit" style="--sw:var(--run0)">
+        <div class="row"><span class="lbl">law</span>
+          <div class="seg" role="group" aria-label="Switching law" id="lawSeg">
+            <button class="btn" type="button" data-law="off">Thrusters off</button>
+            <button class="btn" type="button" data-law="p">P</button>
+            <button class="btn" type="button" data-law="pd">PD</button>
+            <button class="btn" type="button" data-law="para">Parabola</button>
+          </div>
+        </div>
+        <div class="trio" id="gainBox">
+          <div class="lab">Gains<span class="u">u* law</span></div>
+          <label><span><span class="sym">k</span><sub>p</sub></span><input type="number" id="kp" min="0" step="any" aria-label="kp, proportional gain"></label>
+          <label><span><span class="sym">k</span><sub>d</sub></span><input type="number" id="kd" min="0" step="any" aria-label="kd, derivative gain"></label>
+          <label title="Slope of the switching line, kp/kd; typing it changes kp"><span><span class="sym">λ</span>, 1/s</span><input type="number" id="lam" min="0" step="any" aria-label="lambda = kp/kd, the slope of the switching line, 1/s"></label>
+        </div>
+        <div class="trio" id="paraBox" hidden>
+          <div class="lab">Curve<span class="u">coast, brake</span></div>
+          <label title="The fastest the law speeds the satellite toward zero before it coasts. 0: never speed up, only coast and brake. Empty: no limit, the time-optimal law"><span><span class="sym">θ̇</span><sub>coast</sub>, °/s</span><input type="number" id="wc" min="0" step="any" placeholder="∞" aria-label="Coast rate, deg/s; empty for no limit"></label>
+          <label title="How far the law's thrust estimate is off: +10 means the law thinks the thruster is 10% stronger than it is"><span><span class="sym">α̂</span> error, %</span><input type="number" id="aerr" min="-90" step="any" aria-label="Error in the law's estimate of alpha, percent"></label>
+          <span></span>
+        </div>
+        <div class="trio">
+          <div class="lab">Start<span class="u">pitch, rate</span></div>
+          <label><span><span class="sym">θ</span><sub>0</sub>, deg</span><input type="number" id="th0" step="any" aria-label="Initial pitch angle, deg"></label>
+          <label><span><span class="sym">θ̇</span><sub>0</sub>, °/s</span><input type="number" id="w0" step="any" aria-label="Initial pitch rate, deg/s"></label>
+          <span></span>
+        </div>
+        <p class="note" id="runNote"></p>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Phase plane</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="chkOff"> Trajectories with the thruster off</label>
+        <label class="check"><input type="checkbox" id="chkPos"> Trajectories under +<span class="sym">T</span></label>
+        <label class="check"><input type="checkbox" id="chkNeg"> Trajectories under −<span class="sym">T</span></label>
+        <label class="check"><input type="checkbox" id="chkLine"> Switching lines and sliding segments</label>
+        <label class="check"><input type="checkbox" id="chkFire"> Colour each run's path by what its thruster does</label>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="chkLabels"> Labels</label>
+      </div>
+      <p class="note">The satellite pitches about the orbit normal; a plume shows which thruster pair is firing. Pitch is wrapped to ±180°, so the controller always turns the short way to the orbit frame.</p>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+        <canvas id="gl" aria-label="3D view of the three satellites"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Orbit frame, pitch</div>
+        <div class="overlay legend" role="group" aria-label="Runs to show" id="runChips">
+          <button class="chip" type="button" data-run="0" style="--sw:var(--run0)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+          <button class="chip" type="button" data-run="1" style="--sw:var(--run1)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+          <button class="chip" type="button" data-run="2" style="--sw:var(--run2)" aria-pressed="true"><span class="sw"></span><span class="nm"></span></button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction">
+            <button class="btn" type="button" data-view="iso">Iso</button>
+            <button class="btn" type="button" data-view="top">Top</button>
+            <button class="btn" type="button" data-view="side">Side</button>
+          </div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+        <div class="overlay exag">true attitude · plume = thruster pair firing</div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <canvas id="pp" aria-label="Phase plane, or the time to settle against the slope of the switching line"></canvas>
+        <div class="overlay vtitle" id="paneTitle">Phase plane</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg">
+            <button class="btn" type="button" data-pane="phase">Phase plane</button>
+            <button class="btn" type="button" data-pane="trade">Slope trade</button>
+          </div>
+          <div class="seg" role="group" aria-label="Phase plane range" id="zoomSeg">
+            <button class="btn" type="button" data-zoom="fit">Fit</button>
+            <button class="btn" type="button" data-zoom="origin">Origin</button>
+            <button class="btn" type="button" data-zoom="wide">Wide</button>
+          </div>
+        </div>
+        <div class="pp-legend" id="ppLegend"></div>
+        <div class="overlay panecap" id="paneCap"></div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="0" max="2.5" step="0.01" aria-label="Simulation speed relative to real time">
+        <input type="number" id="speedN" min="1" max="316" step="any" aria-label="Simulation speed, times real time" title="Type a speed, times real time, from 1 to 316"><span class="speedX" aria-hidden="true">×</span>
+        <output id="speedOut"></output>
+      </div>
+      <span class="phase-chip" id="phaseChip">—</span>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="th">Pitch <span class="sym">θ</span></button>
+          <button class="btn" type="button" data-q="w">Rate <span class="sym">θ̇</span></button>
+          <button class="btn" type="button" data-q="log">log |<span class="sym">θ</span>|</button>
+          <button class="btn" type="button" data-q="u">Thruster</button>
+          <button class="btn" type="button" data-q="E">Energy <span class="sym">E</span></button>
+          <button class="btn" type="button" data-q="on">Firing time</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="History plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <p class="question"><span class="lbl">The question</span>Can an on-off thruster stop a tumble, and what does its switching law have to look at?</p>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Phase plane</dt>
+          <dd>A plot of pitch rate against pitch angle. Each point is a state; as time passes the satellite traces a curve, its trajectory.</dd>
+          <dt>Relay (on-off thruster)</dt>
+          <dd>The thruster gives full torque +T or −T depending only on the sign of the control signal u*. Its size does not matter, only which side of zero it is.</dd>
+          <dt>Switching line</dt>
+          <dd>Where u* changes sign, so where the thruster reverses. For PD it is the line θ̇ = −λθ through the origin.</dd>
+          <dt>Sliding</dt>
+          <dd>Near the origin the thruster reverses every time the satellite crosses the line, so it stays on it and slides along it to the origin. The thruster chatters while it does.</dd>
+          <dt>Separatrix</dt>
+          <dd>The curve that separates libration (rocking back and forth under gravity gradient) from tumbling (going all the way round).</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>The runs</h2>
+      <table class="lanes">
+        <colgroup><col class="k"><col><col><col></colgroup>
+        <thead><tr><th>Run</th><th style="--c:var(--run0)">1</th><th style="--c:var(--run1)">2</th><th style="--c:var(--run2)">3</th></tr></thead>
+        <tbody id="runBody"></tbody>
+      </table>
+      <p class="note" id="runTabNote"></p>
+    </section>
+
+    <section class="group">
+      <h2>Satellite and thruster</h2>
+      <dl class="kv" id="plantKv"></dl>
+    </section>
+
+    <section class="group">
+      <h2>Checks worth running</h2>
+      <ul class="checklist" id="checks"></ul>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div>
+          <div class="lab">Pitch with a thruster</div>
+          <div><i>I</i><sub>p</sub><i>θ̈</i> + 3<i>ω</i><sub>c</sub>²(<i>I</i><sub>r</sub> − <i>I</i><sub>y</sub>) sin <i>θ</i> cos <i>θ</i> = <i>u</i>, &nbsp;<i>u</i> = <i>T</i> sgn <i>u</i>*</div>
+        </div>
+        <div class="box">
+          <div class="lab">Switching laws</div>
+          <div>P: <i>u</i>* = −<i>k</i><sub>p</sub><i>θ</i>, switching line <i>θ</i> = 0</div>
+          <div>PD: <i>u</i>* = −<i>k</i><sub>p</sub><i>θ</i> − <i>k</i><sub>d</sub><i>θ̇</i>, switching line <i>θ̇</i> = −<i>λθ</i>, &nbsp;<i>λ</i> = <i>k</i><sub>p</sub>/<i>k</i><sub>d</sub></div>
+          <div>Parabola: brake once past the curve <i>θ</i> = −<i>θ̇</i>|<i>θ̇</i>|/2<i>α̂</i> through the origin; otherwise speed toward zero up to <i>θ̇</i><sub>coast</sub>, then coast; off within 0.001° and <i>α</i>Δ<i>t</i> of rest</div>
+        </div>
+        <div>
+          <div class="lab">Phase-plane curves</div>
+          <div>½<i>θ̇</i>² + (3/2)<i>ω</i><sub>c</sub>²<i>k</i><sub>2</sub> sin²<i>θ</i> − (<i>u</i>/<i>I</i><sub>p</sub>)<i>θ</i> = <i>c</i>, &nbsp;<i>k</i><sub>2</sub> = (<i>I</i><sub>r</sub> − <i>I</i><sub>y</sub>)/<i>I</i><sub>p</sub></div>
+          <div>near the origin: <i>θ̇</i>² = ±2<i>αθ</i> + const, &nbsp;<i>α</i> = <i>T</i>/<i>I</i><sub>p</sub></div>
+        </div>
+        <div>
+          <div class="lab">Results to check</div>
+          <div>P: <i>E</i> = ½<i>θ̇</i>² + <i>α</i>|<i>θ</i>| constant; PD sliding region |<i>θ</i>| &lt; <i>α</i>/<i>λ</i>², |<i>θ̇</i>| &lt; <i>α</i>/<i>λ</i>; on the line <i>θ</i> = <i>θ</i><sub>c</sub>e<sup>−<i>λt</i></sup>; parabola with <i>α̂</i> = <i>α</i>: one braking burn of |<i>θ̇</i><sub>0</sub>|/<i>α</i>, the least any law can fire</div>
+        </div>
+        <p class="note">The controller samples every 10 ms and holds the thruster command between samples, so a sliding thruster chatters at 50 to 100 Hz: as fast as the simulation allows, as in the notes. Each step is exact for the constant thruster torque, with the gravity-gradient term added. The satellite is the Lesson 28–30 one, I<sub>r</sub> − I<sub>y</sub> = 10 kg·m², in a 600 km orbit.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-3) return sci(x, Math.max(0, sig - 2));
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+/* a setting as typed: three significant figures, no trailing zeros */
+const fn = (v) => (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5) ? sci(+v.toPrecision(3), 1).replace('.0 ×', ' ×') : String(+v.toPrecision(3)).replace('-', MINUS));
+const pow10 = (e) => '10' + String(e).split('').map((c) => SUP[c]).join('');
+const SYM = (s) => `<span class="sym">${s}</span>`;
+/* a vector with each part as a number to 2 significant figures, or 0 */
+const vsci = (v, tiny) => `[${v.map((x) => (Math.abs(x) < (tiny || 1e-15) ? '0' : sci(x, 2))).join(', ')}]`;
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const add = (...vs) => [0, 1, 2].map((i) => vs.reduce((s, v) => s + v[i], 0));
+const scl = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (q) => [q[0], -q[1], -q[2], -q[3]];
+const qaa = (x, y, z, a) => { const s = Math.sin(a / 2); return [Math.cos(a / 2), x * s, y * s, z * s]; };
+/* qrot(q, v_body) = v_orbit; the notes' Q_P/O is the transpose of this rotation */
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+function qFromCols(a, b, c) {
+  const m00 = a[0], m11 = b[1], m22 = c[2], tr = m00 + m11 + m22;
+  let q;
+  if (tr > 0) { const s = 2 * Math.sqrt(tr + 1); q = [0.25 * s, (b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s]; }
+  else if (m00 > m11 && m00 > m22) { const s = 2 * Math.sqrt(1 + m00 - m11 - m22); q = [(b[2] - c[1]) / s, 0.25 * s, (b[0] + a[1]) / s, (c[0] + a[2]) / s]; }
+  else if (m11 > m22) { const s = 2 * Math.sqrt(1 + m11 - m00 - m22); q = [(c[0] - a[2]) / s, (b[0] + a[1]) / s, 0.25 * s, (c[1] + b[2]) / s]; }
+  else { const s = 2 * Math.sqrt(1 + m22 - m00 - m11); q = [(a[1] - b[0]) / s, (c[0] + a[2]) / s, (c[1] + b[2]) / s, 0.25 * s]; }
+  return q;
+}
+
+/* =========================================================
+   Physics: the pitch axis with an on-off thruster
+   ========================================================= */
+const MU = 3.986004418e14, RE = 6378.137e3, WC = Math.sqrt(MU / Math.pow(RE + 600e3, 3)), DIRY = 10;   // Ir - Iy, kg m^2
+const DT = 0.01;   // controller sample time, s
+const k2 = () => DIRY / S.Ip;
+const alpha = () => S.T / S.Ip;
+const ggA = () => (S.gg ? 3 * WC * WC * k2() : 0);   // gravity-gradient acceleration is -ggA sin(th) cos(th)
+const wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU);
+/* the relay input u* and the thruster sign it gives */
+function ustar(D, th, w) {
+  if (D.law === 'p') return -D.kp * th;
+  if (D.law === 'pd') return -D.kp * th - D.kd * w;
+  return 0;
+}
+const relay = (D, th, w) => { if (D.law === 'off') return 0; if (D.law === 'para') return paraSign(D, th, w); const u = ustar(D, th, w); return u > 0 ? 1 : u < 0 ? -1 : 0; };
+/* the parabolic law: brake on the -T or +T curve through the origin, theta = -w|w|/2 alpha-hat, coasting before it.
+   Its estimate alpha-hat = alpha (1 + aerr/100); it speeds toward zero only up to the coast rate; and it is off once
+   stopped at the origin, as finely as one 10 ms pulse can resolve the rate */
+const PBOX = 1e-3 * D2R;
+const paraEst = (D) => alpha() * (1 + D.aerr / 100);
+const inBox = (th, w) => Math.abs(th) <= PBOX && Math.abs(w) <= alpha() * DT;
+function paraSign(D, th, w) {
+  if (inBox(th, w)) return 0;
+  const sig = th + w * Math.abs(w) / (2 * paraEst(D)), s = sig > 0 ? -1 : sig < 0 ? 1 : 0;
+  if (s === 0) return 0;
+  if (s === -Math.sign(w) && Math.abs(w) > alpha() * DT) return s;   // past the curve: brake
+  return Math.abs(w) < D.wc * D2R ? s : 0;                            // speed toward zero up to the coast rate, then coast
+}
+/* one controller sample: hold the thruster, integrate exactly for its torque, add gravity gradient */
+function step(y, D, a, g, h) {
+  const s = relay(D, wrap(y.th), y.w), acc = s * a - g * Math.sin(y.th) * Math.cos(y.th);
+  y.th += y.w * h + 0.5 * acc * h * h; y.w += acc * h;
+  return s;
+}
+/* the energy that proportional on-off control conserves, gravity gradient included */
+const energyP = (th, w) => 0.5 * w * w + alpha() * Math.abs(wrap(th)) + 0.5 * ggA() * Math.sin(th) ** 2;
+/* how long a PD design takes to stay within 0.1 deg, for the slope trade: a quick run with a coarser sample */
+function settleTime(lam, th0, w0, cap) {
+  const D = { law: 'pd', kp: lam, kd: 1 }, y = { th: th0, w: w0 }, a = alpha(), g = ggA(), h = 0.02, lim = 0.1 * D2R;
+  let t = 0, last = 0;
+  while (t < cap) { step(y, D, a, g, h); t += h; if (Math.abs(wrap(y.th)) > lim) last = t; else if (t - last > 60) break; }
+  return t >= cap && t - last < 1 ? Infinity : last;
+}
+
+/* =========================================================
+   State
+   ========================================================= */
+const mkRun = (o) => Object.assign({ law: 'pd', kp: 1, kd: 50, wc: 0.1, aerr: 0, th0: 0, w0: 0.5, name: '' }, o);
+const S = {
+  T: 2e-3, Ip: 20, gg: true, dur: 600,
+  runs: [mkRun({}), mkRun({}), mkRun({})],
+  edit: 0, shown: [true, true, true],
+  speed: 30, playing: !reduceMotion,
+  pane: 'phase', zoom: 'fit',
+  show: { off: true, pos: true, neg: true, line: true, fire: false, labels: true },
+};
+let currentPreset = 'appA';
+const Y = [0, 1, 2].map(() => ({ th: 0, w: 0 }));
+let simT = 0;
+/* what each run did, kept as it goes */
+const REC = [0, 1, 2].map(() => ({}));
+function resetRecords() {
+  for (let r = 0; r < 3; r++) REC[r] = { on: 0, sw: 0, last: 0, stop: null, cap: null, swT: [], out1: 0, out01: 0, t1: null, t01: null, box: null, onBox: 0, E0: energyP(Y[r].th, Y[r].w), Edev: 0, maxTh: 0, overshoot: 0, w0sign: Math.sign(Y[r].w), duty: [0, 0, 0] };
+}
+function track(r, s, h) {
+  const R = REC[r], y = Y[r], th = wrap(y.th), D = S.runs[r];
+  if (s !== 0) R.on += h;
+  if (s !== R.last) { R.sw++; R.swT.push(simT); if (R.swT.length > 6) R.swT.shift(); R.last = s; }
+  R.duty[s + 1] += h;
+  if (R.stop === null && R.w0sign !== 0 && Math.sign(y.w) === -R.w0sign) R.stop = { t: simT, th };
+  // captured: the thruster has reversed six times within half a second, so it is chattering on the line
+  if (R.cap === null && D.law === 'pd' && R.swT.length >= 6 && R.swT[5] - R.swT[0] < 0.5) R.cap = { t: simT, th, w: y.w };
+  // the parabola meets its curve: the first time it brakes while heading toward zero
+  if (R.cap === null && D.law === 'para' && s !== 0 && s === -Math.sign(y.w) && th * y.w < 0) R.cap = { t: simT, th, w: y.w };
+  if (D.law === 'para' && R.box === null && inBox(th, y.w)) { R.box = simT; R.onBox = R.on; }
+  if (R.cap) R.overshoot = Math.max(R.overshoot, Math.abs(th));
+  if (Math.abs(th) > D2R) R.out1 = simT; else if (R.t1 === null && R.cap) R.t1 = simT;
+  if (Math.abs(th) > 0.1 * D2R) R.out01 = simT; else if (R.t01 === null && R.cap) R.t01 = simT;
+  R.maxTh = Math.max(R.maxTh, Math.abs(th));
+  if (D.law === 'p') R.Edev = Math.max(R.Edev, Math.abs(energyP(y.th, y.w) - R.E0) / R.E0);
+}
+
+/* ---------- history and phase-plane paths ---------- */
+const HCAP = 12000;
+const Ht = new Float64Array(HCAP);
+const HK = ['th', 'w', 'u', 'E', 'on'];
+const HQ = {}; HK.forEach((k) => { HQ[k] = [0, 1, 2].map(() => new Float32Array(HCAP)); });
+let hN = 0, hLast = -Infinity, hDt = 0.1;
+/* each run's path on the phase plane, with what the thruster did since the last point: +1, -1, 0 off, 2 both (chattering) */
+const PP = [0, 1, 2].map(() => ({ th: new Float32Array(HCAP), w: new Float32Array(HCAP), s: new Int8Array(HCAP) }));
+const segUse = [0, 1, 2].map(() => [0, 0, 0]);
+function histCompact() {
+  let j = 0;
+  for (let i = 0; i < hN; i += 2, j++) {
+    Ht[j] = Ht[i];
+    for (let r = 0; r < 3; r++) { HK.forEach((k) => { HQ[k][r][j] = HQ[k][r][i]; }); const p = PP[r]; p.th[j] = p.th[i]; p.w[j] = p.w[i]; p.s[j] = i + 1 < hN && p.s[i + 1] !== p.s[i] ? 2 : p.s[i]; }
+  }
+  hN = j; hDt *= 2;
+}
+function histPush(force) {
+  if (!force && simT - hLast < hDt - 1e-9) return;
+  if (hN >= HCAP) histCompact();
+  const i = hN++;
+  Ht[i] = simT; hLast = simT;
+  for (let r = 0; r < 3; r++) {
+    const y = Y[r], th = wrap(y.th), U = segUse[r], p = PP[r];
+    HQ.th[r][i] = th * R2D; HQ.w[r][i] = y.w * R2D; HQ.E[r][i] = energyP(y.th, y.w); HQ.on[r][i] = REC[r].on;
+    const busy = (U[0] > 0) + (U[2] > 0);
+    const s = busy === 2 ? 2 : U[2] > 0 ? 1 : U[0] > 0 ? -1 : 0;
+    HQ.u[r][i] = busy === 2 ? (U[2] - U[0]) / (U[0] + U[1] + U[2]) : s;
+    p.th[i] = th * R2D; p.w[i] = y.w * R2D; p.s[i] = s;
+    U[0] = U[1] = U[2] = 0;
+  }
+}
+const frameUse = [0, 1, 2].map(() => [0, 0, 0]);
+function advance(dt) {
+  if (!(dt > 0)) return;
+  const a = alpha(), g = ggA();
+  let left = dt;
+  while (left > 1e-12) {
+    const h = Math.min(DT, left);
+    for (let r = 0; r < 3; r++) { const s = step(Y[r], S.runs[r], a, g, h); segUse[r][s + 1] += h; frameUse[r][s + 1] += h; lastS[r] = s; }
+    simT += h; left -= h;
+    for (let r = 0; r < 3; r++) track(r, lastS[r], h);
+    histPush(false);
+  }
+}
+const lastS = [0, 0, 0];   // the thruster sign used in the step just taken
+
+/* =========================================================
+   3D scene: three satellites pitching, with thruster plumes
+   ========================================================= */
+const DQ = qaa(1, 0, 0, Math.PI);
+const vp = el('viewport');
+let G = null, vpW = 1, vpH = 1;
+const tmpV = HAS3D ? new THREE.Vector3() : null;
+const LANE = 2.6, BUS = 0.42;
+function initGL() {
+  const canvas = el('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  controls.minDistance = 0.6; controls.maxDistance = 120;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const M = {
+    hull: new THREE.MeshPhongMaterial({ shininess: 35 }), face: new THREE.MeshPhongMaterial({ shininess: 35 }), edge: new THREE.LineBasicMaterial(),
+    pod: new THREE.MeshPhongMaterial({ shininess: 50 }),
+    plumeP: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }), plumeN: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false }),
+    vert: new THREE.LineDashedMaterial({ dashSize: 0.06, gapSize: 0.05 }),
+    earth: new THREE.MeshPhongMaterial({ shininess: 10 }), grid: new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }),
+  };
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1), edgeGeo = new THREE.EdgesGeometry(boxGeo), sphereGeo = new THREE.SphereGeometry(1, 64, 40);
+  const ground = new THREE.Group(); scene.add(ground);
+  ground.add(new THREE.Mesh(sphereGeo, M.earth));
+  { const pts = [];
+    for (let lat = -60; lat <= 60; lat += 30) for (let lo = 0; lo < 360; lo += 5) { const a = lat * D2R, b = lo * D2R, c = (lo + 5) * D2R; pts.push(Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(c), Math.cos(a) * Math.sin(c), Math.sin(a)); }
+    for (let lo = 0; lo < 360; lo += 30) for (let lat = -90; lat < 90; lat += 5) { const b = lo * D2R, a = lat * D2R, c = (lat + 5) * D2R; pts.push(Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(c) * Math.cos(b), Math.cos(c) * Math.sin(b), Math.sin(c)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.map((x) => x * 1.002), 3));
+    ground.add(new THREE.LineSegments(geo, M.grid)); }
+  ground.scale.setScalar(40); ground.position.set(0, 0, -46.5);
+  const podGeo = new THREE.BoxGeometry(0.12, 0.16, 0.12);
+  // a cone along -x for the plume, tip at the nozzle
+  const plumeGeo = new THREE.ConeGeometry(0.09, 0.5, 18, 1, true); plumeGeo.rotateZ(-Math.PI / 2); plumeGeo.translate(-0.25, 0, 0);
+  const lanes = [0, 1, 2].map(() => {
+    const lane = new THREE.Group(); scene.add(lane);
+    const veh = new THREE.Group(); lane.add(veh);
+    const box = new THREE.Mesh(boxGeo, [M.hull, M.hull, M.hull, M.hull, M.face, M.hull]), edges = new THREE.LineSegments(edgeGeo, M.edge);
+    box.scale.set(2 * BUS, 2 * BUS, 2.6 * BUS); edges.scale.copy(box.scale); veh.add(box, edges);
+    // thruster pods at the top and bottom faces: a +x force at the top and a -x force at the bottom torque the body about +y (pitch)
+    const top = 1.3 * BUS + 0.06, pods = [];
+    [[0, top], [0, -top]].forEach(([x, z]) => { const p = new THREE.Mesh(podGeo, M.pod); p.position.set(x, 0, z); veh.add(p); pods.push(p); });
+    const mk = (mat, z, dir) => { const m = new THREE.Mesh(plumeGeo, mat); m.position.set(dir * 0.06, 0, z); if (dir > 0) m.rotation.z = Math.PI; veh.add(m); m.visible = false; return m; };
+    // +T: exhaust leaves the top pod toward -x and the bottom pod toward +x; -T the reverse
+    const plumes = { p: [mk(M.plumeP, top, -1), mk(M.plumeP, -top, 1)], n: [mk(M.plumeN, top, 1), mk(M.plumeN, -top, -1)] };
+    const vert = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 1.1), new THREE.Vector3(0, 0, -1.25)]), M.vert); vert.computeLineDistances(); lane.add(vert);
+    return { lane, veh, plumes };
+  });
+  return { renderer, scene, cam, controls, hemi, sun, M, lanes };
+}
+function laneOffsets() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]);
+  const off = [null, null, null];
+  vis.forEach((r, i) => { off[r] = (i - (vis.length - 1) / 2) * LANE; });
+  return { off, n: Math.max(1, vis.length) };
+}
+const laneGeo = [{}, {}, {}];
+function updateDynamic() {
+  const { off } = laneOffsets();
+  for (let r = 0; r < 3; r++) {
+    const L = G.lanes[r], on = S.shown[r];
+    L.lane.visible = on; if (!on) continue;
+    L.lane.position.set(off[r], 0, 0);
+    const q = qmul(DQ, qaa(0, 1, 0, Y[r].th));
+    L.veh.quaternion.set(q[1], q[2], q[3], q[0]);
+    // what the thruster did over the last frame: a chattering thruster shows both plumes
+    const U = frameUse[r], tot = U[0] + U[1] + U[2], cur = relay(S.runs[r], wrap(Y[r].th), Y[r].w);
+    const pOn = tot > 0 ? U[2] > 0 : cur > 0, nOn = tot > 0 ? U[0] > 0 : cur < 0;
+    L.plumes.p.forEach((m) => { m.visible = pOn; }); L.plumes.n.forEach((m) => { m.visible = nOn; });
+    laneGeo[r].off = off[r];
+  }
+}
+const labelsEl = el('labels');
+function mkLabel(html, color, cls) { const d = document.createElement('div'); d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color); d.innerHTML = html; d.hidden = true; labelsEl.appendChild(d); return d; }
+const LB = { lane: [0, 1, 2].map((r) => mkLabel('', `var(--run${r})`, 'lane')), down: mkLabel('to Earth ↓', 'var(--muted)', 'small') };
+const laneKey = ['', '', ''];
+function placeLabel(lab, v, dx = 0, dy = 0) {
+  tmpV.set(v[0], v[1], v[2]).project(G.cam);
+  if (tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1) { lab.hidden = true; return; }
+  lab.hidden = false;
+  const x = (tmpV.x + 1) * 0.5 * vpW + dx, y = (1 - tmpV.y) * 0.5 * vpH + dy;
+  lab.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+}
+function updateLabels() {
+  let first = -1;
+  for (let r = 0; r < 3; r++) {
+    const on = S.shown[r] && S.show.labels, html = `Run ${r + 1}<span class="ex">θ ${fs(wrap(Y[r].th) * R2D, 2)}°</span><span class="ex">θ̇ ${fs(Y[r].w * R2D, 3)}°/s</span>`;
+    if (html !== laneKey[r]) { LB.lane[r].innerHTML = html; laneKey[r] = html; }
+    if (on) { placeLabel(LB.lane[r], [laneGeo[r].off, 0, 1.45]); if (first < 0) first = r; } else LB.lane[r].hidden = true;
+  }
+  if (S.show.labels && first >= 0) placeLabel(LB.down, [laneGeo[first].off, 0, -1.4], 34, 0); else LB.down.hidden = true;
+}
+let COL = {};
+function readColors() {
+  const names = ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'run0', 'run1', 'run2', 'frame', 'hw', 'pos', 'neg', 'face', 'good', 'warn', 'bad', 'hull', 'hull-top', 'edge', 'earth', 'earth-line', 'accent'];
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) {
+    const Cc = (n) => new THREE.Color(COL[n]), M = G.M;
+    G.renderer.setClearColor(Cc('view'), 1);
+    G.hemi.intensity = COL.dark ? 0.5 : 0.62; G.sun.intensity = COL.dark ? 0.78 : 0.68;
+    G.hemi.groundColor = COL.dark ? new THREE.Color(0x30363e) : new THREE.Color(0x9098a0);
+    M.hull.color = Cc('hull'); M.face.color = Cc('face'); M.edge.color = Cc('edge'); M.pod.color = Cc('hull-top');
+    M.plumeP.color = Cc('pos'); M.plumeN.color = Cc('neg');
+    M.vert.color = Cc('muted'); M.earth.color = Cc('earth'); M.grid.color = Cc('earth-line');
+  }
+  drawPlot(); drawPane();
+}
+function resize() {
+  if (!G) return;
+  const r = vp.getBoundingClientRect();
+  vpW = Math.max(1, Math.round(r.width)); vpH = Math.max(1, Math.round(r.height));
+  G.renderer.setSize(vpW, vpH, false); G.cam.aspect = vpW / vpH; G.cam.updateProjectionMatrix();
+}
+const ISO_L = HAS3D ? new THREE.Vector3(0.3, -1, 0.3).normalize() : null;
+function fit(dir) {
+  if (!G) return;
+  if (!dir) dir = new THREE.Vector3().subVectors(G.cam.position, G.controls.target).normalize();
+  if (!(dir.lengthSq() > 0.5)) dir = ISO_L.clone();
+  const n = laneOffsets().n, rho = 1.35 + 0.5 * LANE * (n - 1);
+  const a = vpW / vpH, vf = G.cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * a);
+  const d = rho / Math.sin(Math.min(vf, hf) / 2), c = new THREE.Vector3(0, 0, -0.1);
+  G.controls.target.copy(c); G.cam.position.copy(c).addScaledVector(dir, d);
+  G.cam.near = d * 0.01; G.cam.far = d * 40; G.cam.updateProjectionMatrix(); G.controls.update();
+}
+function viewDir(w) {
+  if (w === 'top') return new THREE.Vector3(0.0001, -0.0001, 1).normalize();
+  if (w === 'side') return new THREE.Vector3(0.0001, -1, 0.0001).normalize();
+  return ISO_L.clone();
+}
+
+/* =========================================================
+   Second pane: the phase plane, or the slope trade
+   ========================================================= */
+const ppCv = el('pp'), pctx2 = ppCv.getContext('2d');
+let capH = 30;
+function canvasSetup(cv, ctx, bg) {
+  const rect = cv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width)), H = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { W, H };
+}
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+const UIF = (w, px) => `${w} ${px}px "Barlow Semi Condensed", Arial, sans-serif`;
+function niceStep(range, n) { const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticksOf(a, b, n) { const s = niceStep(b - a, n), out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v); return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) }; }
+function drawPane() { if (S.pane === 'phase') drawPhase(); else drawTrade(); }
+/* the range the phase plane shows, in deg and deg/s */
+function phaseRange() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), sepW = Math.sqrt(ggA() || 3 * WC * WC * k2()) * R2D;
+  if (S.zoom === 'wide') { let wm = 2.2 * sepW; vis.forEach((r) => { for (let i = 0; i < hN; i++) wm = Math.max(wm, Math.abs(PP[r].w[i])); wm = Math.max(wm, Math.abs(Y[r].w) * R2D); }); return { x: 180, y: 1.08 * wm }; }
+  let xm = 0, wm = 0;
+  const ctl = vis.filter((r) => S.runs[r].law !== 'off'), fitTo = ctl.length ? ctl : vis;
+  fitTo.forEach((r) => { const p = PP[r]; for (let i = 0; i < hN; i++) { xm = Math.max(xm, Math.abs(p.th[i])); wm = Math.max(wm, Math.abs(p.w[i])); } xm = Math.max(xm, Math.abs(wrap(Y[r].th)) * R2D, Math.abs(S.runs[r].th0)); wm = Math.max(wm, Math.abs(Y[r].w) * R2D, Math.abs(S.runs[r].w0)); });
+  if (!(xm > 0)) xm = 1; if (!(wm > 0)) wm = 0.01;
+  if (S.zoom === 'origin') {
+    // a tenth of the fitted range, or the sliding segment of the steepest line if that is larger
+    let lm = 0; fitTo.forEach((r) => { const D = S.runs[r]; if (D.law === 'pd' && D.kd > 0) lm = Math.max(lm, Math.min(alpha() / (D.kp / D.kd) ** 2, Math.PI) * R2D); });
+    return { x: Math.max(xm / 10, Math.min(lm * 1.2, xm)), y: Math.max(wm / 10, 0) };
+  }
+  return { x: 1.1 * xm, y: 1.15 * wm };
+}
+/* the view: centre (cx, cy) and half-ranges (xr, yr), deg and deg/s; centred on the origin unless the wheel or a drag moved it */
+function phaseView() {
+  if (S.zoom === 'custom' && S.view) return S.view;
+  let { x: xr, y: yr } = phaseRange();
+  if (S.zoom === 'origin') { /* keep the y range in step with the x range near the origin: the steepest line sets the shape */
+    let lam = 0; [0, 1, 2].forEach((r) => { const D = S.runs[r]; if (S.shown[r] && D.law === 'pd' && D.kd > 0) lam = Math.max(lam, D.kp / D.kd); });
+    if (lam > 0) yr = Math.max(yr, 1.3 * lam * xr); }
+  return { cx: 0, cy: 0, xr, yr };
+}
+let PV = null;   // the view last drawn, with its frame, for the wheel and drag
+/* tick labels; very fine steps are shown as multiples of a power of ten, named in the axis title */
+function tickFmt(tk, lo, hi) {
+  if (tk.d <= 4) return { f: (v) => fx(v, tk.d), u: '' };
+  const e = Math.floor(Math.log10(Math.max(Math.abs(lo), Math.abs(hi))));
+  return { f: (v) => fx(v / Math.pow(10, e), Math.max(0, tk.d + e)), u: `, × ${pow10(e)}` };
+}
+function drawPhase() {
+  const ctx = pctx2, { W, H } = canvasSetup(ppCv, ctx, COL.view);
+  if (!COL.ink) return;
+  const m = { l: 62, r: 14, t: 44, b: capH + 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  if (pw < 60 || ph < 60) return;
+  const { cx, cy, xr, yr } = phaseView();
+  PV = { cx, cy, xr, yr, m, pw, ph };
+  const x0 = cx - xr, x1 = cx + xr, y0 = cy - yr, y1 = cy + yr;
+  const X = (v) => m.l + (v - x0) / (2 * xr) * pw, Yp = (v) => m.t + (y1 - v) / (2 * yr) * ph;
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  const xt = ticksOf(x0, x1, pw / 70), yt = ticksOf(y0, y1, ph / 34), xf = tickFmt(xt, x0, x1), yf = tickFmt(yt, y0, y1);
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Yp(v)) + 0.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); });
+  ctx.stroke();
+  ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.7; ctx.beginPath();
+  if (y0 <= 0 && y1 >= 0) { ctx.moveTo(m.l, Math.round(Yp(0)) + 0.5); ctx.lineTo(m.l + pw, Math.round(Yp(0)) + 0.5); }
+  if (x0 <= 0 && x1 >= 0) { ctx.moveTo(Math.round(X(0)) + 0.5, m.t); ctx.lineTo(Math.round(X(0)) + 0.5, m.t + ph); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(xf.f(v), X(v), m.t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(yf.f(v), m.l - 6, Yp(v)));
+  ctx.textAlign = 'left'; ctx.fillText(`pitch rate θ̇, deg/s${yf.u}`, 8, m.t - 12); ctx.textAlign = 'right'; ctx.fillText(`pitch θ, deg${xf.u}`, m.l + pw, m.t + ph + 26);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  // the background families: c = 1/2 w^2 + 1/2 g sin^2 th - s a th, solved for w
+  const a = alpha() * R2D, g = ggA(), N = 240;
+  const curve = (s, c, col, wdt, dash) => {
+    ctx.strokeStyle = col; ctx.lineWidth = wdt; ctx.setLineDash(dash || []);
+    for (const sg of [1, -1]) {
+      ctx.beginPath(); let on = false;
+      for (let i = 0; i <= N; i++) {
+        const thd = x0 + 2 * xr * i / N, th = thd * D2R, rhs = 2 * (c + s * a * D2R * th) * R2D * R2D - g * Math.sin(th) ** 2 * R2D * R2D;
+        if (rhs < 0) { on = false; continue; }
+        const wv = sg * Math.sqrt(rhs);
+        if (on) ctx.lineTo(X(thd), Yp(wv)); else ctx.moveTo(X(thd), Yp(wv)); on = true;
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+  };
+  // energy scale in rad^2/s^2: c = 1/2 (w/R2D)^2 at th = 0 for the thruster-off curves
+  ctx.globalAlpha = 0.42;
+  if (S.show.off) {
+    // levels spread over the rates in view, each named by its rate at the centre of the view
+    const lo = y0 <= 0 && y1 >= 0 ? 0 : Math.min(Math.abs(y0), Math.abs(y1)), hi = Math.max(Math.abs(y0), Math.abs(y1)), sc = 0.5 * g * Math.sin(cx * D2R) ** 2;
+    for (let k = 1; k <= 6; k++) { const w0 = (lo + (hi - lo) * k / 6.2) * D2R; curve(0, 0.5 * w0 * w0 + sc, COL.muted, 1); }
+    if (g > 0) { ctx.globalAlpha = 0.9; curve(0, 0.5 * g, COL.accent, 1.6, [6, 4]); ctx.globalAlpha = 0.5; }
+  }
+  // thruster-on parabolas: vertex th_v at w = 0, c = -s a th_v
+  for (const [s, on, col] of [[1, S.show.pos, COL.pos], [-1, S.show.neg, COL.neg]]) {
+    if (!on) continue;
+    for (let k = -3; k <= 3; k++) { const thv = (cx + xr * k / 3.4) * D2R; curve(s, -s * alpha() * thv, col, 1); }
+  }
+  ctx.globalAlpha = 1;
+  // switching lines and sliding segments
+  if (S.show.line) [0, 1, 2].forEach((r) => {
+    const D = S.runs[r]; if (!S.shown[r] || D.law === 'off') return;
+    ctx.strokeStyle = COL['run' + r]; ctx.setLineDash([7, 5]); ctx.lineWidth = 1.4; ctx.beginPath();
+    if (D.law === 'para') {   // the braking curve theta = -w|w|/2 alpha-hat
+      const ah = paraEst(D);
+      for (let i = 0; i <= 200; i++) { const wd = y0 + 2 * yr * i / 200, wr = wd * D2R, thd = -wr * Math.abs(wr) / (2 * ah) * R2D; if (i) ctx.lineTo(X(thd), Yp(wd)); else ctx.moveTo(X(thd), Yp(wd)); }
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; return;
+    }
+    if (D.law === 'p' || D.kd === 0) { ctx.moveTo(X(0), m.t); ctx.lineTo(X(0), m.t + ph); ctx.stroke(); ctx.setLineDash([]); return; }
+    const lam = D.kp / D.kd; ctx.moveTo(X(x0), Yp(-lam * x0)); ctx.lineTo(X(x1), Yp(-lam * x1)); ctx.stroke(); ctx.setLineDash([]);
+    const ts = alpha() / (lam * lam) * R2D;
+    ctx.lineWidth = 5; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(X(-ts), Yp(lam * ts)); ctx.lineTo(X(ts), Yp(-lam * ts)); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  });
+  // the paths
+  const fireCol = (s) => (s === 1 ? COL.pos : s === -1 ? COL.neg : s === 2 ? COL.accent : COL.muted);
+  [0, 1, 2].forEach((r) => {
+    if (!S.shown[r] || hN < 1) return;
+    const p = PP[r];
+    ctx.lineWidth = 2;
+    if (!S.show.fire) {
+      ctx.strokeStyle = COL['run' + r]; ctx.beginPath();
+      for (let i = 0; i < hN; i++) { const x = X(p.th[i]), y = Yp(p.w[i]); if (i === 0 || Math.abs(p.th[i] - p.th[i - 1]) > 180) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+    } else {
+      for (let i = 1; i < hN; i++) { if (Math.abs(p.th[i] - p.th[i - 1]) > 180) continue; ctx.strokeStyle = fireCol(p.s[i]); ctx.beginPath(); ctx.moveTo(X(p.th[i - 1]), Yp(p.w[i - 1])); ctx.lineTo(X(p.th[i]), Yp(p.w[i])); ctx.stroke(); }
+    }
+    const cx = X(wrap(Y[r].th) * R2D), cy = Yp(Y[r].w * R2D);
+    ctx.fillStyle = COL['run' + r]; ctx.strokeStyle = COL.view; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, TAU); ctx.fill(); ctx.stroke();
+    const R = REC[r];
+    if (R.cap) { ctx.strokeStyle = COL['run' + r]; ctx.lineWidth = 1.6; const x = X(R.cap.th * R2D), y = Yp(R.cap.w * R2D); ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x - 6, y + 6); ctx.lineTo(x + 6, y - 6); ctx.stroke(); }
+    ctx.lineWidth = 1;
+  });
+  ctx.restore();
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph - 1);
+}
+/* time to stay within 0.1 deg against the slope of the switching line, for the edited run's start */
+let TRADE = null;
+function tradeKey() { const D = S.runs[S.edit]; return [S.T, S.Ip, S.gg, D.th0, D.w0].join('|'); }
+function computeTrade() {
+  const D = S.runs[S.edit], key = tradeKey();
+  if (TRADE && TRADE.key === key) return TRADE;
+  const lams = [], ts = [];
+  for (let k = 0; k <= 36; k++) { const lam = Math.pow(10, -2.7 + 2.2 * k / 36); lams.push(lam); ts.push(settleTime(lam, D.th0 * D2R, D.w0 * D2R, 6000)); }
+  let best = 0; ts.forEach((t, i) => { if (t < ts[best]) best = i; });
+  TRADE = { key, lams, ts, best };
+  return TRADE;
+}
+function drawTrade() {
+  const ctx = pctx2, { W, H } = canvasSetup(ppCv, ctx, COL.view);
+  if (!COL.ink) return;
+  const m = { l: 62, r: 16, t: 50, b: capH + 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  if (pw < 60 || ph < 60) return;
+  const TR = computeTrade(), fin = TR.ts.filter(Number.isFinite);
+  const x0 = Math.log10(TR.lams[0]), x1 = Math.log10(TR.lams[TR.lams.length - 1]), y1 = Math.min(6000, Math.max(...fin, 100) * 1.1);
+  const X = (lam) => m.l + (Math.log10(lam) - x0) / (x1 - x0) * pw, Yp = (t) => m.t + (1 - t / y1) * ph;
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const yt = ticksOf(0, y1, ph / 34);
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  for (let e = Math.ceil(x0); e <= Math.floor(x1); e++) for (const f of [1, 2, 5]) { const v = f * Math.pow(10, e); if (Math.log10(v) < x0 || Math.log10(v) > x1) continue; const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); }
+  yt.v.forEach((v) => { const y = Math.round(Yp(v)) + 0.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  for (let e = Math.ceil(x0); e <= Math.floor(x1); e++) for (const f of [1, 2, 5]) { const v = f * Math.pow(10, e); if (Math.log10(v) < x0 || Math.log10(v) > x1) continue; ctx.fillText(String(+v.toPrecision(2)), X(v), m.t + ph + 12); }
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(fx(v, yt.d), m.l - 6, Yp(v)));
+  ctx.textAlign = 'left'; ctx.fillText('time to stay within 0.1°, s', 8, m.t - 12); ctx.textAlign = 'right'; ctx.fillText('slope of the switching line λ = kp/kd, 1/s', m.l + pw, m.t + ph + 26);
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 2; ctx.beginPath(); let on = false;
+  TR.lams.forEach((lam, i) => { const t = TR.ts[i]; if (!Number.isFinite(t)) { on = false; return; } if (on) ctx.lineTo(X(lam), Yp(t)); else ctx.moveTo(X(lam), Yp(t)); on = true; });
+  ctx.stroke(); ctx.lineWidth = 1;
+  const b = TR.best; ctx.fillStyle = COL.accent; ctx.beginPath(); ctx.arc(X(TR.lams[b]), Yp(TR.ts[b]), 5, 0, TAU); ctx.fill();
+  ctx.textAlign = 'left'; ctx.fillStyle = COL.ink; ctx.font = UIF(600, 13); ctx.fillText(`fastest ≈ λ ${fg(TR.lams[b], 2)}: ${fx(TR.ts[b], 0)} s`, X(TR.lams[b]) + 8, Yp(TR.ts[b]) + 14);
+  [0, 1, 2].forEach((r) => {
+    const D = S.runs[r]; if (!S.shown[r] || D.law !== 'pd' || !(D.kd > 0)) return;
+    const lam = D.kp / D.kd; if (Math.log10(lam) < x0 || Math.log10(lam) > x1) return;
+    const t = REC[r].t01 !== null && simT >= S.dur - 1e-6 ? REC[r].out01 : settleTime(lam, D.th0 * D2R, D.w0 * D2R, 6000);
+    if (!Number.isFinite(t)) return;
+    ctx.fillStyle = COL['run' + r]; ctx.strokeStyle = COL.view; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(lam), Yp(t), 6, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+  });
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(m.l + 0.5, m.t + 0.5, pw - 1, ph - 1);
+  ctx.font = UIF(500, 12.5); ctx.fillStyle = COL.muted; ctx.textAlign = 'left';
+  ctx.fillText(`From run ${S.edit + 1}'s start (θ₀ ${fn(S.runs[S.edit].th0)}°, θ̇₀ ${fn(S.runs[S.edit].w0)}°/s), PD for every slope; dots are the runs' own.`, m.l + 4, m.t + 12, pw - 8);
+}
+
+/* =========================================================
+   Time-history plot (2D canvas)
+   ========================================================= */
+const plotCv = el('plot'), pctx = plotCv.getContext('2d');
+const PL = { q: 'th', hoverX: null, m: { l: 66, r: 16, t: 20, b: 24 } };
+const QINFO = {
+  th: { unit: 'pitch θ, deg (wrapped to ±180°)', key: 'th' },
+  w: { unit: 'pitch rate θ̇, deg/s', key: 'w' },
+  log: { unit: 'log₁₀ |θ|, deg: a straight line is the exponential slide, slope −λ/ln 10', key: 'th', log: true },
+  u: { unit: 'thruster: +1 = +T, −1 = −T; between = chattering, the average over each point', key: 'u' },
+  E: { unit: 'E = ½θ̇² + α|θ| (+ gravity gradient), rad²/s²: constant under P control', key: 'E' },
+  on: { unit: 'thruster firing time so far, s', key: 'on' },
+};
+function setLegend() {
+  el('hlegs').innerHTML = [0, 1, 2].filter((r) => S.shown[r]).map((r) => `<span class="hleg"><span class="ln" style="--c:var(--run${r})"></span>${runName(r)}</span>`).join('');
+}
+function drawPlot() {
+  const ctx = pctx, { W, H } = canvasSetup(plotCv, ctx, COL.panel);
+  if (!COL.ink) return;
+  const { l, r: mr, t, b } = PL.m, pw = W - l - mr, ph = H - t - b;
+  if (pw < 40 || ph < 30) return;
+  const info = QINFO[PL.q], key = info.key, x0 = 0, x1 = Math.max(simT, S.dur, 1e-3);
+  const val = info.log ? (v) => Math.log10(Math.max(Math.abs(v), 1e-6)) : (v) => v;
+  let mn = Infinity, mx = -Infinity;
+  for (let k = 0; k < 3; k++) { if (!S.shown[k]) continue; const a = HQ[key][k]; for (let i = 0; i < hN; i++) { const v = val(a[i]); if (!isFinite(v)) continue; if (v < mn) mn = v; if (v > mx) mx = v; } }
+  if (info.log) { mn = Math.max(mn, -4); mx = Math.max(mx, mn + 1); }
+  if (PL.q === 'u') { mn = -1; mx = 1; }
+  if (!isFinite(mn)) { mn = 0; mx = 1; }
+  let span = mx - mn; if (span < 1e-12) span = Math.max(Math.abs(mx) * 0.1, 1e-6);
+  let y0 = mn - 0.08 * span, y1 = mx + 0.08 * span; if (mn >= 0 && mn < 0.3 * span && !info.log) y0 = 0;
+  const X = (v) => l + (v - x0) / (x1 - x0) * pw, Yp = (v) => t + (y1 - v) / (y1 - y0) * ph;
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  const e = Math.floor(Math.log10(Math.max(Math.abs(y0), Math.abs(y1), 1e-30))), ysc = !info.log && e < -2 ? Math.pow(10, e) : 1, yt = ticksOf(y0 / ysc, y1 / ysc, ph / 30), yv = yt.v.map((v) => v * ysc), xt = ticksOf(x0, x1, pw / 70);
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yv.forEach((v) => { const y = Math.round(Yp(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yv.forEach((v) => ctx.fillText(info.log ? (Number.isInteger(v) ? pow10(v) : '') : fx(v / ysc, yt.d), l - 6, Yp(v)));
+  if (y0 < 0 && y1 > 0 && !info.log) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Yp(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Yp(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(info.unit + (ysc !== 1 ? `, × ${pow10(Math.round(Math.log10(ysc)))}` : ''), 6, 9); ctx.fillText('t, s', 6, t + ph + 12);
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+  if (info.log) for (const lv of [0, -1]) { const y = Math.round(Yp(lv)) + 0.5; ctx.strokeStyle = COL.good; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke(); ctx.setLineDash([]); }
+  for (let k = 0; k < 3; k++) {
+    if (!S.shown[k] || hN < 2) continue;
+    const a = HQ[key][k]; ctx.strokeStyle = COL['run' + k]; ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i < hN; i++) { const xx = X(Ht[i]), yy = Yp(val(a[i])); if (i === 0 || (key === 'th' && !info.log && Math.abs(a[i] - a[i - 1]) > 180)) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
+    ctx.stroke(); ctx.lineWidth = 1;
+  }
+  const xc = Math.round(X(simT)) + 0.5;
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, t); ctx.lineTo(xc, t + ph); ctx.stroke(); ctx.setLineDash([]);
+  if (PL.hoverX !== null && PL.hoverX >= l && PL.hoverX <= l + pw && hN > 0) {
+    const tv = x0 + (PL.hoverX - l) / pw * (x1 - x0);
+    let lo = 0, hi = hN; while (lo < hi) { const mid = (lo + hi) >> 1; if (Ht[mid] < tv) lo = mid + 1; else hi = mid; }
+    let i = Math.min(lo, hN - 1); if (i > 0 && Math.abs(Ht[i - 1] - tv) < Math.abs(Ht[i] - tv)) i--;
+    const x = X(Ht[i]);
+    ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, t); ctx.lineTo(Math.round(x) + 0.5, t + ph); ctx.stroke();
+    const lines = [[`t ${fx(Ht[i], 1)} s`, COL.ink]];
+    for (let k = 0; k < 3; k++) if (S.shown[k]) lines.push([`run ${k + 1}  ${fg(HQ[key][k][i], 4)}`, COL['run' + k]]);
+    ctx.font = MONO;
+    const bw = Math.max(...lines.map((s2) => ctx.measureText(s2[0]).width)) + 16, bh = lines.length * 15 + 8;
+    let bx = x + 10; if (bx + bw > l + pw) bx = x - 10 - bw;
+    ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, t + 4, bw, bh); ctx.globalAlpha = 1;
+    ctx.strokeStyle = COL.rule; ctx.strokeRect(bx + 0.5, t + 4.5, bw - 1, bh - 1);
+    ctx.textAlign = 'left'; lines.forEach((s2, j) => { ctx.fillStyle = s2[1]; ctx.fillText(s2[0], bx + 8, t + 16 + j * 15); });
+  }
+  ctx.restore();
+}
+plotCv.addEventListener('pointermove', (e) => { PL.hoverX = e.offsetX; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; });
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function autoName(r) {
+  const D = S.runs[r];
+  if (D.law === 'off') return 'thrusters off';
+  if (D.law === 'p') return 'P';
+  if (D.law === 'para') return (D.wc === 0 ? 'coast, brake' : Number.isFinite(D.wc) ? `parabola, ${fn(D.wc)}°/s` : 'time-optimal') + (D.aerr ? `, α̂ ${D.aerr > 0 ? '+' : '−'}${fn(Math.abs(D.aerr))}%` : '');
+  return `PD, λ ${fn(D.kd > 0 ? D.kp / D.kd : Infinity)}`;
+}
+const runName = (r) => S.runs[r].name || autoName(r);
+const ST = (s, t) => `<span class="st" data-s="${s}">${t}</span>`;
+const sepRate = () => Math.sqrt(3 * k2()) * WC;   // separatrix rate at th = 0, rad/s
+const lamOf = (D) => (D.law === 'pd' && D.kd > 0 ? D.kp / D.kd : NaN);
+function runTable() {
+  const cell = (r, html, cls) => `<td${cls ? ` class="${cls}"` : ''}>${S.shown[r] ? html : ''}</td>`;
+  const row = (lab, f, sep) => `<tr${sep ? ' class="sep"' : ''}><td>${lab}</td>${[0, 1, 2].map((r) => f(r)).join('')}</tr>`;
+  const a = alpha(), done = simT >= S.dur - 1e-6;
+  let h = '';
+  h += row('Law', (r) => cell(r, { off: 'off', p: 'P', pd: 'PD', para: 'parabola' }[S.runs[r].law]));
+  h += row('Start <span class="u">°, °/s</span>', (r) => cell(r, `${fn(S.runs[r].th0)}, ${fn(S.runs[r].w0)}`));
+  h += row('Tumbling at the start?', (r) => { const D = S.runs[r], th = D.th0 * D2R, w = D.w0 * D2R, c = 0.5 * w * w + 1.5 * WC * WC * k2() * Math.sin(th) ** 2; return cell(r, c > 1.5 * WC * WC * k2() ? 'yes' : 'no'); });
+  h += row(`Stopping distance ${SYM('θ̇')}₀²/2${SYM('α')} <span class="u">°</span>`, (r) => cell(r, S.runs[r].law === 'off' ? '—' : fg((S.runs[r].w0 * D2R) ** 2 / (2 * a) * R2D, 3)));
+  h += row(`Least firing to stop, |${SYM('θ̇')}₀|/${SYM('α')} <span class="u">s</span>`, (r) => cell(r, S.runs[r].law === 'off' ? '—' : fg(Math.abs(S.runs[r].w0 * D2R) / a, 3)));
+  h += row(`Slope ${SYM('λ')} = k<sub>p</sub>/k<sub>d</sub> <span class="u">1/s</span>`, (r) => cell(r, Number.isFinite(lamOf(S.runs[r])) ? fg(lamOf(S.runs[r]), 3) : '—'), true);
+  h += row(`Sliding region, |${SYM('θ')}| &lt; ${SYM('α')}/${SYM('λ')}² <span class="u">°</span>`, (r) => { const l = lamOf(S.runs[r]); return cell(r, Number.isFinite(l) ? fg(a / (l * l) * R2D, 3) : '—'); });
+  h += row(`… and |${SYM('θ̇')}| &lt; ${SYM('α')}/${SYM('λ')} <span class="u">°/s</span>`, (r) => { const l = lamOf(S.runs[r]); return cell(r, Number.isFinite(l) ? fg(a / l * R2D, 3) : '—'); });
+  h += row('Time constant 1/λ <span class="u">s</span>', (r) => { const l = lamOf(S.runs[r]); return cell(r, Number.isFinite(l) ? fg(1 / l, 3) : '—'); });
+  h += row('First stop <span class="u">°, s</span>', (r) => cell(r, REC[r].stop ? `${fs(REC[r].stop.th * R2D, 3)}<br>${fx(REC[r].stop.t, 0)} s` : '—', 'wrap'), true);
+  h += row('Captured on the line, or met the curve <span class="u">°, s</span>', (r) => cell(r, REC[r].cap ? `${fs(REC[r].cap.th * R2D, 3)}<br>${fx(REC[r].cap.t, 0)} s` : '—', 'wrap'));
+  h += row('Within 1° after <span class="u">s</span>', (r) => cell(r, REC[r].t1 !== null && simT - REC[r].out1 > 1 ? fx(REC[r].out1, 0) : '—'));
+  h += row('Within 0.1° after <span class="u">s</span>', (r) => cell(r, REC[r].t01 !== null && simT - REC[r].out01 > 1 ? fx(REC[r].out01, 0) : '—'));
+  h += row('Thruster firing <span class="u">s</span>', (r) => cell(r, fx(REC[r].on, 0)), true);
+  h += row('Thruster reversals', (r) => cell(r, String(REC[r].sw)));
+  h += row('Parabola: off at the origin after <span class="u">s</span>', (r) => cell(r, S.runs[r].law === 'para' && REC[r].box !== null ? `${fx(REC[r].box, 1)}<br>firing ${fx(REC[r].onBox, 1)} s` : '—', 'wrap'));
+  el('runBody').innerHTML = h;
+  el('runTabNote').innerHTML = `The sliding region assumes gravity gradient is negligible. "Captured" is the first time the thruster reverses six times within half a second: it is chattering on the line. For the parabola it is where the run first brakes on its curve, heading toward zero. ${done ? '' : 'Times fill in as the run goes.'}`;
+}
+function plantKv() {
+  const a = alpha(), gmax = 1.5 * WC * WC * k2();
+  el('plantKv').innerHTML = [
+    [`${SYM('α')} = ${SYM('T')}/${SYM('I')}<sub class="n">p</sub>`, `${sci(a, 2)}<span class="u">rad/s²</span>`],
+    [`${SYM('k')}<sub class="n">2</sub> = (I<sub>r</sub> − I<sub>y</sub>)/I<sub>p</sub>`, fg(k2(), 3)],
+    ['Separatrix rate √(3k₂) ω<sub>c</sub>', `${fg(sepRate() * R2D, 3)}<span class="u">°/s</span>`],
+    ['Largest gravity-gradient acceleration', `${sci(gmax, 2)}<span class="u">rad/s²</span>`],
+    ['… as a fraction of α', `${fg(100 * gmax / a, 2)}<span class="u">%</span>`],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  el('plantNote').innerHTML = `α = T/I<sub>p</sub> = ${sci(a, 2)} rad/s². Gravity gradient reaches at most ${fg(100 * gmax / a, 2)}% of that${gmax / a < 0.01 ? ': negligible within a few tens of degrees' : ''}.`;
+}
+function card() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), a = alpha();
+  const head = (r) => `<span class="sw" style="--sw:var(--run${r})"></span><span><span class="nm" style="--c:var(--run${r})">${runName(r)}:</span> `;
+  const now = (r) => `<span class="now">θ ${fs(wrap(Y[r].th) * R2D, 3)}° · θ̇ ${fs(Y[r].w * R2D, 4)}°/s · firing ${fx(REC[r].on, 0)} s</span></span>`;
+  const state = (r) => {
+    const D = S.runs[r], R = REC[r], th = Math.abs(wrap(Y[r].th)) * R2D;
+    if (D.law === 'off') { const c = 0.5 * Y[r].w ** 2 + 1.5 * WC * WC * k2() * Math.sin(Y[r].th) ** 2; return c > 1.5 * WC * WC * k2() ? 'tumbling: gravity gradient only slows it and speeds it up again.' : 'librating: gravity gradient rocks it back and forth about the orbit frame.'; }
+    if (D.law === 'para') {
+      const s = lastS[r], w = Y[r].w;
+      if (inBox(wrap(Y[r].th), w)) return 'stopped at the origin, thruster off.';
+      if (s === 0 && R.box !== null && Math.abs(w) <= a * DT) return `stopped at the origin after ${fx(R.box, 1)} s, thruster off since; it drifts at the ${sci(Math.abs(w) * R2D, 1)}°/s that a 10 ms pulse cannot trim.`;
+      if (s === 0 && D.wc === 0 && Math.abs(w) <= a * DT) return `nearly at rest ${fs(wrap(Y[r].th) * R2D, 3)}° from the origin. With a coast rate of 0 the law never speeds it up again; only gravity gradient swings it back, over a quarter of a ${fx(TAU / (sepRate() || 1) / 60, 0)}-minute libration${S.gg ? '' : ', and gravity gradient is off'}.`;
+      if (s === 0) return 'coasting with the thruster off.';
+      if (s === -Math.sign(w)) return wrap(Y[r].th) * w < 0 ? 'braking along its curve.' : 'braking: heading away from zero.';
+      return 'speeding up toward zero.';
+    }
+    if (D.law === 'p') return R.stop ? `swinging between about ±${fx(R.maxTh * R2D, 1)}° for ever: the thruster stops it, then drives it straight back through zero.` : 'the thruster is braking the rate.';
+    if (R.t01 !== null && th < 0.1) return `on the origin after ${fx(R.out01, 0)} s, the thruster chattering to stay there.`;
+    if (R.cap) return `captured at ${fs(R.cap.th * R2D, 2)}° after ${fx(R.cap.t, 0)} s, sliding in along the line.`;
+    if (R.stop) return 'past its first stop, heading back toward the line.';
+    return 'braking the rate at full thrust.';
+  };
+  let t, s, watch;
+  const sc = currentPreset;
+  if (sc === 'appA') {
+    t = 'P cannot stop a tumble; PD can';
+    s = `Lesson 38's Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m (α = 1.0 × 10⁻⁴ rad/s²), starting at θ = 0 and 0.5°/s, more than six times the separatrix rate, so the satellite tumbles (run 3). Proportional on-off control (run 1) switches on the sign of θ alone: it stops the satellite after θ̇₀²/2α = 21.8°, then drives it straight back, and E = ½θ̇² + α|θ| never changes. PD (run 2, λ = 0.02 s⁻¹) switches on the line θ̇ = −0.02θ: it stops at 21.7° after 87 s, crosses the line once just outside its 14.3° sliding region, is captured near 13° and slides in with a 50 s time constant.`;
+    watch = 'The phase plane: run 1 traces a closed curve, run 2 spirals onto its dashed line and slides down it. Tick "Colour each run\'s path by what its thruster does" to see the chattering on the line.';
+  } else if (sc === 'lamA' || sc === 'lamB') {
+    t = 'A steeper switching line is not always faster';
+    s = sc === 'lamA' ? 'The same detumble with λ = 0.01, 0.02 and 0.05 s⁻¹. A gentle line (0.01) has a 57° sliding region, so the satellite is captured at once, but it slides in slowly with a 100 s time constant. Steeper lines slide faster but have smaller sliding regions: at 0.05 the region is only 2.3° and the satellite overshoots to about −6° before it is captured. Times to stay within 0.1°: 643, 386 and 324 s.' : 'λ = 0.02, 0.05 and 0.1 s⁻¹. At 0.1 the sliding region is only 0.6°: the satellite overshoots to about −13° before it is captured, and the overshoot costs more time than the faster slide saves. Times to stay within 0.1°: 386, 324 and 469 s. The fastest design reaches the line close to the edge of its sliding region.';
+    watch = 'The "Slope trade" pane: time to settle against λ for this start, with the three runs marked. The "log |θ|" history shows each slide as a straight line.';
+  } else if (sc === 'tumble') {
+    t = 'Tumbling or librating: the separatrix decides';
+    s = `With the thrusters off, gravity gradient alone acts. A satellite that starts at θ = 0 below the separatrix rate √(3k₂)ω<sub>c</sub> = ${fg(sepRate() * R2D, 3)}°/s rocks back and forth (librates); above it, it goes all the way round (tumbles). The runs start at 0.06, 0.075 and 0.09°/s, either side of the line. The phase plane's "Wide" range shows the whole picture, with the separatrix dashed.`;
+    watch = 'The phase plane, "Wide": closed curves inside the separatrix, wavy lines outside it. A whole orbit takes 97 minutes, so speed it up.';
+  } else if (sc === 'ratio') {
+    t = 'Only the ratio kp/kd matters to a relay';
+    s = 'Three PD laws with kp = 0.1, 1 and 10 and kd = 5, 50 and 500: the gains differ by 100 times, the slope λ = kp/kd = 0.02 is the same. A relay only looks at the sign of u* = −kpθ − kdθ̇, so the three satellites fly exactly the same path. The size of the gains comes back in Lessons 39–40, once the thruster has a delay.';
+    watch = 'The three paths lie on top of each other; the table shows identical times.';
+  } else if (sc === 'fast') {
+    t = 'A faster tumble needs a gentler line';
+    s = `Starting at 1°/s, twice Appendix A's rate, the thruster needs θ̇₀²/2α = ${fx((1 * D2R) ** 2 / (2 * a) * R2D, 0)}° to stop the satellite, four times as far. The best slope halves: λ = 0.015 s⁻¹ stays within 0.1° after about 660 s, against about 960 s for 0.05 (sliding region 2.3°, so it overshoots before capture) and 1560 s for 0.005 (captured at once, but a 200 s time constant). The sliding region α/λ² has to reach out to where the satellite first meets the line, and that distance grows as θ̇₀², so the best λ falls roughly as 1/θ̇₀.`;
+    watch = 'The "Slope trade" pane: the minimum has moved left from about 0.03 for the Appendix A start to about 0.015.';
+  } else if (sc === 'coast') {
+    t = 'Coast, then brake on the curve through the origin';
+    s = `A cadet's idea: from θ = −1° and 0.085°/s (just above the separatrix, so tumbling), let the satellite coast with the thruster off until it reaches the −T curve through the origin, θ = −θ̇|θ̇|/2α, then brake along it and shut off at the origin. Run 2 does just that: it meets the curve at −0.63° after 4.3 s and fires once, for |θ̇₀|/α = ${fx(0.085 * D2R / a, 1)} s, the least firing any law can use to remove that rate, and is stopped about 19 s after the start. PD with λ = 0.1 (run 1) takes about 21 s to stay within 0.1°, firing the whole way, and then chatters on. Run 3 is run 2's plan with the law's thrust estimate α̂ 10% too high: it brakes too late, overshoots, and, never allowed to speed up again, comes to rest about 0.06° past the origin. Only gravity gradient brings it back, swinging it about the origin once every 79 minutes at a few 10⁻⁵ °/s, far too slowly to see in this minute: run the preset for 6000 s to watch it. The curve is only as good as the model of T/I<sub>p</sub>.`;
+    watch = 'Tick "Colour each run\'s path by what its thruster does": run 2 is grey, then one −T arc. Then give run 3 a coast rate of 0.05°/s: it comes back and corrects itself. Or set its α̂ error to −10%: braking early, it rides the curve in by braking and coasting in turn.';
+  } else if (sc === 'optimal') {
+    t = 'The parabola against the best PD line';
+    s = 'From the Appendix A start (θ = 0, 0.5°/s, heading away from zero) the parabola first brakes the satellite to a stop at 21.8°, speeds it back toward zero, then brakes on its curve. With no limit on that speed (run 2, the time-optimal law: full thrust one way, then the other) it stays within 0.1° after about 204 s, against 324 s for the best PD slope, λ = 0.05 (run 1). Capping the return speed at 0.1°/s (run 3) and coasting at it takes about 311 s, about as long as the best PD, but the thruster fires for only about 120 s, against about 215 s for the time-optimal law. PD fires all the time, because its thruster chatters on the line and then at the origin.';
+    watch = 'The "firing" history: the parabolas go flat while they coast and once they stop; PD never does. On the phase plane each parabola ends along its dashed braking curve.';
+  } else {
+    t = 'Your own runs';
+    s = 'Each run has its own law and start. The phase plane shows its path and its switching line: for PD with the sliding segment where the thruster can hold it on the line, for the parabola the braking curve through the origin.';
+    watch = 'Try a P law against a PD law from the same start, move the start outside a run\'s sliding region, or race a parabola against PD.';
+  }
+  return { t, s, runs: vis.map((r) => head(r) + state(r) + now(r)), watch };
+}
+let lastV = '';
+function updateReadouts() {
+  el('tOut').textContent = `${fx(simT, 1)} s`;
+  const anyCh = [0, 1, 2].some((r) => S.shown[r] && S.runs[r].law === 'pd' && REC[r].cap);
+  el('phaseChip').textContent = anyCh ? 'Sliding: thruster chattering' : [0, 1, 2].some((r) => S.shown[r] && S.runs[r].law !== 'off') ? 'Braking' : 'Thrusters off';
+  const v = card(), key = v.t + v.s + v.runs.join('') + v.watch;
+  if (key !== lastV) {
+    el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+    el('vRuns').innerHTML = v.runs.map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !v.runs.length;
+    el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+    lastV = key;
+  }
+  runTable(); checks();
+  if (S.pane === 'trade') drawPane();
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-300);
+function checks() {
+  const vis = [0, 1, 2].filter((r) => S.shown[r]), a = alpha(), items = [], done = simT >= S.dur - 1e-6, sc = currentPreset;
+  const gmax = 1.5 * WC * WC * k2();
+  items.push({ s: S.gg && gmax / a < 0.01 ? 'ok' : 'warn', t: 'Gravity gradient is less than 1% of the thruster', sub: `largest ${sci(gmax, 2)} rad/s² against α = ${sci(a, 2)} rad/s²: ${fg(100 * gmax / a, 2)}%` });
+  vis.forEach((r) => {
+    const D = S.runs[r], R = REC[r];
+    if (D.law === 'p' && R.stop) {
+      items.push({ s: R.Edev < 2e-3 ? 'ok' : 'bad', t: `Run ${r + 1}: proportional control conserves E = ½θ̇² + α|θ|`, sub: `largest change ${sci(R.Edev, 1)} of E₀ (gravity gradient included in E)` });
+      if (S.runs[r].th0 === 0) { const want = (D.w0 * D2R) ** 2 / (2 * a); items.push({ s: near(R.maxTh, want, 0.01) ? 'ok' : 'bad', t: `Run ${r + 1}: it swings to θ̇₀²/2α = ${fx(want * R2D, 1)}° and back`, sub: `largest |θ| ${fx(R.maxTh * R2D, 2)}°` }); }
+    }
+    if (D.law === 'pd' && R.cap) {
+      const l = lamOf(D), edge = a / (l * l);
+      items.push({ s: Math.abs(R.cap.th) <= edge * 1.02 ? 'ok' : 'bad', t: `Run ${r + 1}: captured inside its sliding region |θ| < α/λ² = ${fg(edge * R2D, 3)}°`, sub: `captured at ${fs(R.cap.th * R2D, 3)}°` });
+      if (R.t1 !== null && R.t01 !== null && R.out01 > R.out1 && R.out1 > R.cap.t) { const tau = (R.out01 - R.out1) / Math.LN10; items.push({ s: near(tau, 1 / l, 0.05) ? 'ok' : 'bad', t: `Run ${r + 1}: it slides in with time constant 1/λ = ${fg(1 / l, 3)} s`, sub: `measured from 1° to 0.1°: ${fg(tau, 3)} s, whatever the thruster torque` }); }
+    }
+  });
+  vis.forEach((r) => {
+    const D = S.runs[r], R = REC[r]; if (D.law !== 'para') return;
+    if (R.cap) { const ah = paraEst(D), off = Math.abs(R.cap.th + R.cap.w * Math.abs(R.cap.w) / (2 * ah)), tol = Math.abs(R.cap.w) * DT * 1.5 + 1e-9; items.push({ s: off <= tol ? 'ok' : 'bad', t: `Run ${r + 1}: starts braking on its curve θ = −θ̇|θ̇|/2α̂`, sub: `at ${fs(R.cap.th * R2D, 3)}°, ${fs(R.cap.w * R2D, 4)}°/s: ${sci(off * R2D, 1)}° off the curve, one sample is ${sci(tol * R2D, 1)}°` }); }
+    const th0 = D.th0 * D2R, w0 = D.w0 * D2R, plain = D.aerr === 0 && th0 * w0 < 0 && Math.abs(w0) >= D.wc * D2R && Math.abs(th0) >= w0 * w0 / (2 * a);
+    if (plain && R.box !== null) items.push({ s: near(R.onBox, Math.abs(w0) / a, 0.01) ? 'ok' : 'bad', t: `Run ${r + 1}: coasts, then fires once for |θ̇₀|/α = ${fx(Math.abs(w0) / a, 1)} s, the least possible`, sub: `stopped at the origin after ${fx(R.box, 1)} s, having fired for ${fx(R.onBox, 2)} s` });
+  });
+  if (sc === 'coast' && done) {
+    const R2 = REC[1], R3 = REC[2], th3 = Math.abs(wrap(Y[2].th)) * R2D;
+    if (S.shown[0] && S.shown[1]) items.push({ s: R2.box !== null && REC[0].t01 !== null && R2.box < REC[0].out01 && R2.onBox < REC[0].out01 ? 'ok' : 'bad', t: 'Coast, then brake beats PD on time and on firing', sub: `parabola stopped after ${R2.box !== null ? fx(R2.box, 1) : '—'} s, firing ${fx(R2.onBox, 1)} s; PD within 0.1° after ${REC[0].t01 !== null ? fx(REC[0].out01, 1) : '—'} s, firing all the way` });
+    if (S.shown[2] && S.runs[2].wc === 0 && S.runs[2].aerr > 0) items.push({ s: th3 > 0.01 && R3.box === null ? 'ok' : 'bad', t: 'With α̂ too high and no speeding up allowed, it comes to rest past the origin', sub: `${fx(th3, 3)}° off at the end` });
+  }
+  if (sc === 'optimal' && done && vis.length === 3) {
+    const [P, Q, C] = REC;
+    items.push({ s: Q.t01 !== null && P.t01 !== null && Q.out01 < P.out01 ? 'ok' : 'bad', t: 'The time-optimal parabola beats the best PD line', sub: `within 0.1° after ${Q.t01 !== null ? fx(Q.out01, 0) : '—'} s against ${P.t01 !== null ? fx(P.out01, 0) : '—'} s` });
+    items.push({ s: C.box !== null && Q.box !== null && C.onBox < 0.7 * Q.onBox ? 'ok' : 'bad', t: 'Coasting at 0.1°/s costs time but saves firing', sub: `firing ${fx(C.onBox, 0)} s against ${fx(Q.onBox, 0)} s for the time-optimal law; stopped after ${C.box !== null ? fx(C.box, 0) : '—'} and ${Q.box !== null ? fx(Q.box, 0) : '—'} s` });
+  }
+  if (sc === 'appA' && done) {
+    const R = REC[1]; if (S.shown[1] && R.stop) items.push({ s: near(R.stop.th * R2D, 21.7, 0.01) && near(R.stop.t, 87, 0.02) ? 'ok' : 'bad', t: 'Appendix A: PD stops at 21.7° after 87 s, within 0.1° after 386 s', sub: `simulated ${fx(R.stop.th * R2D, 2)}° after ${fx(R.stop.t, 1)} s; within 0.1° after ${R.t01 !== null ? fx(R.out01, 0) : '—'} s` });
+    if (S.shown[2]) items.push({ s: S.runs[2].w0 * D2R > 6 * sepRate() ? 'ok' : 'bad', t: 'The start, 0.5°/s, is more than six times the separatrix rate: a tumble', sub: `separatrix ${fg(sepRate() * R2D, 3)}°/s` });
+  }
+  if ((sc === 'lamA' || sc === 'lamB') && done) {
+    const want = sc === 'lamA' ? [643, 386, 324] : [386, 324, 469];
+    vis.forEach((r) => { const R = REC[r]; items.push({ s: R.t01 !== null && Math.abs(R.out01 - want[r]) <= 3 ? 'ok' : 'bad', t: `λ = ${fg(lamOf(S.runs[r]), 2)}: within 0.1° after ${want[r]} s, as Appendix A says`, sub: `simulated ${R.t01 !== null ? fx(R.out01, 0) : '—'} s; captured at ${R.cap ? fs(R.cap.th * R2D, 2) + '°' : '—'}` }); });
+  }
+  if (sc === 'fast' && done) { const want = [963, 659, 1562]; vis.forEach((r) => { const R = REC[r]; items.push({ s: R.t01 !== null && Math.abs(R.out01 - want[r]) <= 0.01 * want[r] ? 'ok' : 'bad', t: `λ = ${fg(lamOf(S.runs[r]), 2)} from 1°/s: within 0.1° after about ${want[r]} s`, sub: `simulated ${R.t01 !== null ? fx(R.out01, 0) : '—'} s` }); }); }
+  if (sc === 'ratio' && done && vis.length > 1) { const d = Math.max(...vis.map((r) => Math.abs(Y[r].th - Y[vis[0]].th) + Math.abs(Y[r].w - Y[vis[0]].w))); items.push({ s: d < 1e-12 ? 'ok' : 'bad', t: 'Same λ, gains 100 times apart: exactly the same path', sub: `largest difference at the end ${sci(d, 1)} rad` }); }
+  if (sc === 'tumble' && done) vis.forEach((r) => { const D = S.runs[r], tumb = D.w0 * D2R > sepRate(); items.push({ s: (REC[r].maxTh * R2D > 170) === tumb ? 'ok' : 'bad', t: `Run ${r + 1} at ${fn(D.w0)}°/s ${tumb ? 'tumbles' : 'librates'}`, sub: `largest |θ| ${fx(REC[r].maxTh * R2D, 1)}°; separatrix ${fg(sepRate() * R2D, 3)}°/s` }); });
+  el('checks').innerHTML = items.map((it) => `<li data-s="${it.s}"><span class="mk">${it.s === 'ok' ? '✓' : it.s === 'bad' ? '✕' : it.s === 'warn' ? '!' : '·'}</span><span>${it.t}<span class="sub">${it.sub}</span></span></li>`).join('');
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function resetRuns() {
+  for (let r = 0; r < 3; r++) { const D = S.runs[r]; Y[r].th = D.th0 * D2R; Y[r].w = D.w0 * D2R; segUse[r].fill(0); frameUse[r].fill(0); }
+  simT = 0; hN = 0; hLast = -Infinity; hDt = Math.max(0.05, S.dur / 8000);
+  resetRecords(); histPush(true);
+}
+function rebuild() { pastEnd = false; TRADE = null; resetRuns(); syncInputs(); setLegend(); plantKv(); lastV = ''; updateReadouts(); drawPane(); drawPlot(); }
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+const fmt = (v) => (!Number.isFinite(v) ? '' : v !== 0 && Math.abs(v) < 1e-3 ? Number(v.toPrecision(3)).toExponential() : String(+v.toPrecision(5)));
+const PAIRS = [
+  ['TR', 'TN', (v) => { S.T = v; }, () => S.T, 1e-6, true],
+  ['IpR', 'IpN', (v) => { S.Ip = v; }, () => S.Ip, 1, false],
+  ['durR', 'durN', (v) => { S.dur = v; }, () => S.dur, 10, true],
+];
+const toRange = (v, log) => (log ? (v > 0 ? Math.log10(v) : -5) : v);
+const fromRange = (x, log) => (log ? +Math.pow(10, x).toPrecision(3) : x);
+const setBox = (id, v) => { const b = el(id); if (document.activeElement !== b) b.value = v; };
+function syncInputs() {
+  PAIRS.forEach(([rid, nid, , get, , log]) => { el(rid).value = toRange(get(), log); setBox(nid, fmt(get())); });
+  el('chkGG').checked = S.gg;
+  const D = S.runs[S.edit];
+  setBox('kp', fmt(D.kp)); setBox('kd', fmt(D.kd)); setBox('lam', D.kd > 0 ? fmt(+(D.kp / D.kd).toPrecision(6)) : '');
+  setBox('th0', fmt(D.th0)); setBox('w0', fmt(D.w0));
+  el('gainBox').querySelectorAll('label').forEach((lb, i) => { lb.classList.toggle('idle', D.law === 'off' || (D.law === 'p' && i > 0)); });
+  el('gainBox').hidden = D.law === 'para'; el('paraBox').hidden = D.law !== 'para';
+  setBox('wc', Number.isFinite(D.wc) ? fmt(D.wc) : ''); setBox('aerr', fmt(D.aerr));
+  ['chkOff', 'chkPos', 'chkNeg', 'chkLine', 'chkFire', 'chkLabels'].forEach((id, i) => { el(id).checked = S.show[['off', 'pos', 'neg', 'line', 'fire', 'labels'][i]]; });
+  const l = lamOf(D), a = alpha();
+  el('runNote').innerHTML = D.law === 'para' ? `Brakes on the curve θ = −θ̇|θ̇|/2α̂ through the origin, with α̂ = ${sci(paraEst(D), 2)} rad/s²; ${D.wc === 0 ? 'never speeds up: coast, then brake once' : Number.isFinite(D.wc) ? `speeds toward zero up to ${fn(D.wc)}°/s, then coasts` : 'no coast: full thrust toward zero, then brake (time-optimal)'}. Off once within 0.001° and ${sci(a * DT * R2D, 1)}°/s of rest.` : D.law === 'off' ? 'No control: gravity gradient only.' : D.law === 'p' ? 'Switches on the sign of θ alone; kp only sets which side of zero u* is, so its size does not matter.' : Number.isFinite(l) ? `Switching line θ̇ = −${fg(l, 3)}θ; sliding region |θ| &lt; ${fg(a / (l * l) * R2D, 3)}°, |θ̇| &lt; ${fg(a / l * R2D, 3)}°/s; time constant ${fg(1 / l, 3)} s.` : 'kd = 0 makes this a P law.';
+  el('runEdit').style.setProperty('--sw', `var(--run${S.edit})`);
+  $$('#runSeg [data-edit]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.edit === S.edit)));
+  $$('#lawSeg [data-law]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.law === D.law)));
+  $$('#runChips [data-run]').forEach((b) => { const r = +b.dataset.run; b.setAttribute('aria-pressed', String(S.shown[r])); b.querySelector('.nm').innerHTML = runName(r); });
+  $$('#paneSeg [data-pane]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pane === S.pane)));
+  $$('#zoomSeg [data-zoom]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zoom === S.zoom)));
+  el('zoomSeg').hidden = S.pane !== 'phase'; ppCv.classList.toggle('grab', S.pane === 'phase');
+  $$('#histTabs [data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === PL.q)));
+  el('paneTitle').textContent = S.pane === 'phase' ? 'Phase plane' : 'Slope trade';
+  el('ppLegend').innerHTML = S.pane === 'phase' ? [S.show.off ? `<span style="--c:var(--muted)">thruster off</span>` : '', S.show.off && S.gg ? `<span style="--c:var(--accent)">separatrix</span>` : '', S.show.pos ? `<span style="--c:var(--pos)">+T</span>` : '', S.show.neg ? `<span style="--c:var(--neg)">−T</span>` : '', S.show.fire ? `<span style="--c:var(--accent)">path: chattering</span>` : ''].join('') : '';
+  el('paneCap').innerHTML = S.pane === 'phase'
+    ? 'Pitch rate against pitch. Dashed: each run\'s switching line, with PD\'s sliding segment shaded, or the parabola\'s braking curve; a cross marks where a PD run was captured or a parabola met its curve. Faint: the curves the satellite follows with the thruster off, at +T and at −T. Scroll to zoom (over an axis, or with Shift, one axis), drag to pan, double-click to fit.'
+    : 'For the edited run\'s start, the time to stay within 0.1° for every slope λ of a PD switching line. Too gentle a line slides slowly; too steep a one misses its small sliding region and overshoots first.';
+  syncSpeed();
+}
+function speedText() { return `${fg(S.speed, 2)}× · ${fn(S.dur)} s in ${fg(S.dur / S.speed, 2)} s`; }
+function syncSpeed() { el('speedR').value = Math.log10(S.speed); speedShow(); }
+function edited() { currentPreset = 'custom'; }
+PAIRS.forEach(([rid, nid, set, get, mn, log]) => {
+  const r = el(rid), n = el(nid);
+  r.addEventListener('input', () => { const v = fromRange(+r.value, log); n.value = fmt(v); set(v); edited(); rebuild(); });
+  n.addEventListener('change', () => { let v = parseFloat(n.value); if (!Number.isFinite(v)) { n.value = fmt(get()); return; } if (mn != null) v = Math.max(mn, v); n.value = fmt(v); r.value = toRange(v, log); set(v); edited(); rebuild(); });
+});
+const numBox = (id, apply) => el(id).addEventListener('change', (e) => { const v = parseFloat(e.target.value); apply(Number.isFinite(v) ? v : NaN); S.runs[S.edit].name = ''; edited(); rebuild(); });
+numBox('kp', (v) => { if (v >= 0) S.runs[S.edit].kp = v; });
+numBox('kd', (v) => { if (v >= 0) S.runs[S.edit].kd = v; });
+numBox('lam', (v) => { const D = S.runs[S.edit]; if (v > 0) { if (!(D.kd > 0)) D.kd = 50; D.kp = +(v * D.kd).toPrecision(6); } });
+numBox('th0', (v) => { if (Number.isFinite(v)) S.runs[S.edit].th0 = v; });
+numBox('aerr', (v) => { if (v > -90) S.runs[S.edit].aerr = v; });
+el('wc').addEventListener('change', (e) => { const x = e.target.value.trim(), v = parseFloat(x); const D = S.runs[S.edit]; if (x === '') D.wc = Infinity; else if (v >= 0) D.wc = v; D.name = ''; edited(); rebuild(); });
+numBox('w0', (v) => { if (Number.isFinite(v)) S.runs[S.edit].w0 = v; });
+el('chkGG').addEventListener('change', (e) => { S.gg = e.target.checked; edited(); rebuild(); });
+[['chkOff', 'off'], ['chkPos', 'pos'], ['chkNeg', 'neg'], ['chkLine', 'line'], ['chkFire', 'fire'], ['chkLabels', 'labels']].forEach(([id, k]) => el(id).addEventListener('change', (e) => { S.show[k] = e.target.checked; syncInputs(); drawPane(); }));
+$$('#lawSeg [data-law]').forEach((b) => b.addEventListener('click', () => { const D = S.runs[S.edit]; D.law = b.dataset.law; D.name = ''; edited(); rebuild(); }));
+function setEdit(r) { S.edit = r; syncInputs(); if (S.pane === 'trade') drawPane(); }
+$$('#runSeg [data-edit]').forEach((b) => b.addEventListener('click', () => setEdit(+b.dataset.edit)));
+$$('#runChips [data-run]').forEach((b) => b.addEventListener('click', () => { const r = +b.dataset.run; S.shown[r] = !S.shown[r]; if (!S.shown.some(Boolean)) S.shown[r] = true; syncInputs(); setLegend(); fit(); lastV = ''; updateReadouts(); drawPane(); }));
+const PANES = ['phase', 'trade'];
+function setPane(p) { S.pane = p; syncInputs(); drawPane(); }
+$$('#paneSeg [data-pane]').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
+const ZOOMS = ['fit', 'origin', 'wide'];
+function setZoom(z) { S.zoom = z; syncInputs(); drawPane(); }
+/* the wheel zooms about the pointer: over an axis, or with Shift for the rate axis, that axis only. A drag pans */
+function setView(v) {
+  S.view = { cx: v.cx, cy: v.cy, xr: clamp(v.xr, 1e-6, 180), yr: clamp(v.yr, 1e-7, 50) };
+  S.zoom = 'custom'; $$('#zoomSeg [data-zoom]').forEach((b) => b.setAttribute('aria-pressed', 'false')); drawPane();
+}
+ppCv.addEventListener('wheel', (e) => {
+  if (S.pane !== 'phase' || !PV) return;
+  const d = e.deltaY || e.deltaX; if (!d) return;
+  e.preventDefault();
+  const { m, pw, ph } = PV, rc = ppCv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
+  const f = Math.exp(clamp(d * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -250, 250) * 0.0015);
+  const onY = px < m.l, onX = py > m.t + ph, kx = e.shiftKey || onY ? 1 : f, ky = onX && !onY ? 1 : f;
+  const vx = PV.cx - PV.xr + 2 * PV.xr * (clamp(px, m.l, m.l + pw) - m.l) / pw, vy = PV.cy + PV.yr - 2 * PV.yr * (clamp(py, m.t, m.t + ph) - m.t) / ph;
+  const xr = clamp(PV.xr * kx, 1e-6, 180), yr = clamp(PV.yr * ky, 1e-7, 50);
+  setView({ cx: vx - (vx - PV.cx) * xr / PV.xr, cy: vy - (vy - PV.cy) * yr / PV.yr, xr, yr });
+}, { passive: false });
+let pan = null;
+ppCv.addEventListener('pointerdown', (e) => { if (S.pane !== 'phase' || !PV || e.button !== 0) return; pan = { x: e.clientX, y: e.clientY, v: { cx: PV.cx, cy: PV.cy, xr: PV.xr, yr: PV.yr }, pw: PV.pw, ph: PV.ph, moved: false }; ppCv.setPointerCapture(e.pointerId); });
+ppCv.addEventListener('pointermove', (e) => {
+  if (!pan) return;
+  const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+  if (!pan.moved && Math.hypot(dx, dy) < 4) return;
+  pan.moved = true; ppCv.classList.add('panning');
+  setView({ cx: pan.v.cx - 2 * pan.v.xr * dx / pan.pw, cy: pan.v.cy + 2 * pan.v.yr * dy / pan.ph, xr: pan.v.xr, yr: pan.v.yr });
+});
+const endPan = () => { pan = null; ppCv.classList.remove('panning'); };
+ppCv.addEventListener('pointerup', endPan); ppCv.addEventListener('pointercancel', endPan);
+ppCv.addEventListener('dblclick', () => { if (S.pane === 'phase') setZoom('fit'); });
+$$('#zoomSeg [data-zoom]').forEach((b) => b.addEventListener('click', () => setZoom(b.dataset.zoom)));
+function setTab(q) { PL.q = q; syncInputs(); drawPlot(); }
+$$('#histTabs [data-q]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.q)));
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+/* the speed box shows the speed to three figures, and the readout the rest; a typed speed is held to the slider's range */
+function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+
+/* Lesson 38's Appendix A and the points it makes */
+const APP = { T: 2e-3, Ip: 20, gg: true };
+const PRESETS = {
+  appA: { plant: APP, dur: 600, tab: 'th', zoom: 'fit', runs: [{ law: 'p', name: 'P' }, { law: 'pd', kp: 1, kd: 50, name: 'PD, λ 0.02' }, { law: 'off', name: 'thrusters off' }] },
+  lamA: { plant: APP, dur: 700, tab: 'log', zoom: 'fit', runs: [{ kp: 0.5 }, { kp: 1 }, { kp: 2.5 }] },
+  lamB: { plant: APP, dur: 600, tab: 'log', zoom: 'fit', runs: [{ kp: 1 }, { kp: 2.5 }, { kp: 5 }] },
+  tumble: { plant: APP, dur: 5800, tab: 'th', zoom: 'wide', runs: [{ law: 'off', w0: 0.06, name: 'off, 0.06°/s' }, { law: 'off', w0: 0.075, name: 'off, 0.075°/s' }, { law: 'off', w0: 0.09, name: 'off, 0.09°/s' }] },
+  ratio: { plant: APP, dur: 500, tab: 'th', zoom: 'fit', runs: [{ kp: 0.1, kd: 5, name: 'kp 0.1, kd 5' }, { kp: 1, kd: 50, name: 'kp 1, kd 50' }, { kp: 10, kd: 500, name: 'kp 10, kd 500' }] },
+  fast: { plant: APP, dur: 1800, tab: 'log', zoom: 'fit', runs: [{ kp: 2.5, w0: 1 }, { kp: 0.75, w0: 1 }, { kp: 0.25, w0: 1 }] },
+  coast: { plant: APP, dur: 60, tab: 'on', zoom: 'fit', runs: [{ kp: 5, th0: -1, w0: 0.085, name: 'PD, λ 0.1' }, { law: 'para', wc: 0, th0: -1, w0: 0.085, name: 'coast, then brake' }, { law: 'para', wc: 0, aerr: 10, th0: -1, w0: 0.085, name: 'same, α̂ 10% high' }] },
+  optimal: { plant: APP, dur: 600, tab: 'on', zoom: 'fit', runs: [{ kp: 2.5, name: 'PD, λ 0.05' }, { law: 'para', wc: Infinity, name: 'time-optimal' }, { law: 'para', wc: 0.1, name: 'parabola, coast 0.1°/s' }] },
+};
+function applyPreset(name) {
+  currentPreset = name;
+  const p = PRESETS[name];
+  Object.assign(S, p.plant); S.dur = p.dur;
+  S.runs = p.runs.map((o) => mkRun(o));
+  S.shown = [true, true, true]; S.zoom = p.zoom;
+  S.speed = +(S.dur / 20).toPrecision(2);
+  PL.q = p.tab;
+  rebuild(); fit();
+  if (!reduceMotion) setPlaying(true);
+}
+$$('[data-preset]').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.dur - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+el('fitBtn').addEventListener('click', () => fit());
+$$('.viewbar [data-view]').forEach((b) => b.addEventListener('click', () => fit(viewDir(b.dataset.view))));
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click();
+  else if (k === 'f') fit();
+  else if (k === 'p') setPane(PANES[(PANES.indexOf(S.pane) + 1) % PANES.length]);
+  else if (k === 'z') setZoom(ZOOMS[(ZOOMS.indexOf(S.zoom) + 1) % ZOOMS.length]);
+  else if (k === '1' || k === '2' || k === '3') setEdit(+k - 1);
+  else if (k === '0') fit(viewDir('iso'));
+  else if (k === 't') fit(viewDir('top'));
+  else if (k === 's') fit(viewDir('side'));
+});
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+if (HAS3D) {
+  try { G = initGL(); new ResizeObserver(() => resize()).observe(vp); resize(); el('gl').addEventListener('dblclick', () => fit()); } catch (err) { G = null; }
+}
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The phase plane, the plots and the analysis still work.';
+  vp.appendChild(d);
+  $$('.viewport .viewbar, #runChips, .viewport .exag').forEach((x) => { x.hidden = true; });
+}
+COL = readColors();
+new ResizeObserver(() => drawPane()).observe(el('paneWrap'));
+new ResizeObserver(() => { capH = el('paneCap').offsetHeight; drawPane(); }).observe(el('paneCap'));
+S.playing = false;
+applyPreset('appA');
+setPlaying(!reduceMotion);
+applyTheme();
+if (G) fit(ISO_L.clone());
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawPlot(); drawPane(); });
+
+let last = performance.now(), roAcc = 0;
+function frame(now) {
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  for (let r = 0; r < 3; r++) frameUse[r].fill(0);
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.dur) { dt = Math.max(0, S.dur - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  if (G) { updateDynamic(); G.sun.position.copy(G.cam.position); G.sun.target.position.copy(G.controls.target); G.controls.update(); G.renderer.render(G.scene, G.cam); updateLabels(); }
+  drawPlot(); if (S.pane === 'phase') drawPane();
+  roAcc += dtReal; if (roAcc > 0.12) { roAcc = 0; updateReadouts(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__phase = { S, Y, REC, advance, rebuild, applyPreset, updateReadouts, settleTime, computeTrade, t: () => simT, hist: () => ({ hN, Ht, HQ, PP }), setPlaying, setPane, setTab, setEdit, setZoom, G: () => G };
+})();
+</script>
+</body>
+</html>
