@@ -1,0 +1,15 @@
+# Office lock/temp files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+# MATLAB autosave
+*.asv
+# Python caches
+__pycache__/
+# Simulink caches
+slprj/
+*.slxc

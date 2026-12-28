@@ -1,17 +1,87 @@
-# CLAUDE.md
+# AstroEngr 445: Public (Student-Facing) Repo
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file guides Claude Code (claude.ai/code) in this repository.
 
-## What this is
+This is the **student-facing** repo for AstroEngr 445, Spacecraft Attitude Dynamics and Control: `usafa-dfas/astro-445-public`. Everything here is visible to students and to anyone on the internet, in the repo and on its website, https://usafa-dfas.github.io/astro-445-public/.
+
+A private sibling repo, `../astro-445-instructor-only`, holds solutions, quizzes, exams, and grading material. It may or may not be added to your session.
+
+## Everything here is public
+- Never add solutions, answer keys, final answers to graded work, quiz or exam content, rubrics, or grading notes, even partially or as "hints." That includes the apps, their presets, and code comments. One exception is approved: the "Show a solution" checkbox in `lqr-tuning-lab` stays.
+- If you can see `../astro-445-instructor-only`, use it only to check consistency. Do not copy from it.
+- Git history is permanent, and every branch is public: assume anything pushed here is seen by students forever.
+- Before committing, stage your changes and run `python 09_tools/check_public.py`.
+- Before finishing a task, list every file you changed so I can review it.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `01_course-info/` | Released syllabus and policies |
+| `02_course-library/` | Reading list and links. Link to copyrighted books, never commit them |
+| `03_lesson_material/` | `L12_principal-axes/L12_notes.pdf`: finished student lesson notes |
+| `04_homework-and-skills-review/` | `HW12/HW12.pdf`, `SR01/SR01.pdf` |
+| `06_project-guidance/` | `SatSim/`, `FinalProject/`: handouts and the starter Simulink files |
+| `07_lesson-apps/` | README linking to the apps. The apps themselves stay in their own folders at the repo root |
+| `09_tools/` | `check_public.py`, the leak check |
+| `index.html`, `<app-name>/` | The lesson apps and their menu. **Never move or rename these**: students use their web addresses |
+
+The instructor-only repo mirrors these folders by number and uses the same item IDs. Keep IDs stable. Lesson and homework IDs use the syllabus's own numbers. From Lesson 22 on, a homework's number is not its lesson's number (Homework 21 is assigned on Lesson 22). There is no 05 (no labs) or 08 (no data sets).
+
+## Course facts
+- **Course:** AstroEngr 445, Spacecraft Attitude Dynamics and Control, Department of Astronautics, USAF Academy. Built to the Fall 2026 syllabus: 41 lessons of 50 minutes.
+- **Goal:** students learn to design spacecraft attitude control systems that meet stability, speed, and accuracy requirements.
+- **Audience:** cadets in the Astronautics major.
+- **Prerequisite knowledge:** AstroEngr 321 (orbital motion), dynamics, linear control system analysis and design, and linear algebra. The ungraded Skills Review covers it.
+- **Units:** Block 1, Rotational Kinematics (Lessons 1-9). Block 2, Satellite Attitude Dynamics (Lessons 10-21). Block 3, Satellite Attitude Control (Lessons 22-41).
+- **Texts:** Hughes, *Spacecraft Attitude Dynamics* (required, and the authority for notation); Nise, *Control Systems Engineering* (required); Yang, *Spacecraft Modeling, Attitude Determination, and Control* (optional). All three are copyrighted: never commit them.
+- **Student software:** MATLAB and Simulink with the Control System Toolbox, Aerospace Toolbox and Blockset, and MATLAB Mobile. LaTeX is encouraged for project reports.
+- **Notation:** frame `F_A` (uppercase subscript); vectors with an overbar; `C_{B/A}` maps A components into B; skew matrix `[v_A^×]`; a column matrix always carries a frame subscript.
+
+## Writing for students
+- Clear, direct explanations; define symbols when first used.
+- Keep notation consistent across lessons, homework, projects, and apps.
+- Worked examples in lessons are fine; they must not duplicate a homework, quiz, or exam problem.
+- Never name a quiz or exam problem in student material ("this is on GR 2").
+- Keep code simple and well commented.
+
+## Working with PowerPoint and Word files
+
+Edit a copy unless I say to overwrite.
+
+### Reading
+- Never guess at a file's contents. Extract the text first: `markitdown file.pptx` (include slide numbers and speaker notes) or `pandoc file.docx -t markdown`.
+- Text extraction loses equations, figures, and layout. When those matter, render and look: `soffice --headless --convert-to pdf file.pptx`.
+- Many of this course's Word files hold equations as legacy Equation Editor objects or pasted images, which text extraction drops completely. Never treat a gap in extracted text as a gap in the document.
+- If a tool is missing, install it rather than working around it.
+
+### Editing .pptx
+- I edit decks by hand. Start from the latest version on main and never rebuild over my edits.
+- Use python-pptx within the deck's existing theme and layouts. Don't add slide masters.
+- If text doesn't fit, split the slide or ask me; don't shrink the font.
+- Preserve speaker notes, animations, and transitions. Don't delete or reorder slides unless I ask.
+- Render the deck and check every changed slide for overflow, overlap, and broken equations or images. LibreOffice opens files that PowerPoint rejects, so also ask me to open the deck in PowerPoint.
+- End with a slide-by-slide summary, and update references to slide numbers elsewhere.
+
+### Editing .docx
+- Use tracked changes where practical. Preserve styles and equation objects.
+- Keep equation and figure numbering and cross-references consistent.
+- Before publishing a student version, accept all changes and remove comments.
+
+## Git
+- Never commit files from `../astro-445-instructor-only`.
+- GitHub Pages serves this repo directly from `main` / root (`.nojekyll` disables Jekyll). Merging to `main` updates the site; there is no publish workflow.
+
+# Lesson app development
+
+## What the apps are
 
 Interactive lecture apps for AstroEngr 445 (spacecraft attitude dynamics). There is no build, package manager, linter, or test suite: every app is one self-contained `index.html` with inline CSS and JS.
-
-This is a public repo, `usafa-dfas/astro-445-public`. GitHub Pages serves it directly from `main` / root at https://usafa-dfas.github.io/astro-445-public/ (`.nojekyll` disables Jekyll). There is no publish workflow: merging to `main` updates the site, and every file, on every branch, is visible to students. Never commit solutions, keys, quizzes, exams or other instructor-only material here; it belongs in the private repo `usafa-dfas/astro-445-instructor-only`.
 
 - Root `index.html` is the menu. Each app is a card (`<a class="card">`) linking to its folder.
 - Each app lives in `<app-name>/index.html` (`attitude-parameter-explorer`, `gimbal-lock-explorer`, `polhode-explorer`, `attitude-sensor-tour`, `star-tracker-explorer`, `attitude-actuator-explorer`, `spinning-top-explorer`, `misaligned-burn-simulator`, `nutation-damping-explorer`, `gyrostat-explorer`, `momentum-precession-explorer`, `gravity-gradient-explorer`, `libration-capture-explorer`, `reaction-wheel-dynamics-explorer`, `linearization-explorer`, `lqr-design-explorer`, `lqr-tuning-lab`, `thruster-phase-plane`, `limit-cycle-explorer`).
 
-## Running
+## Running the apps
 
 Open the file in a browser, or serve the repo root to test relative links: `python3 -m http.server 8000` and visit `http://localhost:8000/`. Apps need internet access, because Three.js and fonts come from CDNs.
 
@@ -21,6 +91,7 @@ To check something by hand, use the debug handle each app exposes in the console
 
 1. Create `<name>/index.html`.
 2. Copy an `<a class="card">` block in the root `index.html` and update its href, topic, title, description and `.eqn` line.
+3. Add the app to the table in `07_lesson-apps/README.md` and to the list above.
 
 ## Shared app architecture
 
