@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson C2 to D2 apps). Control rail | three satellites with their linear models beside an A-matrix or eigenvalue pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D1 apps). Control rail | three satellites with their linear models beside an A-matrix or eigenvalue pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -464,10 +464,10 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson D3 · Linear quadratic control (1)</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D2 · Linear quadratic control (1)</div>
       <h1>Linearization Explorer</h1>
     </div>
-    <p class="lede">Controller design needs a linear model, <span class="sym">ẋ</span> = <span class="sym">Ax</span> + <span class="sym">Bu</span>, but the satellite obeys the nonlinear equations of Lesson D2. <b>How good is the linear model, and what does A tell you before you design anything?</b> Fly three satellites with the full equations, each shadowed by its linear model, and read the modes off A.</p>
+    <p class="lede">Controller design needs a linear model, <span class="sym">ẋ</span> = <span class="sym">Ax</span> + <span class="sym">Bu</span>, but the satellite obeys the nonlinear equations of Lesson D1. <b>How good is the linear model, and what does A tell you before you design anything?</b> Fly three satellites with the full equations, each shadowed by its linear model, and read the modes off A.</p>
     <div class="top-actions">
 <!-- <lesson:button> -->
 <button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
@@ -707,7 +707,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
       <h2>Model</h2>
       <div class="eqs">
         <div>
-          <div class="lab">Nonlinear (Lesson D2), with g<sub>c</sub> = 0</div>
+          <div class="lab">Nonlinear (Lesson D1), with g<sub>c</sub> = 0</div>
           <div>ω̇ = <i>I</i><sub>T</sub><sup>−1</sup>[<i>I</i><sub>T</sub>ω<sup>×</sup><i>Q</i>ω<sub>c</sub> − (ω − ω<sub>c</sub><i>Q</i><sub>2</sub>) × (<i>I</i><sub>T</sub>(ω − ω<sub>c</sub><i>Q</i><sub>2</sub>) + <i>h</i><sub>w</sub>) + 3ω<sub>c</sub><sup>2</sup><i>Q</i><sub>3</sub> × <i>I</i><sub>T</sub><i>Q</i><sub>3</sub>]</div>
           <div><b>q̇</b> = −½ω<sup>×</sup><b>q</b> + ½<i>q</i><sub>0</sub>ω, &nbsp;<i>ḣ</i><sub>w</sub> = −<i>g</i><sub>c</sub></div>
         </div>
@@ -899,7 +899,7 @@ function eig(A0) {
 }
 
 /* =========================================================
-   Physics: the Lesson D2 model and its linearization
+   Physics: the Lesson D1 model and its linearization
    ========================================================= */
 const MU = 3.986004418e14, RE = 6378.137e3;
 const orbitOf = (altKm) => { const R = RE + altKm * 1e3, wc = Math.sqrt(MU / (R * R * R)); return { R, wc, T: TAU / wc }; };
@@ -913,7 +913,7 @@ function Qof(q) {
   ];
 }
 const col = (Q, j) => [Q[0][j], Q[1][j], Q[2][j]];
-/* the Lesson D2 rate equation with no control: w_dot from the rate relative to the orbit, the quaternion and the wheels */
+/* the Lesson D1 rate equation with no control: w_dot from the rate relative to the orbit, the quaternion and the wheels */
 function wdot(w, q, h) {
   const I = S.I, wc = P.wc, Q = Qof(q), Q2 = col(Q, 1), Q3 = col(Q, 2);
   const wx = cross(w, scl(Q2, -wc)), fr = [I[0] * wx[0], I[1] * wx[1], I[2] * wx[2]];
@@ -1524,7 +1524,7 @@ function card() {
   const sc = currentPreset;
   if (sc === 'appA') {
     t = 'For errors of a few degrees the linear model is excellent';
-    s = `The Lesson D3 appendix: the Lesson D2 satellite (18, 20, 8 kg·m², pitch bias −0.4 N·m·s, 600 km) linearized about LVLH. Its A has nine eigenvalues, all on the imaginary axis: pitch libration at ±1.225j${SYM('ω<sub>c</sub>')}, a fast roll–yaw nutation at ±31.4j${SYM('ω<sub>c</sub>')} (3.1 min) from the wheel momentum, a slow roll–yaw mode near the orbit rate, and three zeros from the wheel states. Started 2°, −1°, 3° off (run 1), the linear and nonlinear quaternions stay within about 0.001 of each other over a whole orbit while they swing by a few hundredths. Run 2 is tilted in pitch only, which stays separate from roll and yaw; run 3 in roll only, which drags yaw along.`;
+    s = `The Lesson D2 appendix: the Lesson D1 satellite (18, 20, 8 kg·m², pitch bias −0.4 N·m·s, 600 km) linearized about LVLH. Its A has nine eigenvalues, all on the imaginary axis: pitch libration at ±1.225j${SYM('ω<sub>c</sub>')}, a fast roll–yaw nutation at ±31.4j${SYM('ω<sub>c</sub>')} (3.1 min) from the wheel momentum, a slow roll–yaw mode near the orbit rate, and three zeros from the wheel states. Started 2°, −1°, 3° off (run 1), the linear and nonlinear quaternions stay within about 0.001 of each other over a whole orbit while they swing by a few hundredths. Run 2 is tilted in pitch only, which stays separate from roll and yaw; run 3 in roll only, which drags yaw along.`;
     watch = 'The "Quaternion" history: solid and dashed lines lie on top of each other. The A matrix pane: "Pitch | roll–yaw" reorders the states and shows that the model splits in two, with the bias (amber outlines) driving the roll–yaw block.';
   } else if (sc === 'large') {
     t = 'The linear model is only good near the point it was made at';
@@ -1540,7 +1540,7 @@ function card() {
     watch = 'The eigenvalue pane: two pairs near the orbit rate and three zeros, and no point near 31.';
   } else if (sc === 'rollbias') {
     t = 'With roll-wheel momentum, LVLH is not an equilibrium';
-    s = `With ${SYM('h')}<sub class="n">nom</sub> = [${S.hn.map(fn).join(', ')}] N·m·s the nonlinear equations at the operating point give ${SYM('ω̇')} = [${P.f0.slice(0, 3).map((v) => (Math.abs(v) < 1e-18 ? '0' : sci(v, 2))).join(', ')}] rad/s², not zero: the satellite starts to move even from rest (Lesson D2, case 1). The linear model has no constant term, so it sits still while the nonlinear satellite yaws away. Linearizing about a point that is not an equilibrium leaves out exactly this forcing, which is why the notes put the bias on pitch.`;
+    s = `With ${SYM('h')}<sub class="n">nom</sub> = [${S.hn.map(fn).join(', ')}] N·m·s the nonlinear equations at the operating point give ${SYM('ω̇')} = [${P.f0.slice(0, 3).map((v) => (Math.abs(v) < 1e-18 ? '0' : sci(v, 2))).join(', ')}] rad/s², not zero: the satellite starts to move even from rest (Lesson D1, case 1). The linear model has no constant term, so it sits still while the nonlinear satellite yaws away. Linearizing about a point that is not an equilibrium leaves out exactly this forcing, which is why the notes put the bias on pitch.`;
     watch = 'Runs 1 and 2 start at rest: the ghost stays put while the solid satellite turns. "Is it an equilibrium?" shows the forcing.';
   } else if (sc === 'unstable') {
     t = 'A shows an unstable satellite before you simulate anything';
@@ -1701,7 +1701,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* the Lesson D3 appendix satellite: 18, 20, 8 kg m^2, pitch bias -0.4 N m s, 600 km */
+/* the Lesson D2 appendix satellite: 18, 20, 8 kg m^2, pitch bias -0.4 N m s, 600 km */
 const PRESETS = {
   appA: { orbits: 1, tab: 'q', ax: 2, pane: 'A', runs: [{ e0: [2, -1, 3], name: 'App. A, 2°/−1°/3°' }, { e0: [0, 2, 0], name: '2° pitch' }, { e0: [2, 0, 0], name: '2° roll' }] },
   large: { orbits: 2, tab: 'gap', ax: 1, pane: 'eig', runs: [{ e0: [0, 2, 0], name: '2° pitch' }, { e0: [0, 15, 0], name: '15° pitch' }, { e0: [0, 45, 0], name: '45° pitch' }] },
@@ -1798,7 +1798,7 @@ window.__lin = { S, P: () => P, Ys, Xs, REC, advance, rebuild, applyPreset, upda
 <dialog class="ovw" id="ovw" data-app="linearization-explorer" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lesson D3 · Linear quadratic control (1)</div>
+      <div class="eyebrow">Lesson overview · Lesson D2 · Linear quadratic control (1)</div>
       <h2 class="ovw-title" id="ovwTitle">Linearization Explorer</h2>
       <div class="ovw-sub">Controllers are designed on linear models, but satellites are not linear. How do you get a linear model, and how far can you trust it?</div>
     </div>
@@ -1808,7 +1808,7 @@ window.__lin = { S, P: () => P, Ys, Xs, REC, advance, rebuild, applyPreset, upda
     <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
     <div class="ovw-body" id="ovwBody" tabindex="0">
 <section id="ov-question" data-nav="The question"><h3>The question</h3>
-<p>Lesson D2 produced ten nonlinear equations. They are right for simulation, but almost every design method, including root locus, pole placement and LQR, needs a linear model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>x</mi><mo accent="true">̇</mo></mover><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>u</mi></mrow></math>. <b>How do you get one, and how far from the operating point can you trust it?</b></p>
+<p>Lesson D1 produced ten nonlinear equations. They are right for simulation, but almost every design method, including root locus, pole placement and LQR, needs a linear model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>x</mi><mo accent="true">̇</mo></mover><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>u</mi></mrow></math>. <b>How do you get one, and how far from the operating point can you trust it?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Near a chosen <b>operating point</b>, replace the curved equations with their slopes. The result is accurate for small deviations, and its eigenvalues tell you how the satellite behaves before you control it. The model does not warn you when you go too far, so you have to check.</div>
 <h4>After this lesson you should be able to</h4><ul><li>linearize a nonlinear vector equation about an equilibrium point;</li><li>explain what each block of the satellite's A matrix means;</li><li>check a linear model against the physics, and say when it can be trusted.</li></ul>
 </section>

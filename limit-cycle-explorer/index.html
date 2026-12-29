@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson C2 to D7 apps). Control rail | three satellites beside a describing-function, loop or phase-plane pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D5 apps). Control rail | three satellites beside a describing-function, loop or phase-plane pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -477,7 +477,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lessons D8–D9 · Nonlinear control (2, 3)</div>
+      <div class="eyebrow">AstroEngr 445 · Lessons D6–D7 · Nonlinear control (2, 3)</div>
       <h1>Limit Cycle &amp; Deadband Explorer</h1>
     </div>
     <p class="lede">A real thruster valve takes time to open and close. That small delay turns the chattering of an on-off controller into a limit cycle: the thruster never stops firing. <b>Why does the delay cause it, how big is it, and how wide must a deadband be to remove it?</b> Describing functions answer all three.</p>
@@ -512,10 +512,10 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
     <section class="group">
       <h2>Presets</h2>
       <div class="pgrid">
-        <button class="btn" type="button" data-preset="l39">Lesson D8<small>delay → limit cycle</small></button>
+        <button class="btn" type="button" data-preset="l39">Lesson D6<small>delay → limit cycle</small></button>
         <button class="btn" type="button" data-preset="period">Delay sets period<small>td 0.05, 0.2, 0.5 s</small></button>
         <button class="btn" type="button" data-preset="gains">Gains and size<small>kd 20, 50, 200</small></button>
-        <button class="btn" type="button" data-preset="l40">Lesson D9<small>deadband 0, ½, 2 dmin</small></button>
+        <button class="btn" type="button" data-preset="l40">Lesson D7<small>deadband 0, ½, 2 dmin</small></button>
         <button class="btn" type="button" data-preset="margin">Why 2 × dmin<small>1, 1.5, 2 dmin</small></button>
         <button class="btn" type="button" data-preset="width">Deadband width<small>2, 5, 10 dmin</small></button>
       </div>
@@ -1397,7 +1397,7 @@ function card() {
   const sc = currentPreset;
   if (sc === 'l39') {
     t = 'A thruster delay turns chattering into a limit cycle';
-    s = 'Lesson D8\'s Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m, kp = 1, kd = 50, starting a hair from the origin. With no delay (run 1) the relay chatters at the controller\'s sample rate and the satellite sits at the origin: the loop\'s phase never reaches −180°, so its gain margin is infinite. A 0.1 s or 0.2 s delay adds phase lag ωt<sub>d</sub>, the phase reaches −180° near π/2t<sub>d</sub>, and the loop has a finite gain margin, 3.14 at 7.84 rad/s for 0.2 s. The relay\'s gain 4T/πA is larger than that for any small amplitude, so the oscillation grows until N(A) equals the gain margin: A = 4T/(π·3.14) = 8.1 × 10⁻⁴, a pitch amplitude of 2.1 × 10⁻⁶ rad and a 0.80 s period.';
+    s = 'Lesson D6\'s Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m, kp = 1, kd = 50, starting a hair from the origin. With no delay (run 1) the relay chatters at the controller\'s sample rate and the satellite sits at the origin: the loop\'s phase never reaches −180°, so its gain margin is infinite. A 0.1 s or 0.2 s delay adds phase lag ωt<sub>d</sub>, the phase reaches −180° near π/2t<sub>d</sub>, and the loop has a finite gain margin, 3.14 at 7.84 rad/s for 0.2 s. The relay\'s gain 4T/πA is larger than that for any small amplitude, so the oscillation grows until N(A) equals the gain margin: A = 4T/(π·3.14) = 8.1 × 10⁻⁴, a pitch amplitude of 2.1 × 10⁻⁶ rad and a 0.80 s period.';
     watch = '"Last seconds" on the history, Relay input tab: run 3 oscillates between the dashed ±A lines. The N(A) pane: the limit cycle sits where the relay\'s curve crosses the gain-margin line; the diamond is the measured amplitude.';
   } else if (sc === 'period') {
     t = 'The delay sets the period';
@@ -1409,7 +1409,7 @@ function card() {
     watch = 'The table: u* amplitude in proportion to kd, θ amplitude the same for all three.';
   } else if (sc === 'l40') {
     t = 'A deadband removes the limit cycle';
-    s = 'Lesson D9\'s Appendix A: the Lesson D8 loop (0.2 s delay, g.m. 3.14) from a 5° error. A deadband caps the relay\'s gain at N<sub>max</sub> = 2T/πd; below the gain margin, no limit cycle can exist, which needs d &gt; d<sub>min</sub> = 2T/(π g.m.) = 4.06 × 10⁻⁴. With no deadband (run 1) the thruster fires for the whole 900 s. With half the minimum (run 2) N<sub>max</sub> still crosses the gain margin: the quadratic gives A₁ = 2.1 × 10⁻⁴ and A₂ = 7.8 × 10⁻⁴, and the cycle settles at A₂, the thruster firing 721 s. With twice the minimum (run 3) the thruster fires 32 s, mostly to remove the 5°, then gives an occasional short pulse.';
+    s = 'Lesson D7\'s Appendix A: the Lesson D6 loop (0.2 s delay, g.m. 3.14) from a 5° error. A deadband caps the relay\'s gain at N<sub>max</sub> = 2T/πd; below the gain margin, no limit cycle can exist, which needs d &gt; d<sub>min</sub> = 2T/(π g.m.) = 4.06 × 10⁻⁴. With no deadband (run 1) the thruster fires for the whole 900 s. With half the minimum (run 2) N<sub>max</sub> still crosses the gain margin: the quadratic gives A₁ = 2.1 × 10⁻⁴ and A₂ = 7.8 × 10⁻⁴, and the cycle settles at A₂, the thruster firing 721 s. With twice the minimum (run 3) the thruster fires 32 s, mostly to remove the 5°, then gives an occasional short pulse.';
     watch = 'The N(A) pane: run 2\'s curve crosses its gain margin twice (open circle A₁, filled A₂); run 3\'s stays below it. The Firing time history.';
   } else if (sc === 'margin') {
     t = 'Why twice the minimum deadband';
@@ -1596,7 +1596,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* Lessons D8 and D9, Appendix A, and the points they make */
+/* Lessons D6 and D7, Appendix A, and the points they make */
 const APP = { T: 2e-3, Ip: 20, gd: 0, gg: true };
 const NEAR0 = { th0: 1e-4 };   // a hair from the origin, so the loop has something to cycle on
 const PRESETS = {
@@ -1697,7 +1697,7 @@ window.__lc = { S, Y, REC, A: () => A, M: () => M, measure, analyse, Nof, Nnum, 
 <dialog class="ovw" id="ovw" data-app="limit-cycle-explorer" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lessons D8 and D9 · Nonlinear control (2) and (3)</div>
+      <div class="eyebrow">Lesson overview · Lessons D6 and D7 · Nonlinear control (2) and (3)</div>
       <h2 class="ovw-title" id="ovwTitle">Limit Cycle &amp; Deadband Explorer</h2>
       <div class="ovw-sub">A thruster valve takes a moment to open. Why does that keep it firing forever, and how do you stop it?</div>
     </div>
@@ -1707,11 +1707,11 @@ window.__lc = { S, Y, REC, A: () => A, M: () => M, measure, analyse, Nof, Nnum, 
     <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
     <div class="ovw-body" id="ovwBody" tabindex="0">
 <section id="ov-question" data-nav="The question"><h3>The question</h3>
-<p>Lesson D7 ended with a satellite sliding to rest while its thruster switched infinitely fast. Real valves take time to open and close. With even a small delay, the satellite never quite settles. It ends in a tiny, permanent oscillation called a <b>limit cycle</b>, and the thruster fires all the time. <b>How large and how fast is that oscillation, and how do you get rid of it?</b></p>
+<p>Lesson D5 ended with a satellite sliding to rest while its thruster switched infinitely fast. Real valves take time to open and close. With even a small delay, the satellite never quite settles. It ends in a tiny, permanent oscillation called a <b>limit cycle</b>, and the thruster fires all the time. <b>How large and how fast is that oscillation, and how do you get rid of it?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Treat the relay as a gain that <b>depends on the size of its input</b>. The smaller the input, the larger the gain, so near the origin it is always large enough to drive the delayed loop unstable. A <b>deadband</b> puts a ceiling on that gain. Keep the ceiling below the loop's gain margin and no limit cycle can form.</div>
 <h4>After these lessons you should be able to</h4><ul><li>find the describing function of a relay, with and without a deadband;</li><li>predict the frequency and size of the limit cycle a delay causes;</li><li>explain why the limit cycle is stable;</li><li>choose a deadband width that prevents it, with margin.</li></ul>
 </section>
-<section id="ov-df" data-nav="Describing functions"><h3>A gain that depends on size (Lesson D8)</h3>
+<section id="ov-df" data-nav="Describing functions"><h3>A gain that depends on size (Lesson D6)</h3>
 <p>Feed the ideal relay a sine wave, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>u</mi><mo>*</mo></msup><mo>=</mo><mi>A</mi><mo>sin</mo><mi>ω</mi><mi>t</mi></mrow></math>. Out comes a square wave of height <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>T</mi></math>. Keep only the first term of its Fourier series, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mi>T</mi><mi>/</mi><mi>π</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>sin</mo><mi>ω</mi><mi>t</mi></mrow></math>, and divide by the input. The ratio is the <b>describing function</b>:</p>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mn>4</mn><mi>T</mi></mrow><mrow><mi>π</mi><mi>A</mi></mrow></mfrac></mrow></math></div>
 <p>Large inputs see a small gain and tiny inputs see an enormous one. Dropping the harmonics is reasonable because the satellite behaves like a double integrator, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mi>p</mi></msub><msup><mi>s</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math>, and filters them out. In pitch angle, the third harmonic is only about 1/27 of the fundamental.</p>
@@ -1722,7 +1722,7 @@ window.__lc = { S, Y, REC, A: () => A, M: () => M, measure, analyse, Nof, Nnum, 
 <ul><li><b>It is stable.</b> If the oscillation grows, the relay's gain falls and it shrinks again. If it shrinks, the gain rises and it grows again.</li><li><b>The delay sets the period.</b> When the rate term dominates, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>ω</mi><mrow><mi>g</mi><mi>m</mi></mrow></msub><mo>≈</mo><mi>π</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msub><mi>t</mi><mi>d</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math>, so one cycle takes about four delays, whatever the gains.</li><li><b>In pitch angle</b> the amplitude is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>4</mn><mi>T</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>π</mi><msub><mi>I</mi><mi>p</mi></msub><msubsup><mi>ω</mi><mrow><mi>g</mi><mi>m</mi></mrow><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math>, usually far too small to matter. The cost is that the thruster never stops firing.</li></ul>
 <div class="caution"><b><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>A</mi><mrow><mi>g</mi><mi>m</mi></mrow></msub></math> is not an angle.</b> It is the amplitude of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>u</mi><mo>*</mo></msup></math>, the input to the relay. Use the last formula for the pitch amplitude.</div>
 </section>
-<section id="ov-deadband" data-nav="The deadband"><h3>The cure: a deadband (Lesson D9)</h3>
+<section id="ov-deadband" data-nav="The deadband"><h3>The cure: a deadband (Lesson D7)</h3>
 <p>Switch the thruster off whenever <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">|</mo><msup><mi>u</mi><mo>*</mo></msup><mo stretchy="true" form="postfix">|</mo></mrow><mo>≤</mo><mi>d</mi></mrow></math>. The describing function becomes</p>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mn>4</mn><mi>T</mi></mrow><mrow><mi>π</mi><mi>A</mi></mrow></mfrac><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>d</mi><mi>A</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></msqrt><mspace width="0.222em"></mspace><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mo>&gt;</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>N</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>T</mi></mrow><mrow><mi>π</mi><mi>d</mi></mrow></mfrac><mspace width="0.222em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> at </mtext><mspace width="0.333em"></mspace></mrow><mi>A</mi><mo>=</mo><msqrt><mn>2</mn></msqrt><mspace width="0.167em"></mspace><mi>d</mi></mrow></math></div>
 <figure class="fig"><svg viewBox="0 0 600 225" role="img" aria-label="Relay gain against input amplitude. The ideal relay rises without limit and always crosses the gain margin. A narrow deadband still crosses it twice. A wide deadband stays below it"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
@@ -1734,7 +1734,7 @@ window.__lc = { S, Y, REC, A: () => A, M: () => M, measure, analyse, Nof, Nnum, 
 </section>
 <section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3><ul class="screen"><li><b>N(A) pane</b><span>The relay's gain for each run against the gain margin: the figure above, live.</span></li><li><b>Loop pane</b><span>Magnitude and phase of the loop, with the −180° crossing.</span></li><li><b>Prediction and measurement</b><span>The describing function's answer next to the simulation's.</span></li><li><b>Firing time tab</b><span>What each design costs in propellant.</span></li></ul></section>
 <section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
-<p>This continues the example of Lesson D7: T = 0.002 N·m, I<sub>p</sub> = 20 kg·m², k<sub>p</sub> = 1 and k<sub>d</sub> = 50.</p>
+<p>This continues the example of Lesson D5: T = 0.002 N·m, I<sub>p</sub> = 20 kg·m², k<sub>p</sub> = 1 and k<sub>d</sub> = 50.</p>
 <ol class="steps">
 <li class="step" data-do="[data-preset=l39];[data-q=us]"><h4>Add a small delay</h4><p>Delays of 0, 0.1 and 0.2 s, starting close to the origin.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">A fifth of a second is nothing compared with a slide that takes minutes. Will it matter?</span></p><div class="watch">Yes. With a delay, u* settles into a steady oscillation that never dies out. Compare the predicted and measured periods for run 3: 0.80 s, four times the delay.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
 <li class="step" data-do="[data-preset=period];[data-pane=bode]"><h4>What sets the period?</h4><p>Delays of 0.05, 0.2 and 0.5 s.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">If the delay is ten times longer, how will the period change? And the pitch amplitude?</span></p><div class="watch">The period grows about ten times. The pitch amplitude grows about a hundred times, because it goes as 1/ω<sub>gm</sub><sup>2</sup>.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>

@@ -1,10 +1,10 @@
-<!-- Lessons D8 and D9 | Nonlinear control (2) and (3) | A thruster valve takes a moment to open. Why does that keep it firing forever, and how do you stop it? -->
+<!-- Lessons D6 and D7 | Nonlinear control (2) and (3) | A thruster valve takes a moment to open. Why does that keep it firing forever, and how do you stop it? -->
 <sec id="question" nav="The question" title="The question">
-<p>Lesson D7 ended with a satellite sliding to rest while its thruster switched infinitely fast. Real valves take time to open and close. With even a small delay, the satellite never quite settles. It ends in a tiny, permanent oscillation called a <b>limit cycle</b>, and the thruster fires all the time. <b>How large and how fast is that oscillation, and how do you get rid of it?</b></p>
+<p>Lesson D5 ended with a satellite sliding to rest while its thruster switched infinitely fast. Real valves take time to open and close. With even a small delay, the satellite never quite settles. It ends in a tiny, permanent oscillation called a <b>limit cycle</b>, and the thruster fires all the time. <b>How large and how fast is that oscillation, and how do you get rid of it?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Treat the relay as a gain that <b>depends on the size of its input</b>. The smaller the input, the larger the gain, so near the origin it is always large enough to drive the delayed loop unstable. A <b>deadband</b> puts a ceiling on that gain. Keep the ceiling below the loop's gain margin and no limit cycle can form.</div>
 <h4>After these lessons you should be able to</h4><ul><li>find the describing function of a relay, with and without a deadband;</li><li>predict the frequency and size of the limit cycle a delay causes;</li><li>explain why the limit cycle is stable;</li><li>choose a deadband width that prevents it, with margin.</li></ul>
 </sec>
-<sec id="df" nav="Describing functions" title="A gain that depends on size (Lesson D8)">
+<sec id="df" nav="Describing functions" title="A gain that depends on size (Lesson D6)">
 <p>Feed the ideal relay a sine wave, $u^* = A\sin\omega t$. Out comes a square wave of height $T$. Keep only the first term of its Fourier series, $(4T/\pi)\sin\omega t$, and divide by the input. The ratio is the <b>describing function</b>:</p>
 $$N(A) = \frac{4T}{\pi A}$$
 <p>Large inputs see a small gain and tiny inputs see an enormous one. Dropping the harmonics is reasonable because the satellite behaves like a double integrator, $1/(I_ps^2)$, and filters them out. In pitch angle, the third harmonic is only about 1/27 of the fundamental.</p>
@@ -15,7 +15,7 @@ $$N(A) = g.m. \quad\Rightarrow\quad A_{gm} = \frac{4T}{\pi\,g.m.}$$
 <ul><li><b>It is stable.</b> If the oscillation grows, the relay's gain falls and it shrinks again. If it shrinks, the gain rises and it grows again.</li><li><b>The delay sets the period.</b> When the rate term dominates, $\omega_{gm} \approx \pi/(2t_d)$, so one cycle takes about four delays, whatever the gains.</li><li><b>In pitch angle</b> the amplitude is $4T/(\pi I_p\omega_{gm}^2)$, usually far too small to matter. The cost is that the thruster never stops firing.</li></ul>
 <div class="caution"><b>$A_{gm}$ is not an angle.</b> It is the amplitude of $u^*$, the input to the relay. Use the last formula for the pitch amplitude.</div>
 </sec>
-<sec id="deadband" nav="The deadband" title="The cure: a deadband (Lesson D9)">
+<sec id="deadband" nav="The deadband" title="The cure: a deadband (Lesson D7)">
 <p>Switch the thruster off whenever $|u^*| \le d$. The describing function becomes</p>
 $$N(A) = \frac{4T}{\pi A}\sqrt{1 - \left(\frac{d}{A}\right)^2}\ \ (A > d), \qquad N_{max} = \frac{2T}{\pi d}\ \text{ at } A = \sqrt2\,d$$
 <figure class="fig"><svg viewBox="0 0 600 225" role="img" aria-label="Relay gain against input amplitude. The ideal relay rises without limit and always crosses the gain margin. A narrow deadband still crosses it twice. A wide deadband stays below it"><arrow/>
@@ -27,7 +27,7 @@ $$d > d_{min} = \frac{2T}{\pi\,g.m.}$$
 </sec>
 <sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>N(A) pane</b><span>The relay's gain for each run against the gain margin: the figure above, live.</span></li><li><b>Loop pane</b><span>Magnitude and phase of the loop, with the −180° crossing.</span></li><li><b>Prediction and measurement</b><span>The describing function's answer next to the simulation's.</span></li><li><b>Firing time tab</b><span>What each design costs in propellant.</span></li></ul></sec>
 <sec id="try" nav="Try this" title="Try this, in order">
-<p>This continues the example of Lesson D7: T = 0.002 N·m, I<sub>p</sub> = 20 kg·m², k<sub>p</sub> = 1 and k<sub>d</sub> = 50.</p>
+<p>This continues the example of Lesson D5: T = 0.002 N·m, I<sub>p</sub> = 20 kg·m², k<sub>p</sub> = 1 and k<sub>d</sub> = 50.</p>
 <ol class="steps">
 <step title="Add a small delay" do="[data-preset=l39];[data-q=us]"><p>Delays of 0, 0.1 and 0.2 s, starting close to the origin.</p><predict>A fifth of a second is nothing compared with a slide that takes minutes. Will it matter?</predict><watch>Yes. With a delay, u* settles into a steady oscillation that never dies out. Compare the predicted and measured periods for run 3: 0.80 s, four times the delay.</watch></step>
 <step title="What sets the period?" do="[data-preset=period];[data-pane=bode]"><p>Delays of 0.05, 0.2 and 0.5 s.</p><predict>If the delay is ten times longer, how will the period change? And the pitch amplitude?</predict><watch>The period grows about ten times. The pitch amplitude grows about a hundred times, because it goes as 1/ω<sub>gm</sub><sup>2</sup>.</watch></step>

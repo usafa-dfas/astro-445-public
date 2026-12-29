@@ -79,7 +79,7 @@ footer { color: var(--muted); font-size: 14px; }
     <h2 class="block" id="block-b"><span>Block B</span> Satellite attitude dynamics</h2>
     <div class="grid">
     <a class="card" href="polhode-explorer/">
-      <span class="topic">Lessons B10–B11 · Torque-free motion</span>
+      <span class="topic">Lessons B9–B10 · Torque-free motion</span>
       <h3>Polhode Explorer</h3>
       <p>Torque-free rigid body in the principal-axis frame: energy and momentum ellipsoids, the animated angular velocity vector, and the polhode, beside an inertial view of a box with the same inertias turning about a fixed H. Includes inertia and spin presets.</p>
       <span class="eqn">I₁ω₁² + I₂ω₂² + I₃ω₃² = 2T</span>
@@ -168,42 +168,42 @@ footer { color: var(--muted); font-size: 14px; }
     <h2 class="block" id="block-d"><span>Block D</span> Satellite attitude control, part 2</h2>
     <div class="grid">
     <a class="card" href="reaction-wheel-dynamics-explorer/">
-      <span class="topic">Lesson D2 · Active control</span>
+      <span class="topic">Lesson D1 · Active control</span>
       <h3>Reaction Wheel Dynamics Explorer</h3>
       <p>The plant model for an Earth-pointing satellite with three reaction wheels. See every term of the torque balance, watch roll-wheel momentum migrate to the yaw wheel, fill the wheels to saturation and dump them, and catch the classic simulation mistakes by their symptoms.</p>
       <span class="eqn">I<sub>T</sub>ω̇ = … − ω<sub>B</sub> × (I<sub>T</sub>ω<sub>B</sub> + h<sub>w</sub>) + g<sub>c</sub> …, &nbsp;ḣ<sub>w</sub> = −g<sub>c</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="linearization-explorer/">
-      <span class="topic">Lesson D3 · Active control</span>
+      <span class="topic">Lesson D2 · Active control</span>
       <h3>Linearization Explorer</h3>
       <p>How good is the linear model? Fly the nonlinear satellite beside its linear shadow, read the nine-state A matrix and its pitch / roll–yaw split, and name every eigenvalue: pitch libration, wheel nutation and the orbit-rate mode.</p>
       <span class="eqn">ẋ = Ax + Bu, &nbsp;A = ∂f/∂x at ω = 0, q = [1 0 0 0], h = h<sub>nom</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-design-explorer/">
-      <span class="topic">Lesson D4 · Active control</span>
+      <span class="topic">Lesson D3 · Active control</span>
       <h3>LQR Design Explorer</h3>
       <p>What do Q and R do? Design three pitch controllers by Bryson's rule or by hand, see the gain come out of the Riccati equation, follow the poles as the weights change, and watch the response cost exactly x₀ᵀPx₀.</p>
       <span class="eqn">J = ∫(xᵀQx + uᵀRu) dt, &nbsp;K = R⁻¹BᵀP</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-tuning-lab/">
-      <span class="topic">Lesson D5 · Active control</span>
+      <span class="topic">Lesson D4 · Active control</span>
       <h3>LQR Tuning Lab</h3>
       <p>Can you tune an LQR that meets all four requirements on the real satellite? Three designs slew 30° and hold against a disturbance with a torque-limited wheel, scored PASS or FAIL, with integral action, windup, momentum weighting and the error quaternion.</p>
       <span class="eqn">u = sat(−K[z, δq, ω]), &nbsp;ż = δq</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="thruster-phase-plane/">
-      <span class="topic">Lesson D7 · Nonlinear control</span>
+      <span class="topic">Lesson D5 · Nonlinear control</span>
       <h3>Thruster Phase Plane Explorer</h3>
       <p>Can an on-off thruster stop a tumble? Detumble three satellites with P or PD switching laws on the phase plane, watch P conserve energy while PD captures the satellite on its switching line, trade the slope of the line against its sliding region, and race PD against a coast-then-brake parabolic law.</p>
       <span class="eqn">u = T sgn(−k<sub>p</sub>θ − k<sub>d</sub>θ̇), &nbsp;θ̇ = −λθ</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="limit-cycle-explorer/">
-      <span class="topic">Lessons D8–D9 · Nonlinear control</span>
+      <span class="topic">Lessons D6–D7 · Nonlinear control</span>
       <h3>Limit Cycle &amp; Deadband Explorer</h3>
       <p>Why does a thruster delay make an on-off controller fire for ever? Predict the limit cycle with describing functions and the gain margin, compare it with the simulation, then size a deadband that removes it.</p>
       <span class="eqn">N(A) = 4T/πA = g.m., &nbsp;d &gt; 2T/(π g.m.)</span>

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson C2 to D3 apps). Control rail | three satellites beside a poles, Riccati or cost pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D2 apps). Control rail | three satellites beside a poles, Riccati or cost pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -467,7 +467,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson D4 · Linear quadratic regulator (2)</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D3 · Linear quadratic regulator (2)</div>
       <h1>LQR Design Explorer</h1>
     </div>
     <p class="lede">The linear quadratic regulator picks the feedback gain <span class="sym">K</span> in <span class="sym">u</span> = −<span class="sym">Kx</span> by minimizing <span class="sym">J</span> = ∫(<span class="sym">x</span>ᵀ<span class="sym">Qx</span> + <span class="sym">u</span>ᵀ<span class="sym">Ru</span>) d<span class="sym">t</span>. <b>What do Q and R do to the gain, the poles and the response?</b> Design three pitch controllers side by side, by Bryson's rule or by hand, and watch where the cost goes.</p>
@@ -1423,7 +1423,7 @@ function card() {
   const sc = currentPreset;
   if (sc === 'app') {
     t = 'LQR on one axis is a PD controller, and the weights set its speed';
-    s = `Lesson D4's appendix: θ̈ = u/I<sub>p</sub> with I<sub>p</sub> = 20 kg·m². Bryson's rule with θ<sub>max</sub> = 0.1 rad and u<sub>max</sub> = 0.02 N·m gives Q = diag(100, 0), R = 2500 and K = [0.20, 2.83]: u = −0.20θ − 2.83θ̇, a PD controller with ζ = 0.707 exactly, the value any angle-only weighting gives a double integrator. Bryson makes the limits meet: a 0.1 rad error asks for k₁θ<sub>max</sub> = 0.02 N·m, exactly u<sub>max</sub>. Design 2 quadruples R (u<sub>max</sub> = 0.01): half the angle gain, but only √2 slower, because ω<sub>n</sub> goes as (Q₁₁/R)<sup>¼</sup>. Design 3 adds a rate weight: no overshoot, but a slow real pole sets a longer settling time. Design 2 scores a higher cost than design 1 (J* = 20 against 14) yet uses about a third of the effort: J counts torque at R's exchange rate, so compare designs with different R on the Effort tab, not by J.`;
+    s = `Lesson D3's appendix: θ̈ = u/I<sub>p</sub> with I<sub>p</sub> = 20 kg·m². Bryson's rule with θ<sub>max</sub> = 0.1 rad and u<sub>max</sub> = 0.02 N·m gives Q = diag(100, 0), R = 2500 and K = [0.20, 2.83]: u = −0.20θ − 2.83θ̇, a PD controller with ζ = 0.707 exactly, the value any angle-only weighting gives a double integrator. Bryson makes the limits meet: a 0.1 rad error asks for k₁θ<sub>max</sub> = 0.02 N·m, exactly u<sub>max</sub>. Design 2 quadruples R (u<sub>max</sub> = 0.01): half the angle gain, but only √2 slower, because ω<sub>n</sub> goes as (Q₁₁/R)<sup>¼</sup>. Design 3 adds a rate weight: no overshoot, but a slow real pole sets a longer settling time. Design 2 scores a higher cost than design 1 (J* = 20 against 14) yet uses about a third of the effort: J counts torque at R's exchange rate, so compare designs with different R on the Effort tab, not by J.`;
     watch = 'The poles pane: designs 1 and 2 sit on the dashed ζ = 0.707 rays, design 3 on the real axis. Settling 57, 80 and 77 s in the table.';
   } else if (sc === 'ratio') {
     t = 'Only the ratio of Q to R matters';
@@ -1584,7 +1584,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* Lesson D4, Appendix A: pitch, Ip = 20 kg m^2, theta_max = 0.1 rad, u_max = 0.02 N m */
+/* Lesson D3, Appendix A: pitch, Ip = 20 kg m^2, theta_max = 0.1 rad, u_max = 0.02 N m */
 const PRESETS = {
   app: { pane: 's', tab: 'th', runs: [{ name: 'base' }, { um: 0.01, name: 'R = 10 000' }, { wm: 0.005, name: 'rate weight' }] },
   ratio: { pane: 'cost', tab: 'J', runs: [{ name: 'Bryson base' }, { mode: 'raw', q11: 1000, q22: 0, r: 25000, name: 'Q, R × 10' }, { mode: 'raw', q11: 10, q22: 0, r: 250, name: 'Q, R × 0.1' }] },
@@ -1682,7 +1682,7 @@ window.__lqr = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateRe
 <dialog class="ovw" id="ovw" data-app="lqr-design-explorer" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lesson D4 · Linear quadratic regulator (2)</div>
+      <div class="eyebrow">Lesson overview · Lesson D3 · Linear quadratic regulator (2)</div>
       <h2 class="ovw-title" id="ovwTitle">LQR Design Explorer</h2>
       <div class="ovw-sub">A controller for nine states and three torques has 27 gains. How do you choose them all at once?</div>
     </div>
@@ -1692,7 +1692,7 @@ window.__lqr = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateRe
     <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
     <div class="ovw-body" id="ovwBody" tabindex="0">
 <section id="ov-question" data-nav="The question"><h3>The question</h3>
-<p>Lesson D3 gave you a linear model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>x</mi><mo accent="true">̇</mo></mover><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>u</mi></mrow></math>. The simplest controller feeds the state back, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>u</mi><mo>=</mo><mo>−</mo><mi>K</mi><mi>x</mi></mrow></math>. With nine states and three wheel torques, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>K</mi></math> has 27 entries, far too many to pick one at a time. <b>How can one design method choose them all, and how do you tell it what you want?</b></p>
+<p>Lesson D2 gave you a linear model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>x</mi><mo accent="true">̇</mo></mover><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>u</mi></mrow></math>. The simplest controller feeds the state back, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>u</mi><mo>=</mo><mo>−</mo><mi>K</mi><mi>x</mi></mrow></math>. With nine states and three wheel torques, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>K</mi></math> has 27 entries, far too many to pick one at a time. <b>How can one design method choose them all, and how do you tell it what you want?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Write down a <b>cost</b> that adds up state error and control effort over time, and let the mathematics find the gain that makes it smallest. You no longer choose gains. You choose <b>what matters</b>, through two weighting matrices, Q and R.</div>
 <h4>After this lesson you should be able to</h4><ul><li>write the LQR cost and explain what Q and R do;</li><li>compute the gain from the Riccati equation, and with MATLAB's <code>lqr</code>;</li><li>choose starting weights with Bryson's rule, and predict what changing them will do.</li></ul>
 </section>

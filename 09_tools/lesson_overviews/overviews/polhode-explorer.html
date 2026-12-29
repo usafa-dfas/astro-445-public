@@ -1,11 +1,11 @@
-<!-- Lessons B10 and B11 | Torque-free motion | Where can the angular velocity go when nothing pushes on the spacecraft, and which spins last? Builds on the constants of motion from Lesson B6. -->
+<!-- Lessons B9 and B10 | Torque-free motion | Where can the angular velocity go when nothing pushes on the spacecraft, and which spins last? Builds on the constants of motion from Lesson B6. -->
 <sec id="question" nav="The question" title="The question">
-<p>Lessons B7 and B9 solved torque-free motion for an axisymmetric body. A real satellite usually has three different principal moments. With no torque on it, <b>what path does its angular velocity follow, and is a spin about each principal axis stable?</b></p>
+<p>Lessons B7 and B8 solved torque-free motion for an axisymmetric body. A real satellite usually has three different principal moments. With no torque on it, <b>what path does its angular velocity follow, and is a spin about each principal axis stable?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Energy and angular momentum are both constant, and each one confines ω to an ellipsoid. The motion runs along the curve where the two ellipsoids cross, the <b>polhode</b>. Its shape alone shows that intermediate-axis spin is unstable. Once a real spacecraft loses energy, only the major-axis spin survives.</div>
 <h4>After these lessons you should be able to</h4>
 <ul><li>describe the path of ω with the energy and momentum ellipsoids;</li><li>describe the motion as the energy ellipsoid rolling on the invariable plane;</li><li>tell from two numbers which axis a tumbling body wobbles about;</li><li>find the stability of a spin about each principal axis with a perturbation analysis;</li><li>say what energy dissipation does to each of those spins.</li></ul>
 </sec>
-<sec id="ellipsoids" nav="Two ellipsoids (B10)" title="Two constants, two ellipsoids (Lesson B10)">
+<sec id="ellipsoids" nav="Two ellipsoids (B9)" title="Two constants, two ellipsoids (Lesson B9)">
 <p>In the principal frame $\mathbf{F}_P$, with no torque:</p>
 $$2T_{rot} = I_1\omega_1^2 + I_2\omega_2^2 + I_3\omega_3^2 \quad\Rightarrow\quad \text{energy ellipsoid, semi-axes } \sqrt{2T_{rot}/I_i}$$
 $$h^2 = I_1^2\omega_1^2 + I_2^2\omega_2^2 + I_3^2\omega_3^2 \quad\Rightarrow\quad \text{momentum ellipsoid, semi-axes } h/I_i$$
@@ -26,7 +26,7 @@ $$I_3 \;\le\; \frac{h^2}{2T_{rot}} \;\le\; I_1$$
 $$\bar\omega_{P/A}\cdot\hat h = \frac{2T_{rot}}{h}$$
 <p>So the tip of ω stays on a fixed <b>invariable plane</b>, and the energy ellipsoid rolls on that plane without slipping. The path on the ellipsoid is the polhode, and it repeats. The path on the plane is the <b>herpolhode</b>, and it generally never closes.</p>
 </sec>
-<sec id="stability" nav="Stability (B11)" title="Which spins are stable? (Lesson B11)">
+<sec id="stability" nav="Stability (B10)" title="Which spins are stable? (Lesson B10)">
 <p>Take a pure spin $\omega_{a_0}$ about axis $a$, disturb the other two components slightly, and drop products of small terms. What remains is a second-order system with poles</p>
 $$s = \pm\,\omega_{a_0}\sqrt{\frac{(I_a - I_c)(I_b - I_a)}{I_b I_c}}$$
 <div class="scroll"><table class="lo"><tr><th>Spin axis</th><th>Under the root</th><th>Rigid body</th><th>With energy dissipation</th></tr>
@@ -44,7 +44,7 @@ $$s = \pm\,\omega_{a_0}\sqrt{\frac{(I_a - I_c)(I_b - I_a)}{I_b I_c}}$$
 <p>The app writes T and H for the notes' $T_{rot}$ and $h$.</p>
 </sec>
 <sec id="try" nav="Try this" title="Try this, in order">
-<p>These steps use the shape of the Lesson B11 worked example: moments in the ratio 240 : 150 : 90, spinning at 2 rad/s.</p>
+<p>These steps use the shape of the Lesson B10 worked example: moments in the ratio 240 : 150 : 90, spinning at 2 rad/s.</p>
 <ol class="steps">
 <step title="Major-axis spin, disturbed" do="#nuN=0;#I1n=2.4;#I2n=1.5;#I3n=0.9;#spinN=2;#epsN=0.05;[data-spin=max][data-pert='1']">
 <p>A rigid body spinning about its major axis, with small transverse rates added.</p>
@@ -63,7 +63,7 @@ $$s = \pm\,\omega_{a_0}\sqrt{\frac{(I_a - I_c)(I_b - I_a)}{I_b I_c}}$$
 <predict>H stays constant while T falls. Where will the spin end up, and will it end up faster or slower than 2 rad/s?</predict>
 <watch>The polhode widens around the minor axis, crosses the separatrix, and shrinks onto the major axis. Since h is constant, the final rate is 2 × 90/240 = 0.75 rad/s, with well under half of the original energy left.</watch></step>
 <step title="The axisymmetric special case" do="#nuN=0;[data-moi=oblate];[data-spin=max][data-pert='1']">
-<p>Two equal moments, as in Lessons B7 and B9.</p>
+<p>Two equal moments, as in Lessons B7 and B8.</p>
 <predict>What shape will the polhode be, and will the nutation angle change with time?</predict>
 <watch>The polhode is a circle and the nutation angle is constant: the body cone rolling on the space cone. Raise I₂ a little and the circle stretches, and the coning starts to wobble.</watch></step>
 </ol>
