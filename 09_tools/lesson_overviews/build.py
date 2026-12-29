@@ -14,8 +14,9 @@ Overviews are HTML with five shortcuts:
   <step title do tag>          a "Try this" step: <p>, then <predict> and <watch>. do lists what to click or set
   <quiz ans>                   a question: <q>, several <o>, then <why>. ans counts from 0
   <arrow/>                     inside an SVG, defines the arrowhead used as marker-end="url(#ah)"
+A letter typed with a bar, hat or dot (as in ω̄ or b̂₁) is set as math too.
 The first line of the file is a comment with the lesson, topic and subtitle, separated by |."""
-import html, pathlib, re, subprocess, sys
+import html, pathlib, re, subprocess, sys, unicodedata
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -48,8 +49,23 @@ def mathml(formulas):
             for m in found]
 
 
+def marked(src):
+    """Letters typed with a bar, hat or dot (\u03c9\u0304, b\u0302\u2081) become math, because text fonts put the mark in the wrong place."""
+    name = {"\u0304": "bar", "\u0302": "hat", "\u0307": "dot"}
+
+    def one(m):
+        base = "\\omega" if m[1] == "\u03c9" else m[1]
+        low = "_" + chr(ord(m[3]) - 0x2080 + 48) if m[3] else ""
+        return f"$\\{name[m[2]]} {base}{low}$"
+
+    parts = re.split(r"(<svg.*?</svg>|\$\$.+?\$\$|\$[^$]+?\$|<[^>]*>)", src, flags=re.S)
+    return "".join(p if i % 2 else re.sub("([A-Za-z\u03c9])([\u0304\u0302\u0307])([\u2080-\u2089]?)", one, unicodedata.normalize("NFD", p) if re.search("[\u00e2\u016b]", p) else p)
+                   for i, p in enumerate(parts))
+
+
 def expand(src):
     """Turn the shortcuts into plain HTML."""
+    src = marked(src)
     def step(m):
         a, inner = attrs(m[1]), m[2]
         tag = f' <span class="tag">{a["tag"]}</span>' if "tag" in a else ""

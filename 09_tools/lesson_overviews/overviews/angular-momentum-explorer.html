@@ -1,0 +1,78 @@
+<!-- Lesson B1 | Angular momentum and inertia | A spacecraft can turn one way while its angular momentum points another. Where does that come from, and what does an inertia matrix tell you? Builds on Lessons A2, A6 and A8. -->
+<sec id="question" nav="The question" title="The question">
+<p>Lesson A8 ended with $\frac{d}{dt}(\bar h_c)_A = \bar g_c$. A torque changes the angular momentum. But a gyro measures angular velocity, and pointing is about angular velocity. <b>How are the two related, and what does the spacecraft's mass have to do with it?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>$\bar h_c = \bar J\cdot\bar\omega_{B/A}$ looks like $\bar p = m\bar v$, but mass is a number and the inertia is not. It usually turns the vector it acts on, so <b>angular momentum and angular velocity point in different directions</b>. Much of what follows in this course comes from that.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>get the angular momentum of a rigid body from a sum over its masses;</li><li>write it in vector form and in matrix form;</li><li>name the properties of an inertia matrix and use them to test one;</li><li>say why the two vectors usually point apart, and when they do not.</li></ul>
+</sec>
+<sec id="derive" nav="From masses to a matrix" title="From masses to a matrix">
+<p>Put the origin at the center of mass. Then each mass adds its position crossed with its momentum, and in a rigid body its velocity is $\bar\omega_{B/A}\times\bar r_n$:</p>
+$$\bar h_c = \sum_n m_n\,\bar r_n\times(\bar\omega_{B/A}\times\bar r_n)$$
+<p>The angular velocity is the same for every mass, so it comes out of the sum. What stays inside depends only on where the mass is:</p>
+$$[h_c]_B = I_B\,[\omega_{B/A}]_B \qquad I_B = \begin{bmatrix} I_{11} & -I_{12} & -I_{13}\\ -I_{12} & I_{22} & -I_{23}\\ -I_{13} & -I_{23} & I_{33}\end{bmatrix}$$
+$$I_{11} = \sum_n m_n(r_2^2 + r_3^2) \qquad I_{12} = \sum_n m_n r_1 r_2$$
+<p>A moment of inertia counts mass times the squared distance <b>from</b> its axis. Double a distance and the contribution becomes four times as large. A light boom far out can matter more than a heavy box close in.</p>
+<div class="caution"><b>Check the sign convention.</b> This course keeps the products of inertia positive and writes the minus signs in the matrix. Many texts and programs put the sign into the definition instead. Find out which one you have before you copy a matrix.</div>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="Two masses on a rod, tilted to the spin axis. Their angular momentum is at right angles to the rod, not along the spin axis"><arrow/>
+<g transform="translate(300,105)"><line class="lb" x1="0" y1="70" x2="0" y2="-88" marker-end="url(#ah)"/><text x="14" y="-76" class="sy fb">ω</text><g transform="rotate(-32)"><line class="la" x1="-130" y1="0" x2="130" y2="0" style="stroke:var(--muted);stroke-width:5"/><circle class="fb" cx="-130" cy="0" r="12" style="fill:var(--ink)"/><circle cx="130" cy="0" r="12" style="fill:var(--ink)"/><line class="la" x1="0" y1="0" x2="0" y2="-86" marker-end="url(#ah)" style="stroke:var(--accent);stroke-width:3.5"/></g><text x="-66" y="-66" class="sy" style="fill:var(--accent)">h̄</text><text x="150" y="-20" class="tm">two masses on a rod</text></g></svg>
+<figcaption>Each mass can only add momentum at right angles to its own rod. The part of ω̄ along the rod does not move it.</figcaption></figure>
+</sec>
+<sec id="test" nav="Is it possible?" title="Could a real body have this matrix?">
+<p>Not every table of nine numbers is an inertia matrix. Check four things:</p>
+<ol><li><b>Units</b> are kg·m².</li><li>The matrix is <b>symmetric</b>, so it has six numbers and not nine.</li><li>It is <b>positive definite</b>. All three eigenvalues are positive, because $x^T I_B\,x$ is twice a kinetic energy.</li><li>The <b>triangle inequality</b> holds: any two moments add up to at least the third.</li></ol>
+$$I_{11} + I_{22} = I_{33} + 2\sum_n m_n r_3^2 \;\ge\; I_{33}$$
+<p>The two sides are equal only for a flat plate. This check is the one people skip most often, and the one most likely to catch a real mistake.</p>
+<div class="caution"><b>The matrix belongs to a frame.</b> $I_B$ may only multiply components in frame B. Bring the vector into the body frame first, just as in Lesson A2.</div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>The body</b><span>Six equal masses on three rods. It is the simplest body with the matrix you typed in. The real satellite may look quite different.</span></li>
+<li><b>ω̄ and h̄</b><span>Compare their directions. They have different units, so their lengths cannot be compared.</span></li>
+<li><b>Held by a shaft, or Free</b><span>A shaft keeps ω̄ still. Without it, no torque acts and h̄ stays still.</span></li>
+<li><b>Matrix, Mass by mass</b><span>The same momentum worked out in two ways, and a test of whether the body can be built.</span></li>
+<li><b>Angle for every spin axis</b><span>How far apart the two vectors are for each azimuth. The dot is the axis you chose.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>Steps 1 to 4 use the solid cylinder from the notes: 12 kg, moments of 6, 19 and 19 kg·m².</p>
+<ol class="steps">
+<step title="Between two axes" do="[data-preset=appA];[data-pane=mat];[data-q=map]">
+<p>The cylinder turns at (1, 1, 0) rad/s, midway between b̂₁ and b̂₂.</p>
+<predict>Work out $h_B$ by hand. Which axis will h̄ lean toward?</predict>
+<watch>It is (6, 19, 0) kg·m²/s, 27.5° away from ω̄ and closer to b̂₂, the axis with the larger moment. While the shaft holds ω̄, the body carries h̄ around with it, and the bearings have to supply 13 N·m to do that.</watch></step>
+<step title="Move the axis" do="[data-preset=appA];[data-q=map];#resetBtn">
+<p>Drag the <b>Azimuth</b> slider and follow the dot in the plot.</p>
+<predict>For which azimuths will the two vectors line up? Is the angle largest halfway between two of them?</predict>
+<watch>They line up on b̂₁ and on b̂₂, at 0°, 90° and so on. The angle is not largest at 45°. It reaches 31.3° at about 30°, closer to the axis with the smaller moment.</watch></step>
+<step title="Mass by mass" do="[data-preset=appA];[data-pane=mass]">
+<p>The table adds up the momentum one rod at a time. Rod 1 is the long one, along b̂₁.</p>
+<predict>What will rod 1 add along b̂₁?</predict>
+<watch>Nothing. Turning about its own length does not move the masses on it. It adds 16 kg·m²/s along b̂₂, more than everything else together, and that is what pulls h̄ away from ω̄.</watch></step>
+<step title="Take the shaft away" do="[data-preset=free];[data-q=w]">
+<p>The same start, but now nothing holds the body.</p>
+<predict>One of the two vectors has to stand still in inertial space. Which one?</predict>
+<watch>The momentum, because no torque acts. The spin axis cannot stay, so it circles around h̄. A wobbling satellite is doing exactly this. Lessons B7 to B10 are about it.</watch></step>
+<step title="Products of inertia" do="[data-preset=prod];[data-pane=mat]">
+<p>This body has products of inertia, and it turns about b̂₃ alone at 1 rad/s.</p>
+<predict>Only ω₃ is not zero. Will h̄ lie along b̂₃?</predict>
+<watch>No. It is (−4, 2, 12) kg·m²/s, 20.4° off. The third column of the matrix is what you see: its off-diagonal numbers put momentum on the other two axes.</watch></step>
+<step title="The edge of what is possible" do="[data-preset=plate];[data-pane=mat]">
+<p>The moments are 4, 9 and 13 kg·m². Look at the length of rod 3, then raise <i>I</i>₃₃ to 14.</p>
+<predict>What kind of body has 4 + 9 = 13? What will the app say about 14?</predict>
+<watch>A flat plate: rod 3 has no length at all. With 14, the square of its length would have to be negative. Nobody can build that body, whatever shape they try.</watch></step>
+<step title="Look past the diagonal" do="[data-preset=hidden];[data-pane=mat]" tag="Going further">
+<p>The diagonal is 10, 10, 19, and there is one product of inertia, 3 kg·m².</p>
+<predict>10 + 10 is more than 19. Is the matrix fine?</predict>
+<watch>No. Its eigenvalues are 9.09, 10 and 19.91, and 9.09 + 10 is less than 19.91. The inequality has to hold in every frame, and the eigenvalues are the hardest case.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>A supplier sends you principal moments of 30, 45 and 80 kg·m². What do you do?</q><o>Use them.</o><o>Send them back. No body can have them.</o><o>Ask for the products of inertia first.</o><why>30 + 45 is less than 80. These are principal moments, so the products are zero already and cannot repair it.</why></quiz>
+<quiz ans="2"><q>You move a tip mass on a boom to twice its distance from the spin axis. By what factor does its part of the moment of inertia grow?</q><o>It stays the same, since the mass is the same.</o><o>2</o><o>4</o><why>The distance enters squared. Doubling the mass would only double the contribution.</why></quiz>
+<quiz ans="0"><q>A program returns a matrix with −2 kg·m² in row 1, column 2, ready to be multiplied by ω<sub>B</sub>. What is the product of inertia $I_{12}$ in this course's convention?</q><o>+2 kg·m²</o><o>−2 kg·m²</o><o>You cannot tell.</o><why>Here the matrix holds −$I_{12}$, so $I_{12}$ is +2. If the program had reported a product of inertia instead of a matrix entry, you would have to look up its convention.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Vector form and matrix form</h4><p>The inertia dyadic $\bar J = \mathbf{F}_B^T I_B \mathbf{F}_B$ describes the body and needs no frame, like a vector. The inertia matrix is what you get when you write it in one frame, like a column of components.</p>
+<h4>Common mistakes</h4><ul><li>Moments in kg/m². The unit is kg·m².</li><li>Using the body-frame matrix with inertial components.</li><li>Copying a matrix with the other sign convention.</li></ul>
+<h4>Reading</h4><p>Hughes §3.2 (pp. 42 to 46), and the part on dyadics in App. B (pp. 526 to 527 and 530). Next: the <a href="../spacecraft-inertia-builder/">Spacecraft Inertia Builder</a> computes the matrix for real shapes, and the <a href="../principal-axes-explorer/">Principal Axes Explorer</a> finds the axes for which the two vectors line up.</p>
+</sec>

@@ -1,0 +1,1397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vector and Frame Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console, like the other lesson apps. Control rail | two frames and two vectors beside the components and products, over a history strip | analysis rail */
+:root {
+  --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --good: #1b8655; --warn: #b86e00; --bad: #cc2b26; --hull: #c5ccd4; --hull-alt: #2c3540; --metal: #39424d; --axis: #6a7582; --accent: #c97a00; --on-accent: #1a1305; --vec: #141a21; --uvec: #c97a00; --xvec: #7340c2; --run1: #cc2b26; --run2: #1b8655; --run3: #2257c2;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --vec: #e6e9ed; --uvec: #ffb01f; --xvec: #ac8dff; --run1: #ff5d51; --run2: #45c58c; --run3: #5b96ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --vec: #e6e9ed; --uvec: #ffb01f; --xvec: #ac8dff; --run1: #ff5d51; --run2: #45c58c; --run3: #5b96ff; color-scheme: dark; }
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nt { text-transform: none; letter-spacing: 0; }
+h2 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+.ob { position: relative; display: inline-block; }
+.ob::after { content: ""; position: absolute; left: .1em; right: .02em; top: .2em; border-top: .07em solid currentColor; pointer-events: none; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: ""; position: absolute; left: 52%; top: .06em; width: .18em; height: .18em; border-radius: 50%; transform: translateX(-50%); background: currentColor; pointer-events: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 44px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.pill[data-s="good"] { color: var(--good); border-color: var(--good); }
+.pill[data-s="bad"] { color: var(--bad); border-color: var(--bad); }
+.pill[data-s="warn"] { color: var(--warn); border-color: var(--warn); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+.view3d, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 64%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.phase-chip[data-p="good"] { color: var(--good); border-color: var(--good); }
+.phase-chip[data-p="bad"] { color: var(--bad); border-color: var(--bad); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c, var(--ink)); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.v { grid-column: 1 / -1; margin-top: -3px; }
+.kv .em { color: var(--good); font-weight: 500; }
+.kv .warnv { color: var(--bad); font-weight: 500; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+
+table.runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.runs th { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 5px 6px; line-height: 1.15; }
+table.runs th:first-child { text-align: left; padding-left: 0; }
+table.runs td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 4px 0 4px 6px; border-top: 1px solid var(--rule); }
+table.runs td:first-child { font-family: var(--f-ui); font-size: 13.5px; font-weight: 600; text-align: left; padding-left: 0; color: var(--c); }
+table.runs td.bad { color: var(--bad); }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 340px; }
+  .tclock { margin-left: 0; }
+  .stage, .history, .hist-head { min-width: 0; } #histTabs { max-width: 100%; overflow-x: auto; }
+  .legend { flex-direction: row; flex-wrap: wrap; top: 48px; right: 10px; gap: 4px; }
+  .viewport:has(.legend) .view3d, .viewport:has(.legend) .labels { top: var(--leg, 82px); height: calc(100% - var(--leg, 82px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.analysis .group { align-content: start; } .analysis .group > * { align-self: start; }
+@media (max-width: 760px) { .views { grid-template-rows: 400px 560px; } .viewport { --leg: 76px; } }
+h2 .sym { text-transform: none; }
+.mats { position: absolute; inset: 44px 0 0; overflow: auto; padding: 4px 14px 14px; display: grid; align-content: start; gap: 9px; scrollbar-width: thin; }
+.mats .pt { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.bstep { border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px 8px; background: var(--panel); display: grid; gap: 5px; } .bstep.ok { border-color: var(--good); } .bstep.no { border-color: var(--bad); }
+.bt { font-size: 14px; } .bf { font-size: 13.5px; color: var(--muted); line-height: 1.4; } .be { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 2px 0; }
+.mx { display: inline-grid; grid-template-columns: repeat(var(--nc, 3), minmax(44px, auto)); gap: 2px 5px; padding: 3px 7px; border-left: 1.6px solid var(--ink); border-right: 1.6px solid var(--ink); border-radius: 7px; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; } .mx .z { color: var(--muted); }
+.chip.key { cursor: default; } .stack { display: grid; gap: 10px; } .stack[hidden] { display: none; }
+.pt2 { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pt2 th { font-weight: 500; color: var(--muted); text-align: right; padding: 2px 5px; } .pt2 td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 3px 5px; border-top: 1px solid var(--rule); white-space: nowrap; } .pt2 th:first-child, .pt2 td:first-child { text-align: left; font-family: var(--f-ui); font-size: 14px; } .pt2 tr.sum td { border-top: 1.5px solid var(--ink); font-weight: 600; }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; } .bf.mono { font-family: var(--f-num); font-size: 12px; } .bf.mono b { color: var(--ink); font-size: 13px; } .chip[hidden] { display: none; }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson A2 · Vectors and reference frames</div>
+      <h1>Vector and Frame Explorer</h1>
+    </div>
+    <p class="lede">A star tracker and a star catalog give <b>different numbers for the same direction</b>. Turn a frame around a vector that stands still, compare the components, and find out what happens to a dot or a cross product when the frames get mixed up.</p>
+    <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>E</kbd></dt><dd>Next pane</dd>
+            <dt>3D view</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="one">One arrow<small>two sets of numbers</small></button>
+        <button class="btn" type="button" data-preset="star">A star<small>seen in two frames</small></button>
+        <button class="btn" type="button" data-preset="dot">Dot product<small>same in every frame</small></button>
+        <button class="btn" type="button" data-preset="mix">Mixed frames<small>a wrong number</small></button>
+        <button class="btn" type="button" data-preset="cross">Cross product<small>with a skew matrix</small></button>
+        <button class="btn" type="button" data-preset="left">Left-handed<small>one axis reversed</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2><span>Vector <span class="sym">v̄</span></span> <span class="unit">in <span class="sym">F<sub>A</sub></span></span></h2>
+      <div class="slider">
+        <label for="v1R"><span class="sym">v</span><sub class="n">1</sub></label>
+        <input type="range" id="v1R" min="-3" max="3" step="0.1" aria-label="v component 1 in frame A slider">
+        <input type="number" id="v1N" step="any" aria-label="v component 1 in frame A">
+      </div>
+      <div class="slider">
+        <label for="v2R"><span class="sym">v</span><sub class="n">2</sub></label>
+        <input type="range" id="v2R" min="-3" max="3" step="0.1" aria-label="v component 2 in frame A slider">
+        <input type="number" id="v2N" step="any" aria-label="v component 2 in frame A">
+      </div>
+      <div class="slider">
+        <label for="v3R"><span class="sym">v</span><sub class="n">3</sub></label>
+        <input type="range" id="v3R" min="-3" max="3" step="0.1" aria-label="v component 3 in frame A slider">
+        <input type="number" id="v3N" step="any" aria-label="v component 3 in frame A">
+      </div>
+    </section>
+
+    <section class="group" id="uBox">
+      <h2><span>Vector <span class="sym">ū</span></span></h2>
+      <div class="row"><span class="lbl">Given in</span><div class="seg" role="group" aria-label="Frame in which u is given" id="ufSeg"><button class="btn" type="button" data-uf="A"><span class="sym">F<sub>A</sub></span></button><button class="btn" type="button" data-uf="B"><span class="sym">F<sub>B</sub></span></button></div></div>
+      <div class="slider">
+        <label for="u1R"><span class="sym">u</span><sub class="n">1</sub></label>
+        <input type="range" id="u1R" min="-3" max="3" step="0.1" aria-label="u component 1 slider">
+        <input type="number" id="u1N" step="any" aria-label="u component 1">
+      </div>
+      <div class="slider">
+        <label for="u2R"><span class="sym">u</span><sub class="n">2</sub></label>
+        <input type="range" id="u2R" min="-3" max="3" step="0.1" aria-label="u component 2 slider">
+        <input type="number" id="u2N" step="any" aria-label="u component 2">
+      </div>
+      <div class="slider">
+        <label for="u3R"><span class="sym">u</span><sub class="n">3</sub></label>
+        <input type="range" id="u3R" min="-3" max="3" step="0.1" aria-label="u component 3 slider">
+        <input type="number" id="u3N" step="any" aria-label="u component 3">
+      </div>
+    </section>
+
+    <section class="group">
+      <h2><span>Frame <span class="sym">F<sub>B</sub></span></span> <span class="unit">starting position, deg</span></h2>
+      <div class="slider">
+        <label for="a3R">about <span class="sym">b̂</span><sub class="n">3</sub></label>
+        <input type="range" id="a3R" min="-180" max="180" step="1" aria-label="First turn, about axis 3 slider">
+        <input type="number" id="a3N" step="any" aria-label="First turn, about axis 3">
+      </div>
+      <div class="slider">
+        <label for="a2R">then <span class="sym">b̂</span><sub class="n">2</sub></label>
+        <input type="range" id="a2R" min="-180" max="180" step="1" aria-label="Second turn, about the new axis 2 slider">
+        <input type="number" id="a2N" step="any" aria-label="Second turn, about the new axis 2">
+      </div>
+      <div class="slider">
+        <label for="a1R">then <span class="sym">b̂</span><sub class="n">1</sub></label>
+        <input type="range" id="a1R" min="-180" max="180" step="1" aria-label="Third turn, about the new axis 1 slider">
+        <input type="number" id="a1N" step="any" aria-label="Third turn, about the new axis 1">
+      </div>
+      <p class="note">Any way of placing the frame will do here. Lessons A3 to A5 are about describing it well.</p>
+      <div class="row"><span class="lbl">Play turns it about</span><div class="seg" role="group" aria-label="Axis for Play" id="axSeg"><button class="btn" type="button" data-ax="1"><span class="sym">b̂</span><sub class="n">1</sub></button><button class="btn" type="button" data-ax="2"><span class="sym">b̂</span><sub class="n">2</sub></button><button class="btn" type="button" data-ax="3"><span class="sym">b̂</span><sub class="n">3</sub></button></div></div>
+      <div class="row"><span class="lbl">Handedness</span><div class="seg" role="group" aria-label="Handedness of frame B" id="handSeg"><button class="btn" type="button" data-hand="R">Right</button><button class="btn" type="button" data-hand="L">Left</button></div></div>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="row"><span class="lbl">Steps along</span><div class="seg" role="group" aria-label="Draw the components along which frame" id="legSeg"><button class="btn" type="button" data-legs="A"><span class="sym">F<sub>A</sub></span></button><button class="btn" type="button" data-legs="B"><span class="sym">F<sub>B</sub></span></button></div></div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-chk="legs"> <span>Components as steps along the axes</span></label>
+        <label class="check"><input type="checkbox" data-chk="A"> <span>Axes of <span class="sym">F<sub>A</sub></span></span></label>
+        <label class="check"><input type="checkbox" data-chk="B"> <span>Axes of <span class="sym">F<sub>B</sub></span></span></label>
+        <label class="check"><input type="checkbox" data-chk="labels"> <span>Labels</span></label>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
+        <canvas id="gl" class="view3d" aria-label="Two frames with one or two vectors"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Two frames</div>
+        <div class="overlay legend">
+          <span class="chip key" style="--sw:var(--vec)"><span class="sw"></span><span><span class="sym">v̄</span></span></span>
+          <span class="chip key" id="keyU" style="--sw:var(--uvec)"><span class="sw"></span><span><span class="sym">ū</span></span></span>
+          <span class="chip key" id="keyX" style="--sw:var(--xvec)"><span class="sw"></span><span><span class="sym">v̄</span> × <span class="sym">ū</span>, from <span class="sym">F<sub>B</sub></span></span></span>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction"><button class="btn" type="button" data-view="iso">Iso</button><button class="btn" type="button" data-view="top">Top</button><button class="btn" type="button" data-view="side">Side</button></div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <div class="mats" id="mats"></div>
+        <div class="overlay vtitle" id="paneTitle">Components</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg"><button class="btn" type="button" data-pane="comp">Components</button><button class="btn" type="button" data-pane="dot">Dot</button><button class="btn" type="button" data-pane="cross">Cross</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-1" max="1" step="0.01" aria-label="Speed relative to real time">
+        <input type="number" id="speedN" step="any" aria-label="Speed, times real time" title="Type a speed, times real time"><span class="speedX" aria-hidden="true">×</span>
+      </div>
+      <span class="phase-chip" id="phaseChip"></span>
+      <div class="tclock"><span id="nOut"></span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">As the frame turns</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="comp">Components</button>
+          <button class="btn" type="button" data-q="len">Length</button>
+          <button class="btn" type="button" data-q="dot">Dot products</button>
+          <button class="btn" type="button" data-q="cross">Cross product</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="As the frame turns plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Vector</dt>
+          <dd>An arrow in space, with a length and a direction. It exists without any frame. Written <span class="sym">v̄</span>.</dd>
+          <dt>Column matrix</dt>
+          <dd>The three components of a vector along the axes of one frame. Written <span class="sym">v<sub>A</sub></span>, always with the name of the frame.</dd>
+          <dt>Reference frame</dt>
+          <dd>Three basis vectors that do not lie in one plane. In this course they are at right angles, one unit long and right-handed.</dd>
+          <dt>Dextral</dt>
+          <dd>Right-handed: the first axis crossed with the second gives the third.</dd>
+          <dt>Orthonormal</dt>
+          <dd>At right angles to each other, and one unit long.</dd>
+          <dt>Component</dt>
+          <dd>How far a vector reaches along one axis: |<span class="sym">v̄</span>| cos <span class="sym">θ</span>.</dd>
+          <dt>Skew matrix</dt>
+          <dd><span class="sym">[v<sub>A</sub><sup>×</sup>]</span>, built from the components of one vector so that multiplying by it gives the cross product.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Right now</h2>
+      <dl class="kv">
+        <dt><span class="sym">v<sub>A</sub></span></dt><dd class="v"><span id="oVA"></span></dd>
+        <dt><span class="sym">v<sub>B</sub></span></dt><dd class="v"><span id="oVB"></span></dd>
+        <dt><span class="sym">u<sub>A</sub></span></dt><dd class="v"><span id="oUA"></span></dd>
+        <dt><span class="sym">u<sub>B</sub></span></dt><dd class="v"><span id="oUB"></span></dd>
+        <dt>Angle between them</dt><dd><span id="oAn"></span></dd>
+        <dt><span class="sym">v̄</span> · <span class="sym">ū</span></dt><dd><span id="oDo"></span></dd>
+        <dt>(<span class="sym">v̄</span> × <span class="sym">ū</span>) in <span class="sym">F<sub>A</sub></span></dt><dd class="v"><span id="oXA"></span></dd>
+        <dt>(<span class="sym">v̄</span> × <span class="sym">ū</span>) in <span class="sym">F<sub>B</sub></span></dt><dd class="v"><span id="oXB"></span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2><span>Is <span class="sym">F<sub>B</sub></span> a proper frame?</span></h2>
+      <ul class="checklist" id="checks"></ul>
+      <div class="eqs"><div id="oB"></div></div>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div><div class="lab">A vector and its components</div><div class="box"><i>v̄</i> = <b>F</b><sub>A</sub><sup>T</sup> <i>v<sub>A</sub></i> = <b>F</b><sub>B</sub><sup>T</sup> <i>v<sub>B</sub></i></div></div>
+        <div><div class="lab">One component</div><div><i>v</i><sub>1</sub> = <i>v̄</i> · <i>b̂</i><sub>1</sub> = |<i>v̄</i>| cos <i>θ</i><sub>1</sub></div></div>
+        <div><div class="lab">Products, with both columns in the same frame</div><div><i>v̄</i> · <i>ū</i> = <i>v<sub>A</sub></i><sup>T</sup> <i>u<sub>A</sub></i></div><div><i>v̄</i> × <i>ū</i> = <b>F</b><sub>A</sub><sup>T</sup> [<i>v<sub>A</sub></i><sup>×</sup>] <i>u<sub>A</sub></i></div></div>
+        <p class="note" style="font-family:var(--f-ui)">Both vectors stand still. Only frame B turns, at 30° per second times the speed. A frame here has a direction but no place of its own, so both are drawn at the same point.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-4) return sci(x, 2);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+const SYM = (s) => `<span class="sym">${s}</span>`;
+const OB = (s) => `<span class="sym"><span class="ob">${s}</span></span>`;
+const DOT = (s) => `<span class="sym"><span class="ac">${s}</span></span>`;
+const fcx = (z, d = 3) => `${fx(z.re, d)} ${z.im < 0 ? '−' : '+'} ${fx(Math.abs(z.im), d)}j`;
+const fpm = (z, d = 3) => `${fx(z.re, d)} ± ${fx(Math.abs(z.im), d)}j`;
+
+/* quaternion helpers, [w, x, y, z], active rotation body -> inertial */
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (a) => [a[0], -a[1], -a[2], -a[3]];
+const qaa = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax * s, ay * s, az * s]; };
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+/* =========================================================
+   Vectors and frames, Lesson A2
+   ========================================================= */
+/* 3 x 3 matrices as arrays of rows */
+const mMul = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const mT = (A) => [0, 1, 2].map((i) => [A[0][i], A[1][i], A[2][i]]);
+const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+const fromCols = (a, b, c) => mT([a, b, c]);
+const trace = (A) => A[0][0] + A[1][1] + A[2][2];
+const det = (C) => C[0][0] * (C[1][1] * C[2][2] - C[1][2] * C[2][1]) - C[0][1] * (C[1][0] * C[2][2] - C[1][2] * C[2][0]) + C[0][2] * (C[1][0] * C[2][1] - C[1][1] * C[2][0]);
+const mul = (A, v) => A.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const ONE = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/* turn a frame, given by its axes as columns, by angle a about its own axis n (1, 2, 3) */
+function turnOwn(C, n, a) {
+  const c = Math.cos(a), s = Math.sin(a), R = n === 1 ? [[1, 0, 0], [0, c, -s], [0, s, c]] : n === 2 ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+  return mMul(C, R);
+}
+/* similarity transform to a frame T given by its axes: I_T = C_{B/T}^T I_B C_{B/T} */
+const inTrial = (I, C) => mMul(mMul(mT(C), I), C);
+/* one turn (Jacobi) that makes the largest product zero: about the third axis n, by tan(2a) = 2 A_ij / (A_ii - A_jj), the smaller of the two angles */
+function bestTurn(A, tol = 1e-7) {
+  const P = [[1, 2, 0], [2, 0, 1], [0, 1, 2]].map(([i, j, k]) => [Math.abs(A[i][j]), i, j, k]).sort((a, b) => b[0] - a[0])[0], [m, i, j, k] = P;
+  if (m <= tol * trace(A)) return null;
+  let a = 0.5 * Math.atan2(2 * A[i][j], A[i][i] - A[j][j]); if (a > Math.PI / 4) a -= Math.PI / 2; if (a < -Math.PI / 4) a += Math.PI / 2;
+  return { axis: k + 1, a, i, j };
+}
+/* eigenvalues (ascending) and eigencolumns, by repeating that turn; the first large entry of each column is made positive */
+function eig(I) {
+  let C = ONE(); for (let k = 0; k < 60; k++) { const t = bestTurn(inTrial(I, C), 1e-14); if (!t) break; C = turnOwn(C, t.axis, t.a); }
+  const D = inTrial(I, C), v = [0, 1, 2].map((j) => [D[j][j], col(C, j)]).sort((a, b) => a[0] - b[0]);
+  return { val: v.map((q) => q[0]), vec: v.map((q) => { const f = q[1].find((x) => Math.abs(x) > 1e-6), g = f < 0 ? -1 : 1; return q[1].map((x) => x * g); }) };
+}
+/* Frame B is given by its axes as columns, in components along frame A. The components of a vector along B are its dot products with those axes. */
+const inB = (R, a) => [0, 1, 2].map((j) => dot(col(R, j), a));
+const skew = (v) => [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]];
+/* the attitude slid in: three turns, about axis 3, then the new axis 2, then the new axis 1 */
+const turned = (a3, a2, a1) => turnOwn(turnOwn(turnOwn(ONE(), 3, a3 * D2R), 2, a2 * D2R), 1, a1 * D2R);
+
+/* =========================================================
+   State
+   ========================================================= */
+const S = { v1: 1, v2: 0, v3: 0, u1: 0, u2: 1, u3: 1, uf: 'A', a3: 0, a2: 0, a1: 0, ax: '3', left: false, pane: 'comp', legs: 'B', speed: 1, tEnd: 12, playing: false, show: { v: true, u: true, x: true, legs: true, A: true, B: true, labels: true } };
+const RATE = 30;                       /* deg/s: one full turn in 12 s */
+let simT = 0, R0 = ONE(), D = {}, uA = [0, 0, 0];
+/* frame B now: its starting attitude, turned about its own axis; a left-handed set has its third axis reversed */
+function frameB(t) { const R = turnOwn(R0, +S.ax, RATE * D2R * t); return S.left ? fromCols(col(R, 0), col(R, 1), scale(col(R, 2), -1)) : R; }
+function measure(t) {
+  const R = frameB(t), vA = [S.v1, S.v2, S.v3], vB = inB(R, vA), uB = inB(R, uA), xA = cross(vA, uA), xBtrue = inB(R, xA), xB = mul(skew(vB), uB);
+  return { R, vA, uA, vB, uB, xA, xB, xBtrue, dA: dot(vA, uA), dB: dot(vB, uB), dMix: dot(vA, uB), xMix: mul(skew(vA), uB), det: det(R) };
+}
+function advance(dt) {
+  const end = simT + dt, h = S.tEnd / 1200; while (simT < end - 1e-9) { simT = Math.min(end, simT + h); sample(false); }
+  D = measure(simT);
+}
+
+/* =========================================================
+   History
+   ========================================================= */
+/* history: one time column and named value columns; when full, every other sample is dropped */
+const HCAP = 16000;
+const HI = { n: 0, dt: 0.05, last: -Infinity, t: new Float64Array(HCAP), q: {} };
+function histReset(dt) { HI.n = 0; HI.last = -Infinity; HI.dt = dt; }
+function histPush(t, vals, force) {
+  if (!force && t - HI.last < HI.dt - 1e-9) return;
+  if (HI.n >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < HI.n; i += 2, j++) { HI.t[j] = HI.t[i]; for (const k in HI.q) HI.q[k][j] = HI.q[k][i]; }
+    HI.n = j; HI.dt *= 2;
+  }
+  const i = HI.n++; HI.t[i] = t; HI.last = t;
+  for (const k in vals) { if (!HI.q[k]) HI.q[k] = new Float32Array(HCAP); HI.q[k][i] = vals[k]; }
+}
+function histIndex(t) { let lo = 0, hi = HI.n; while (lo < hi) { const m = (lo + hi) >> 1; if (HI.t[m] < t) lo = m + 1; else hi = m; } const i = Math.min(lo, HI.n - 1); return i > 0 && Math.abs(HI.t[i - 1] - t) < Math.abs(HI.t[i] - t) ? i - 1 : i; }
+const plotCv = el('plot'), PL = { q: '', hoverX: null };
+plotCv.addEventListener('pointermove', (e) => { PL.hoverX = e.offsetX; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; });
+/* TABS[q] = { unit, d, y0?, y1?, log?, series: [[column, color name, legend html, tip name, dash?]] } */
+function drawHistory(tEnd) {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel), info = TABS[PL.q];
+  if (!COL.ink || !info || W < 120 || H < 70) return;
+  const ser = info.series.filter((s) => HI.q[s[0]]);
+  let mn = Infinity, mx = -Infinity;
+  ser.forEach((s) => { const a = HI.q[s[0]]; for (let i = 0; i < HI.n; i++) { const v = a[i]; if (!isFinite(v) || (info.log && !(v > 0))) continue; if (v < mn) mn = v; if (v > mx) mx = v; } });
+  (info.lines ? info.lines() : []).forEach((q) => { if (isFinite(q[0])) { mn = Math.min(mn, q[0]); mx = Math.max(mx, q[0]); } });
+  if (!isFinite(mn)) { mn = info.log ? 1e-3 : 0; mx = 1; }
+  let y0, y1;
+  if (info.log) { y0 = Math.max(info.floor || 1e-9, Math.pow(10, Math.floor(Math.log10(mn)))); y1 = Math.pow(10, Math.ceil(Math.log10(mx) + 0.02)); if (y1 / y0 < 100) y0 = y1 / 100; }
+  else { let sp = mx - mn; if (sp < 1e-9) sp = Math.max(Math.abs(mx) * 0.2, 1e-3); y0 = info.y0 !== undefined ? info.y0 : mn - 0.1 * sp; y1 = info.y1 !== undefined ? info.y1 : mx + 0.12 * sp; }
+  const A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: 0, x1: Math.max(simT, tEnd, 1e-3), y0, y1, xlab: 't, s', ylab: info.unit, log: info.log ? 'y' : '' });
+  ctx.save(); ctx.beginPath(); ctx.rect(A.l, A.t, A.pw, A.ph); ctx.clip();
+  (info.lines ? info.lines() : []).forEach((q) => { const y = Math.round(A.Y(q[0])) + 0.5; ctx.strokeStyle = COL[q[1]]; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(A.l, y); ctx.lineTo(A.l + A.pw, y); ctx.stroke(); ctx.setLineDash([]); });
+  ser.forEach((s) => drawCurve(ctx, A, HI.t, HI.q[s[0]], HI.n, COL[s[1]], 1.8, s[4]));
+  const xc = Math.round(A.X(simT)) + 0.5;
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, A.t); ctx.lineTo(xc, A.t + A.ph); ctx.stroke(); ctx.setLineDash([]);
+  if (PL.hoverX !== null && PL.hoverX >= A.l && PL.hoverX <= A.l + A.pw && HI.n) {
+    const i = histIndex((PL.hoverX - A.l) / A.pw * Math.max(simT, tEnd, 1e-3)), x = A.X(HI.t[i]);
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, A.t); ctx.lineTo(Math.round(x) + 0.5, A.t + A.ph); ctx.stroke();
+    drawTip(ctx, A, x, [[`t ${fx(HI.t[i], 2)} s`, COL.ink]].concat(ser.map((s) => [`${s[3]} ${info.log ? fg(HI.q[s[0]][i], 3) : fs(HI.q[s[0]][i], info.d)}`, COL[s[1]]])));
+  }
+  ctx.restore();
+}
+function setLegend() { el('hlegs').innerHTML = TABS[PL.q].series.map((s) => `<span class="hleg"><span class="ln${s[4] ? ' dash' : ''}" style="--c:var(--${s[1]})"></span>${s[2]}</span>`).join('') + (TABS[PL.q].extra || ''); }
+const cl = ['run1', 'run2', 'run3'];
+const TABS = {
+  comp: { unit: '', d: 3, series: [...[1, 2, 3].map((n) => ['b' + n, cl[n - 1], `<span>${SYM('v')}<sub class="n">${n}</sub> in ${SYM('F<sub>B</sub>')}</span>`, `v${n} in B`]), ...[1, 2, 3].map((n) => ['a' + n, cl[n - 1], n === 1 ? `<span>in ${SYM('F<sub>A</sub>')}</span>` : '', `v${n} in A`, [5, 5]])] },
+  len: { unit: '', d: 3, series: [['len', 'vec', `<span>|${SYM('v̄')}| from the components in ${SYM('F<sub>B</sub>')}</span>`, '|v|']], y0: 0 },
+  dot: { unit: '', d: 3, series: [['dA', 'good', `<span>both in ${SYM('F<sub>A</sub>')}</span>`, 'A with A'], ['dB', 'ink', `<span>both in ${SYM('F<sub>B</sub>')}</span>`, 'B with B', [7, 5]], ['dM', 'bad', '<span>mixed, meaningless</span>', 'mixed']] },
+  cross: { unit: '', d: 3, series: [...[1, 2, 3].map((n) => ['x' + n, cl[n - 1], `<span>(${SYM('v̄')} × ${SYM('ū')})<sub class="n">${n}</sub> in ${SYM('F<sub>B</sub>')}</span>`, `${n} in B`]), ['xl', 'ink', '<span>length</span>', 'length', [6, 4]]] },
+};
+function sample(force) {
+  const m = measure(simT); histPush(simT, { a1: m.vA[0], a2: m.vA[1], a3: m.vA[2], b1: m.vB[0], b2: m.vB[1], b3: m.vB[2], len: len(m.vB), dA: m.dA, dB: m.dB, dM: m.dMix, x1: m.xB[0], x2: m.xB[1], x3: m.xB[2], xl: len(m.xB) }, force);
+}
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+/* theme: the colors are CSS variables, read here for the canvases and the 3D materials */
+let COL = {};
+function readColors() {
+  const o = {}; ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'good', 'warn', 'bad', 'hull', 'hull-alt', 'metal', 'axis', 'accent', 'on-accent', 'vec', 'uvec', 'xvec', 'run1', 'run2', 'run3'].forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+/* one 3D view: renderer, camera, lights, orbit controls, and HTML labels over the canvas */
+const Y_AXIS = HAS3D ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS3D ? new THREE.Vector3() : null, tmpQ = HAS3D ? new THREE.Quaternion() : null;
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const UNIT_CYL = HAS3D ? new THREE.CylinderGeometry(1, 1, 1, 18, 1).translate(0, 0.5, 0) : null;
+const UNIT_CONE = HAS3D ? new THREE.ConeGeometry(1, 1, 28, 1).translate(0, -0.5, 0) : null;
+function makeArrow(mat, parent) {
+  const shaft = new THREE.Mesh(UNIT_CYL, mat), head = new THREE.Mesh(UNIT_CONE, mat), g = new THREE.Group();
+  g.add(shaft, head); parent.add(g);
+  return { g, shaft, head };
+}
+function setArrow(A, from, vec, shaftR, headR, headL) {
+  const o = V3(from), v = V3(vec), len = v.length();
+  A.g.visible = len > 1e-9;
+  if (!A.g.visible) return;
+  tmpQ.setFromUnitVectors(Y_AXIS, tmpV.copy(v).divideScalar(len));
+  const hl = Math.min(headL, 0.5 * len);
+  A.shaft.quaternion.copy(tmpQ); A.shaft.position.copy(o); A.shaft.scale.set(shaftR, Math.max(len - hl, 1e-9), shaftR);
+  A.head.quaternion.copy(tmpQ); A.head.position.copy(o).add(v); A.head.scale.set(headR, hl, headR);
+}
+function makeView(canvas, host, labelHost, fov) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62), sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const v = { renderer, scene, cam, controls, W: 1, H: 1 };
+  v.resize = () => {
+    const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+    v.W = Math.max(1, Math.round(r.width)); v.H = Math.max(1, Math.round(r.height));
+    renderer.setSize(v.W, v.H, false); cam.aspect = v.W / v.H; cam.updateProjectionMatrix();
+  };
+  /* look along dir at a sphere of radius rho around c; with no dir, keep the current direction */
+  v.fit = (dir, c, rho) => {
+    const d0 = dir ? V3(dir).normalize() : new THREE.Vector3().subVectors(cam.position, controls.target).normalize();
+    const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect), d = rho / Math.sin(Math.min(vf, hf) / 2);
+    controls.minDistance = d * 0.08; controls.maxDistance = d * 8;
+    controls.target.copy(V3(c)); cam.position.copy(controls.target).addScaledVector(d0, d);
+    cam.near = d * 0.01; cam.far = d * 30; cam.updateProjectionMatrix(); controls.update();
+  };
+  v.label = (html, color, cls) => {
+    const d = document.createElement('div');
+    d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color);
+    d.innerHTML = html; d.hidden = true; labelHost.appendChild(d); return d;
+  };
+  v.place = (lab, p, dx = 0, dy = 0) => {
+    if (!p) { lab.hidden = true; return; }
+    tmpV.set(p[0], p[1], p[2]).project(cam);
+    lab.hidden = tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1;
+    if (!lab.hidden) lab.style.transform = `translate(${((tmpV.x + 1) * 0.5 * v.W + dx).toFixed(1)}px, ${((1 - tmpV.y) * 0.5 * v.H + dy).toFixed(1)}px) translate(-50%, -50%)`;
+  };
+  v.theme = () => {
+    renderer.setClearColor(new THREE.Color(COL.view), 1);
+    hemi.intensity = COL.dark ? 0.5 : 0.62; sun.intensity = COL.dark ? 0.78 : 0.68;
+    hemi.groundColor = new THREE.Color(COL.dark ? 0x30363e : 0x9098a0);
+  };
+  v.render = () => { sun.position.copy(cam.position); sun.target.position.copy(controls.target); controls.update(); renderer.render(scene, cam); };
+  new ResizeObserver(v.resize).observe(canvas); v.resize();
+  return v;
+}
+let G = null;
+function initGL() {
+  const v = makeView(el('gl'), el('viewport'), el('labels'), 28), g = { v }, M = g.M = {};
+  ['vec', 'uvec', 'xvec', 'run1', 'run2', 'run3', 'axis', 'muted'].forEach((k) => { M[k] = new THREE.MeshPhongMaterial({ shininess: 45 }); });
+  g.a = [0, 1, 2].map(() => makeArrow(M.axis, v.scene)); g.b = [0, 1, 2].map((i) => makeArrow(M['run' + (i + 1)], v.scene));
+  g.vv = makeArrow(M.vec, v.scene); g.u = makeArrow(M.uvec, v.scene); g.x = makeArrow(M.xvec, v.scene);
+  g.leg = [0, 1, 2].map((i) => makeArrow(M['run' + (i + 1)], v.scene)); g.legA = [0, 1, 2].map(() => makeArrow(M.axis, v.scene));
+  const three = (s, c) => [1, 2, 3].map((n) => v.label(SYM(s) + `<sub class="n">${n}</sub>`, c(n), 'small'));
+  g.lab = { a: three('â', () => 'var(--axis)'), b: three('b̂', (n) => `var(--run${n})`), v: v.label(SYM('v̄'), 'var(--vec)'), u: v.label(SYM('ū'), 'var(--uvec)'), x: v.label(SYM('v̄') + '×' + SYM('ū'), 'var(--xvec)') };
+  return g;
+}
+let big = 1;
+function updateDynamic() {
+  const v = G.v, sh = S.show, lab = G.lab, O = [0, 0, 0], k = 1.35 / big, two = S.pane !== 'comp', lb = (l, p, f) => v.place(l, sh.labels && p && len(p) > 0.05 ? scale(p, f) : null);
+  for (let i = 0; i < 3; i++) {
+    const a = [0, 0, 0]; a[i] = 1.25; setArrow(G.a[i], O, sh.A ? a : O, 0.011, 0.034, 0.11); lb(lab.a[i], sh.A ? a : null, 1.1);
+    const b = scale(col(D.R, i), 1.25); setArrow(G.b[i], O, sh.B ? b : O, 0.011, 0.034, 0.11); lb(lab.b[i], sh.B ? b : null, 1.1);
+  }
+  const V = scale(D.vA, k); setArrow(G.vv, O, V, 0.02, 0.06, 0.16); lb(lab.v, V, 1.1);
+  const U = two && sh.u ? scale(D.uA, k) : O; setArrow(G.u, O, U, 0.02, 0.06, 0.16); lb(lab.u, U, 1.1);
+  /* the cross product is drawn from the components in frame B, so a left-handed frame draws it backward */
+  const xw = mul(D.R, D.xB), X = S.pane === 'cross' ? scale(xw, k * Math.min(1, 1.35 / Math.max(1e-9, len(xw) * k))) : O; setArrow(G.x, O, X, 0.02, 0.06, 0.16); lb(lab.x, X, 1.1);
+  /* the components as steps along the axes, ending at the tip of the vector */
+  let p = O, q = O; for (let i = 0; i < 3; i++) {
+    const s = sh.legs && S.pane === 'comp' && S.legs === 'B' ? scale(col(D.R, i), D.vB[i] * k) : O; setArrow(G.leg[i], p, s, 0.008, 0.03, 0.08); p = plus(p, s);
+    const e = [0, 0, 0]; e[i] = sh.legs && S.pane === 'comp' && S.legs === 'A' ? D.vA[i] * k : 0; setArrow(G.legA[i], q, e, 0.008, 0.03, 0.08); q = plus(q, e);
+  }
+}
+const VIEWS = { iso: [1, 0.55, 0.45], top: [0.0001, 0, 1], side: [1, 0.0001, 0.05] };
+function fit(which) { if (G) G.v.fit(which ? VIEWS[which] : null, [0, 0, 0], 1.6); }
+
+/* =========================================================
+   Second pane: components, dot product, cross product
+   ========================================================= */
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+/* size a canvas to its box, clear it, and return its context in CSS pixels */
+function canvas2d(cv, bg) {
+  const r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+/* axes, grid and tick labels. log: 'x', 'y' or 'xy'; returns the maps from values to pixels */
+function drawAxes(ctx, W, H, a) {
+  const { l, r, t, b } = a.m, pw = W - l - r, ph = H - t - b, lx = /x/.test(a.log || ''), ly = /y/.test(a.log || '');
+  const fr = (v, p, q, lg) => (lg ? (Math.log10(v) - Math.log10(p)) / (Math.log10(q) - Math.log10(p)) : (v - p) / (q - p));
+  const X = (v) => l + fr(v, a.x0, a.x1, lx) * pw, Y = (v) => t + (1 - fr(v, a.y0, a.y1, ly)) * ph;
+  const decades = (p, q, n) => { const o = [], e0 = Math.ceil(Math.log10(p) - 1e-9), e1 = Math.floor(Math.log10(q) + 1e-9), k = Math.max(1, Math.ceil((e1 - e0) / n)); for (let e = e0; e <= e1; e += k) o.push(Math.pow(10, e)); return o; };
+  const p10 = (v) => { const e = Math.round(Math.log10(v)); return e >= -2 && e <= 3 ? String(+v.toPrecision(1)) : '10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const xt = a.xticks ? { v: a.xticks.map((q) => q[0]) } : lx ? { v: decades(a.x0, a.x1, pw / 60) } : ticksOf(a.x0, a.x1, pw / 80);
+  const yt = ly ? { v: decades(a.y0, a.y1, ph / 26) } : ticksOf(a.y0, a.y1, ph / 30);
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  xt.v.forEach((v, i) => ctx.fillText(a.xticks ? a.xticks[i][1] : lx ? p10(v) : fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(ly ? p10(v) : fx(v, yt.d), l - 6, Y(v)));
+  if (!ly && a.y0 < 0 && a.y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(a.ylab || '', 6, 9);
+  if (a.xlab) { if (a.xlabBelow) { ctx.textAlign = 'center'; ctx.fillText(a.xlab, l + pw / 2, t + ph + 28); } else ctx.fillText(a.xlab, 6, t + ph + 12); }
+  return { X, Y, l, t, pw, ph };
+}
+/* a curve from arrays; long ones are thinned to the range within each pixel column */
+function drawCurve(ctx, A, xs, ys, n, color, width, dash) {
+  if (n < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  if (n <= A.pw * 2) for (let i = 0; i < n; i++) { const y = A.Y(ys[i]); if (!isFinite(y)) { pen = false; continue; } if (pen) ctx.lineTo(A.X(xs[i]), y); else { ctx.moveTo(A.X(xs[i]), y); pen = true; } }
+  else {
+    let px = null, lo = 0, hi = 0, ly = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(A.X(xs[i])), y = A.Y(ys[i]);
+      if (!isFinite(y)) { if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); } px = null; pen = false; continue; }
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); } px = x; lo = hi = y; } else { if (y < lo) lo = y; if (y > hi) hi = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* the readout box that follows the pointer: rows of [text, color] */
+function drawTip(ctx, A, x, rows) {
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const bw = Math.max(...rows.map((q) => ctx.measureText(q[0]).width)) + 16, bh = rows.length * 15 + 8;
+  let bx = x + 10; if (bx + bw > A.l + A.pw) bx = x - 10 - bw;
+  const by = A.t + 4;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; rows.forEach((q, j) => { ctx.fillStyle = q[1]; ctx.fillText(q[0], bx + 8, by + 12 + j * 15); });
+}
+const num = (x) => fx(x, 3), zc = (v) => (Math.abs(v) < 5e-4 ? ' class="z"' : ''), dg = (a) => Math.acos(clamp(a, -1, 1)) * R2D;
+const colm = (a, c) => `<span class="mx" style="--nc:1">${a.map((v, i) => `<span${zc(v)}${c && Math.abs(v) >= 5e-4 ? ` style="color:var(--run${i + 1})"` : ''}>${num(v)}</span>`).join('')}</span>`;
+const mat = (A) => `<span class="mx">${A.map((r) => r.map((v) => `<span${zc(v)}>${num(v)}</span>`).join('')).join('')}</span>`;
+const F = (f) => SYM(`F<sub>${f}</sub>`), V = (s, f) => SYM(`${s}<sub>${f}</sub>`), VB = SYM('v̄'), UB = SYM('ū');
+const sgn = (x, first) => (x < -5e-4 ? (first ? '−' : ' − ') : first ? '' : ' + ');
+const combo = (a, e) => a.map((x, i) => `${sgn(x, i === 0)}${num(Math.abs(x))} ${SYM(e)}<sub class="n">${i + 1}</sub>`).join('');
+const prod = (a, b) => a.map((x, i) => `${i ? ' + ' : ''}(${num(x)})(${num(b[i])})`).join('');
+function paneComp() {
+  const L = len(D.vA), row = (e, i, x, c) => `<tr><td${c ? ` style="color:var(--run${i + 1})"` : ''}>${SYM(e)}<sub class="n">${i + 1}</sub></td><td>${num(x)}</td><td>${L > 1e-9 ? fx(dg(x / L), 1) + '°' : '—'}</td></tr>`;
+  const card = (f, e, a, c) => `<div class="bstep"><div class="bt"><b>In ${F(f)}</b></div><div class="be">${V('v', f)} = ${colm(a, c)}</div><table class="pt2"><tr><th>axis</th><th>component</th><th>angle to ${VB}</th></tr>${a.map((x, i) => row(e, i, x, c)).join('')}</table></div>`;
+  return `<p class="pt">One vector. Each component is |${VB}| times the cosine of the angle between ${VB} and that axis.</p><div class="duo">${card('A', 'â', D.vA)}${card('B', 'b̂', D.vB, 1)}</div><div class="bstep ok"><div class="bf">${VB} = ${combo(D.vA, 'â')}<br>${VB} = ${combo(D.vB, 'b̂')}<br>The length is ${num(len(D.vA))} from the first set and ${num(len(D.vB))} from the second.</div></div>`;
+}
+function paneDot() {
+  const same = Math.abs(D.dMix - D.dA) < 5e-4;
+  return `<p class="pt">Three ways to multiply the components. Two of them are the dot product.</p>
+    <div class="bstep ok"><div class="bt"><b>Both in ${F('A')}</b></div><div class="bf mono">${prod(D.vA, D.uA)} = <b>${num(D.dA)}</b></div></div>
+    <div class="bstep ok"><div class="bt"><b>Both in ${F('B')}</b></div><div class="bf mono">${prod(D.vB, D.uB)} = <b>${num(D.dB)}</b></div></div>
+    <div class="bstep no"><div class="bt"><b>${VB} in ${F('A')}, ${UB} in ${F('B')}</b></div><div class="bf mono">${prod(D.vA, D.uB)} = <b>${num(D.dMix)}</b></div><div class="bf">${same ? 'It happens to come out right at this instant, which makes the mistake harder to find.' : 'A number, but not the dot product of anything. Bring one vector into the other frame first.'}</div></div>
+    <div class="bstep"><div class="bf">|${VB}||${UB}| cos ${SYM('θ')} = ${num(len(D.vA))} × ${num(len(D.uA))} × cos ${fx(ang(), 2)}° = ${num(D.dA)}. No frame appears in this line, and that is why the result cannot depend on one.</div></div>`;
+}
+const ang = () => { const n = len(D.vA) * len(D.uA); return n > 1e-12 ? Math.atan2(len(D.xA), D.dA) * R2D : 0; };
+function paneCross() {
+  const good = D.det > 0;
+  return `<p class="pt">The skew matrix of ${VB} turns a cross product into a matrix product.</p>
+    <div class="bstep ok"><div class="bt"><b>Both in ${F('A')}</b>: ${SYM('[v<sub>A</sub><sup>×</sup>&hairsp;] u<sub>A</sub>')}</div><div class="be">${mat(skew(D.vA))} ${colm(D.uA)} = ${colm(D.xA)}</div></div>
+    <div class="bstep ${good ? 'ok' : 'no'}"><div class="bt"><b>Both in ${F('B')}</b>: ${SYM('[v<sub>B</sub><sup>×</sup>&hairsp;] u<sub>B</sub>')}</div><div class="be">${mat(skew(D.vB))} ${colm(D.uB)} = ${colm(D.xB, 1)}</div><div class="bf">${good ? 'Other numbers, same vector. An answer like this needs a frame next to it.' : `The rule assumes a right-handed frame. Here it gives the opposite vector: in ${F('B')} the true one is (${D.xBtrue.map(num).join(', ')}).`}</div></div>
+    <div class="bstep no"><div class="bt"><b>Mixed: ${V('v', 'A')} with ${V('u', 'B')}</b></div><div class="be">${colm(D.xMix)}</div><div class="bf">Three numbers that belong to no frame.</div></div>
+    <div class="bstep"><div class="bf">Its length is |${VB}||${UB}| sin ${SYM('θ')} = ${num(len(D.xA))} in every frame. Swap the two vectors and every sign changes.</div></div>`;
+}
+function drawPane() { const h = S.pane === 'comp' ? paneComp() : S.pane === 'dot' ? paneDot() : paneCross(), b = el('mats'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } }
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function verdict() {
+  const list = [runLine('vec', 'The first vector', 'does not move.', `|v| = ${num(len(D.vA))}`)], turning = S.playing;
+  if (S.pane !== 'comp') list.push(runLine('uvec', 'The second vector', S.uf === 'B' ? `was given in ${F('B')}. It does not move either.` : 'does not move either.', `|u| = ${num(len(D.uA))}`));
+  if (D.det < 0) return { t: 'Frame B is left-handed', s: `Its axes are still at right angles and one unit long, so lengths and dot products come out right. But ${SYM('b̂')}<sub class="n">1</sub> × ${SYM('b̂')}<sub class="n">2</sub> is now −${SYM('b̂')}<sub class="n">3</sub>, and every cross product worked out in this frame points the wrong way.`, list, watch: 'The checks below. Only one of them fails.' };
+  if (S.pane === 'comp') return { t: turning ? 'The frame turns, the vector does not' : 'One vector, two sets of numbers', s: `${V('v', 'A')} and ${V('v', 'B')} are different columns of numbers, but they stand for the same arrow. Neither column says anything until you know which frame it belongs to.`, list, watch: `The solid lines change while ${F('B')} turns. The dashed ones do not.` };
+  if (S.pane === 'dot') return { t: 'The dot product does not care about the frame', s: `Work in ${F('A')} or in ${F('B')}, and the answer is the same. Mix the two and you still get a number, with nothing to warn you that it is wrong.`, list, watch: `The red line. It wanders as ${F('B')} turns, though neither vector moves.` };
+  return { t: 'The cross product is a vector, so its components need a frame', s: `Its length and direction in space are fixed. Its three numbers depend on the frame you ask for, like those of any other vector.`, list, watch: 'The three components change while the length stays constant.' };
+}
+function updateReadouts() {
+  const T = (id, v) => { el(id).innerHTML = v; }, tr = (a) => a.map((v) => fx(v, 3)).join(', '), chip = el('phaseChip'), R = D.R, b = [0, 1, 2].map((i) => col(R, i));
+  T('nOut', `turned ${fx(RATE * simT, 0)}°`); chip.textContent = D.det > 0 ? 'Right-handed' : 'Left-handed'; chip.dataset.p = D.det > 0 ? 'good' : 'bad'; showVerdict(verdict());
+  T('oVA', tr(D.vA)); T('oVB', tr(D.vB)); T('oUA', tr(D.uA)); T('oUB', tr(D.uB)); T('oAn', `${fx(ang(), 2)}°`); T('oDo', num(D.dA)); T('oXA', tr(D.xA)); T('oXB', tr(D.xBtrue));
+  T('oB', b.map((a, i) => `<div>${SYM('b̂')}<sub class="n">${i + 1}</sub> = ${combo(a, 'â')}</div>`).join(''));
+  const C = [], mx = Math.max(Math.abs(dot(b[0], b[1])), Math.abs(dot(b[0], b[2])), Math.abs(dot(b[1], b[2])));
+  C.push([b.every((a) => Math.abs(len(a) - 1) < 1e-9) ? 'ok' : 'bad', 'Unit length', b.map((a) => fx(len(a), 3)).join(', ')]);
+  C.push([mx < 1e-9 ? 'ok' : 'bad', 'At right angles to each other', `largest dot product ${mx < 1e-9 ? '0' : sci(mx)}`]);
+  C.push([D.det > 0 ? 'ok' : 'bad', `Right-handed: ${SYM('b̂')}<sub class="n">3</sub> = ${SYM('b̂')}<sub class="n">1</sub> × ${SYM('b̂')}<sub class="n">2</sub>`, D.det > 0 ? 'dextral' : 'the third axis points the other way']);
+  C.push([Math.abs(len(D.vA) - len(D.vB)) < 1e-9 * (1 + len(D.vA)) ? 'ok' : 'bad', 'Same length from both sets of components', `${num(len(D.vA))} and ${num(len(D.vB))}`]);
+  showChecks(C);
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function rebuild() {
+  R0 = turned(S.a3, S.a2, S.a1); simT = 0; const u = [S.u1, S.u2, S.u3]; uA = S.uf === 'B' ? mul(frameB(0), u) : u;
+  big = Math.max(len([S.v1, S.v2, S.v3]), len(uA) * 1, 1e-6); histReset(S.tEnd / 1200); sample(true); D = measure(0); syncAll(); updateReadouts(); drawPane(); drawHistory(S.tEnd);
+}
+function syncAll() {
+  syncPairs(); speedShow(); press('#axSeg [data-ax]', 'ax', S.ax); press('#ufSeg [data-uf]', 'uf', S.uf); press('#handSeg [data-hand]', 'hand', S.left ? 'L' : 'R'); press('#legSeg [data-legs]', 'legs', S.legs); press('#paneSeg [data-pane]', 'pane', S.pane); press('#histTabs [data-q]', 'q', PL.q);
+  $$('[data-chk]').forEach((b) => { b.checked = S.show[b.dataset.chk]; }); $$('.legend [data-show]').forEach((b) => b.setAttribute('aria-pressed', String(S.show[b.dataset.show])));
+  el('paneTitle').textContent = { comp: 'Components', dot: 'Dot product', cross: 'Cross product' }[S.pane]; el('uBox').hidden = S.pane === 'comp'; el('keyU').hidden = S.pane === 'comp'; el('keyX').hidden = S.pane !== 'cross'; setLegend();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+/* playback, speed, theme, full screen */
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+/* the speed slider is logarithmic; a typed speed is held to its range */
+function speedShow() { el('speedR').value = Math.log10(S.speed); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+/* a slider and a number box for S[key]; the box may go past the slider's ends, down to min */
+const PAIRS = [];
+function pair(key, min, max, onChange) {
+  const r = el(key + 'R'), n = el(key + 'N');
+  const set = (v) => { if (!Number.isFinite(v)) { syncPairs(); return; } S[key] = clamp(v, min, max); onChange(key); };
+  r.addEventListener('input', () => set(+r.value)); n.addEventListener('change', () => set(parseFloat(n.value)));
+  PAIRS.push([r, n, key]);
+}
+function syncPairs() { PAIRS.forEach(([r, n, k]) => { r.value = S[k]; if (document.activeElement !== n || !n.matches(':focus-visible')) n.value = String(+(+S[k]).toFixed(5)); }); }
+const press = (sel, attr, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+/* the "What is happening" card: v = { t: title, s: text, list: [html], watch } */
+let lastV = '';
+function showVerdict(v) {
+  const key = JSON.stringify(v);
+  if (key === lastV) return;
+  lastV = key;
+  el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+  el('vRuns').innerHTML = (v.list || []).map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !(v.list || []).length;
+  el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+}
+const runLine = (color, name, text, now) => `<span class="sw" style="--sw:var(--${color})"></span><span><span class="nm" style="--c:var(--${color})">${name}</span> ${text}${now ? `<span class="now">${now}</span>` : ''}</span>`;
+/* checks: [state 'ok' | 'bad' | 'na', text, detail] */
+function showChecks(items) { el('checks').innerHTML = items.map((it) => `<li data-s="${it[0]}"><span class="mk">${it[0] === 'ok' ? '✓' : it[0] === 'bad' ? '✕' : '·'}</span><span>${it[1]}<span class="sub">${it[2]}</span></span></li>`).join(''); }
+['v1', 'v2', 'v3', 'u1', 'u2', 'u3'].forEach((k) => pair(k, -1e4, 1e4, rebuild)); ['a1', 'a2', 'a3'].forEach((k) => pair(k, -360, 360, rebuild));
+/* one: the two frames and the vector of the example in Lesson A2 */
+const PRESETS = {
+  one: { v: [1, 0, 0], a: [0, -90, -90], pane: 'comp', q: 'comp' }, star: { v: [0.48, 0.6, 0.64], a: [40, -25, 15], pane: 'comp', q: 'comp' },
+  dot: { v: [2, 1, 0.5], u: [0.5, 1.5, 1], a: [30, 20, 0], pane: 'dot', q: 'dot' }, mix: { v: [0, 2, 0], u: [0, 1.5, 0], uf: 'B', a: [60, 0, 0], pane: 'dot', q: 'dot' },
+  cross: { v: [1.5, 0, 0.5], u: [0.5, 1.2, 0], a: [35, 0, 20], ax: '1', pane: 'cross', q: 'cross' }, left: { v: [1.5, 0, 0.5], u: [0.5, 1.2, 0], a: [35, 0, 20], ax: '1', pane: 'cross', q: 'cross', left: true },
+};
+const FIRST = 'one';
+function applyPreset(name) {
+  const p = PRESETS[name]; [S.v1, S.v2, S.v3] = p.v; [S.u1, S.u2, S.u3] = p.u || [0, 1, 1]; S.uf = p.uf || 'A'; [S.a3, S.a2, S.a1] = p.a; S.ax = p.ax || '3'; S.left = !!p.left; S.pane = p.pane; PL.q = p.q; S.legs = 'B'; S.speed = 1;
+  pastEnd = false; rebuild(); setPlaying(!reduceMotion);
+}
+const onSeg = (sel, key, fn) => $$(`${sel} [data-${key}]`).forEach((b) => b.addEventListener('click', () => fn(b.dataset[key])));
+const setPane = (p) => { S.pane = p; syncAll(); drawPane(); };
+onSeg('.controls', 'preset', (n) => applyPreset(n)); onSeg('#paneSeg', 'pane', setPane); onSeg('#histTabs', 'q', (q) => { PL.q = q; syncAll(); }); onSeg('.viewbar', 'view', (v) => fit(v));
+onSeg('.legend', 'show', (k) => { S.show[k] = !S.show[k]; syncAll(); });
+$$('[data-chk]').forEach((b) => b.addEventListener('change', () => { S.show[b.dataset.chk] = b.checked; }));
+el('fitBtn').addEventListener('click', () => fit());
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.tEnd - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click(); else if (k === 'f') fit();
+  else if (k === '0') fit('iso'); else if (k === 't') fit('top'); else if (k === 's') fit('side');
+  else if (k === 'e') { const p = $$('#paneSeg [data-pane]').map((b) => b.dataset.pane); setPane(p[(p.indexOf(S.pane) + 1) % p.length]); }
+});
+onSeg('#axSeg', 'ax', (a) => { S.ax = a; rebuild(); }); onSeg('#ufSeg', 'uf', (f) => { S.uf = f; rebuild(); }); onSeg('#handSeg', 'hand', (h) => { S.left = h === 'L'; rebuild(); }); onSeg('#legSeg', 'legs', (l) => { S.legs = l; syncAll(); });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function themeGL(M, C) { G.v.theme(); Object.keys(M).forEach((k) => { M[k].color = C(k); M[k].emissive = C(k).multiplyScalar(0.25); }); }
+function applyTheme() {
+  COL = readColors(); el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) themeGL(G.M, (n) => new THREE.Color(COL[n]));
+  drawHistory(S.tEnd);
+}
+if (HAS3D) { try { G = initGL(); } catch (err) { G = null; } }
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The numbers, the plots and the analysis still work.'; el('viewport').appendChild(d);
+}
+COL = readColors(); applyPreset(FIRST); applyTheme(); fit('iso');
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+let last = performance.now(), roAcc = 0;
+function frame(t) {
+  const dtReal = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.tEnd) { dt = Math.max(0, S.tEnd - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  if (G) { updateDynamic(); G.v.render(); }
+  drawHistory(S.tEnd);
+  roAcc += dtReal; if (roAcc > 0.1) { roAcc = 0; updateReadouts(); drawPane(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__vec = { S, D: () => D, advance, rebuild, applyPreset, measure, t: () => simT, hist: () => HI, setPlaying, G: () => G };
+})();
+</script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="vector-frame-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson A2 · Vectors and reference frames</div>
+      <h2 class="ovw-title" id="ovwTitle">Vector and Frame Explorer</h2>
+      <div class="ovw-sub">A star tracker and a star catalog describe the same star with different numbers. What do the numbers mean, and when may you multiply them?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>A star tracker measures the direction to a star and reports three numbers in its own frame. The catalog on board gives the direction to the same star as three other numbers, in an inertial frame. There is one direction and there are two sets of numbers. Finding the rotation that connects them is attitude determination. <b>First, though: what exactly do the numbers stand for, and what may you do with them?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>A <b>vector</b> is an arrow in space. It does not need a frame. A <b>column matrix</b> of components does: without the name of the frame, three numbers do not tell you which arrow they mean.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>tell a vector from the column matrix of its components;</li><li>write down what makes a frame dextral and orthonormal;</li><li>find dot and cross products from components, also when the two vectors start out in different frames;</li><li>build the skew matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>v</mi><mi>A</mi><mo>×</mo></msubsup><mo stretchy="true" form="postfix">]</mo></mrow></math> and use it.</li></ul>
+</section>
+<section id="ov-frames" data-nav="Vectors and frames"><h3>Vectors, frames and components</h3>
+<p>A frame is a set of three basis vectors. In this course they are always</p>
+<ul><li>one unit long and at right angles to each other (<b>orthonormal</b>);</li><li>right-handed, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub><mo>=</mo><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo>×</mo><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></mrow></math> (<b>dextral</b>).</li></ul>
+<p>The component of a vector along an axis is how far it reaches along that axis, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mo>cos</mo><msub><mi>θ</mi><mn>1</mn></msub></mrow></math>. Stack the three axes into <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>A</mi></msub></math> and the three components into <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>A</mi></msub></math>, and the vector is</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo>=</mo><msub><mi>v</mi><mn>1</mn></msub><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mo>+</mo><msub><mi>v</mi><mn>3</mn></msub><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub><mo>=</mo><msubsup><mi>𝐅</mi><mi>A</mi><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>A</mi></msub><mo>=</mo><msubsup><mi>𝐅</mi><mi>B</mi><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>B</mi></msub></mrow></math></div>
+<p>The two columns <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>A</mi></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>B</mi></msub></math> are different, but the arrow and its length are the same.</p>
+<figure class="fig"><svg viewBox="0 0 600 200" role="img" aria-label="One arrow drawn with two frames. Its components along the two frames differ"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g transform="translate(110,160)"><line class="la" x1="0" y1="0" x2="150" y2="0" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="0" y1="0" x2="0" y2="-130" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="0" y1="0" x2="100" y2="-92" marker-end="url(#ah)" style="stroke:var(--ink);stroke-width:4"/><line class="la" x1="100" y1="-92" x2="100" y2="0" stroke-dasharray="5 4" style="stroke:var(--muted)"/><line class="la" x1="100" y1="-92" x2="0" y2="-92" stroke-dasharray="5 4" style="stroke:var(--muted)"/><text x="162" y="5" class="sy">â₁</text><text x="-26" y="-118" class="sy">â₂</text><text x="106" y="-100" class="sy">v̄</text><text x="50" y="20" text-anchor="middle" class="tm">long</text><text x="-10" y="-44" text-anchor="end" class="tm">long</text></g>
+<g transform="translate(400,160)"><g transform="rotate(-36)"><line class="lb" x1="0" y1="0" x2="160" y2="0" marker-end="url(#ah)"/><line class="lb" x1="0" y1="0" x2="0" y2="-120" marker-end="url(#ah)"/></g><line class="la" x1="0" y1="0" x2="100" y2="-92" marker-end="url(#ah)" style="stroke:var(--ink);stroke-width:4"/><line class="lb" x1="100" y1="-92" x2="109" y2="-79" stroke-dasharray="3 3"/><text x="140" y="-92" class="sy fb">b̂₁</text><text x="-88" y="-92" class="sy fb">b̂₂</text><text x="84" y="-104" class="sy">v̄</text><text x="86" y="-34" class="tm">almost all along one axis</text></g></svg>
+<figcaption>The same arrow in two frames. Its components depend on the frame. Its length does not.</figcaption></figure>
+<div class="caution"><b>A frame has no place of its own here.</b> It fixes three directions, not a position. Two frames can be drawn anywhere, and a vector keeps its components when you slide it along.</div>
+</section>
+<section id="ov-products" data-nav="Dot and cross"><h3>Dot and cross products</h3>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo>=</mo><msubsup><mi>v</mi><mi>A</mi><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>A</mi></msub><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo>×</mo><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo>=</mo><msubsup><mi>𝐅</mi><mi>A</mi><mi>T</mi></msubsup><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>v</mi><mi>A</mi><mo>×</mo></msubsup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="0.167em"></mspace><msub><mi>u</mi><mi>A</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>v</mi><mi>A</mi><mo>×</mo></msubsup><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>v</mi><mn>3</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>3</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>v</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>v</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>1</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<div class="scroll"><table class="lo"><tr><th></th><th>What you get</th><th>In another frame</th></tr>
+<tr><td>Dot product</td><td>a number, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mo>cos</mo><mi>θ</mi></mrow></math></td><td>the same number</td></tr><tr><td>Cross product</td><td>a vector at right angles to both, with length <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>v</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>u</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mo>sin</mo><mi>θ</mi></mrow></math></td><td>the same vector, other components</td></tr></table></div>
+<p>The skew matrix changes sign when you transpose it, and the cross product changes sign when you swap the two vectors.</p>
+<div class="caution"><b>Both columns must be in the same frame.</b> Multiply <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>A</mi></msub></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>u</mi><mi>B</mi></msub></math> and you still get a number. Nothing warns you that it is wrong. Bring one vector into the other's frame first.</div>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen">
+<li><b>Two frames</b><span>Frame A in gray, frame B in red, green and blue, and one or two vectors that never move.</span></li>
+<li><b>Play</b><span>Turns frame B about one of its own axes, 30° per second.</span></li>
+<li><b>Components, Dot, Cross</b><span>The live arithmetic in frame A, in frame B, and with the frames mixed.</span></li>
+<li><b>As the frame turns</b><span>The same numbers plotted over one full turn of frame B.</span></li>
+<li><b>Is it a proper frame?</b><span>Checks for unit length, right angles and handedness.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<ol class="steps">
+<li class="step" data-do="[data-preset=one];[data-pane=comp];[data-q=comp]"><h4>Two columns, one arrow</h4><p>The example from the notes: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>A</mi></msub></math> is (1, 0, 0) and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>B</mi></msub></math> is (0, 1, 0).</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Can these stand for the same vector? What does that say about the two frames?</span></p>
+<div class="watch">They can. The arrow lies along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math>, and it also lies along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></math>, because those two axes point the same way. Play turns frame B. After a quarter turn <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>B</mi></msub></math> is (1, 0, 0), and the arrow has not moved.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=star];[data-pane=comp];[data-q=len]"><h4>Look at a star</h4><p>A unit vector toward a star, and a sensor frame that is turned some way or other.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">All three components in frame B will change while it turns, or only some? And the length?</span></p>
+<div class="watch">The turn is about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub></math>, so the third component stays at 0.214 and the other two trade back and forth. The length is 1 all the time. A star tracker that reports a direction with another length has a problem.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=dot];[data-pane=dot];[data-q=dot]"><h4>A dot product in two frames</h4><p>Two vectors that stand still, and a frame that turns.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Every component in frame B is changing. Will the dot product worked out in frame B change as well?</span></p>
+<div class="watch">No. It is 3.000 in both frames at every instant. It depends only on the two lengths and the angle between the vectors, and no frame appears in those.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=mix];[data-pane=dot];[data-q=dot]"><h4>Mix the frames</h4><p>Now <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> is given in frame A as (0, 2, 0) and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math> in frame B as (0, 1.5, 0).</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">It looks as if they were parallel, with a dot product of 3. Are they?</span></p>
+<div class="watch">No. The two frames are 60° apart, so the vectors are too, and the dot product is 1.5. The mixed product starts at 3 and wanders between −3 and 3 as frame B turns, though nothing about the vectors changes.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=cross];[data-pane=cross];[data-q=cross]"><h4>The cross product</h4><p>Frame B now turns about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math>.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Which component of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> × <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math> in frame B stays constant? Which quantity is the same in both frames?</span></p>
+<div class="watch">The first one, because the turn is about that axis. The length, 1.914, is the same in every frame. The components are not, so an answer without a frame is not an answer.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=left];[data-pane=cross]"><h4>A left-handed frame <span class="tag">Going further</span></h4><p>Someone defined <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub></math> the wrong way round. The axes are still at right angles and one unit long.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Which results will be wrong in this frame: lengths, dot products or cross products?</span></p>
+<div class="watch">Only cross products. They come out exactly opposite, and the purple arrow flips over. The skew matrix has the right-hand rule built in. That is why a frame has to be dextral, not just orthonormal.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="1"><p class="qq">The catalog lists a star at (0, 1, 0). Your star tracker reports the same star at (0.6, 0, 0.8). What do you conclude?</p><div class="opts"><button class="btn opt" type="button"><span>One of the two must be wrong.</span></button><button class="btn opt" type="button"><span>The sensor frame and the catalog frame point in different directions.</span></button><button class="btn opt" type="button"><span>The star has moved.</span></button></div><p class="why" hidden><b class="verdict"></b>Both columns have length 1, so both can be the same direction written in two frames. The difference between them is what tells you the attitude.</p></div>
+<div class="quiz" data-ans="2"><p class="qq">Which of these is the same in every frame?</p><div class="opts"><button class="btn opt" type="button"><span>The first component of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> × <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math>.</span></button><button class="btn opt" type="button"><span>The sum of the three components of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math>.</span></button><button class="btn opt" type="button"><span>The length of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> × <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math>.</span></button></div><p class="why" hidden><b class="verdict"></b>Lengths and angles belong to the vectors. Single components, and sums of them, belong to the frame.</p></div>
+<div class="quiz" data-ans="0"><p class="qq">You get <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> × <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math> in frame A from one program and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>u</mi><mo accent="true">‾</mo></mover></math> × <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> in frame A from another. How do they compare?</p><div class="opts"><button class="btn opt" type="button"><span>Same length, every sign reversed.</span></button><button class="btn opt" type="button"><span>They are the same.</span></button><button class="btn opt" type="button"><span>One is the transpose of the other.</span></button></div><p class="why" hidden><b class="verdict"></b>Swapping the two vectors reverses the cross product. In matrix form this is the sign change of the skew matrix when you transpose it.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>One habit to form now</h4><p>Whenever you write a column matrix, write the name of its frame with it. Most errors in this course go back to a column whose frame was never written down.</p>
+<h4>Common mistakes</h4><ul><li>Multiplying columns from two frames.</li><li>Giving the components of a cross product without naming the frame.</li><li>Losing the sign when the order of a cross product is reversed.</li><li>Assuming that a body frame lies along the principal axes. It does not have to.</li></ul>
+<h4>Reading</h4><p>Hughes, Ch. 1 and 2 (pp. 1 to 8) and App. B.1 and B.2 (pp. 522 to 526). The matrix that takes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>A</mi></msub></math> to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>v</mi><mi>B</mi></msub></math> comes in Lesson A3: see the <a href="../attitude-parameter-explorer/">Attitude Parameter Explorer</a>.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
+</body>
+</html>

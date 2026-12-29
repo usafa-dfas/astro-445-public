@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rigid Body Motion Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console, like the other lesson apps. Control rail | the inertial view beside the view from the mass center or the equations, over a history strip | analysis rail */
+:root {
+  --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --good: #1b8655; --warn: #b86e00; --bad: #cc2b26; --hull: #c5ccd4; --hull-alt: #2c3540; --metal: #39424d; --axis: #6a7582; --accent: #c97a00; --on-accent: #1a1305; --omega: #2257c2; --hvec: #c97a00; --torque: #cc2b26; --orig: #08808f; --coup: #7340c2; --run1: #cc2b26; --run2: #1b8655;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --torque: #ff5d51; --orig: #35c3cc; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --torque: #ff5d51; --orig: #35c3cc; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; color-scheme: dark; }
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nt { text-transform: none; letter-spacing: 0; }
+h2 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+.ob { position: relative; display: inline-block; }
+.ob::after { content: ""; position: absolute; left: .1em; right: .02em; top: .2em; border-top: .07em solid currentColor; pointer-events: none; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: ""; position: absolute; left: 52%; top: .06em; width: .18em; height: .18em; border-radius: 50%; transform: translateX(-50%); background: currentColor; pointer-events: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 44px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.pill[data-s="good"] { color: var(--good); border-color: var(--good); }
+.pill[data-s="bad"] { color: var(--bad); border-color: var(--bad); }
+.pill[data-s="warn"] { color: var(--warn); border-color: var(--warn); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+.view3d, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 64%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.phase-chip[data-p="good"] { color: var(--good); border-color: var(--good); }
+.phase-chip[data-p="bad"] { color: var(--bad); border-color: var(--bad); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c, var(--ink)); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.v { grid-column: 1 / -1; margin-top: -3px; }
+.kv .em { color: var(--good); font-weight: 500; }
+.kv .warnv { color: var(--bad); font-weight: 500; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+
+table.runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.runs th { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 5px 6px; line-height: 1.15; }
+table.runs th:first-child { text-align: left; padding-left: 0; }
+table.runs td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 4px 0 4px 6px; border-top: 1px solid var(--rule); }
+table.runs td:first-child { font-family: var(--f-ui); font-size: 13.5px; font-weight: 600; text-align: left; padding-left: 0; color: var(--c); }
+table.runs td.bad { color: var(--bad); }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 340px; }
+  .tclock { margin-left: 0; }
+  .stage, .history, .hist-head { min-width: 0; } #histTabs { max-width: 100%; overflow-x: auto; }
+  .legend { flex-direction: row; flex-wrap: wrap; top: 48px; right: 10px; gap: 4px; }
+  .viewport:has(.legend) .view3d, .viewport:has(.legend) .labels { top: var(--leg, 82px); height: calc(100% - var(--leg, 82px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.analysis .group { align-content: start; } .analysis .group > * { align-self: start; }
+@media (max-width: 760px) { .views { grid-template-rows: 400px 460px; } .viewport { --leg: 76px; } }
+h2 .sym { text-transform: none; }
+.mats { position: absolute; inset: 44px 0 0; overflow: auto; padding: 4px 14px 14px; display: grid; align-content: start; gap: 9px; scrollbar-width: thin; }
+.mats .pt { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.bstep { border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px 8px; background: var(--panel); display: grid; gap: 5px; } .bstep.ok { border-color: var(--good); } .bstep.no { border-color: var(--bad); }
+.bt { font-size: 14px; } .bf { font-size: 13.5px; color: var(--muted); line-height: 1.4; } .be { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 2px 0; }
+.mx { display: inline-grid; grid-template-columns: repeat(var(--nc, 3), minmax(44px, auto)); gap: 2px 5px; padding: 3px 7px; border-left: 1.6px solid var(--ink); border-right: 1.6px solid var(--ink); border-radius: 7px; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; } .mx .z { color: var(--muted); }
+.chip.key { cursor: default; } .stack { display: grid; gap: 10px; } .stack[hidden] { display: none; }
+.pt2 { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pt2 th { font-weight: 500; color: var(--muted); text-align: right; padding: 2px 5px; } .pt2 td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 3px 5px; border-top: 1px solid var(--rule); white-space: nowrap; } .pt2 th:first-child, .pt2 td:first-child { text-align: left; font-family: var(--f-ui); font-size: 14px; } .pt2 tr.sum td { border-top: 1.5px solid var(--ink); font-weight: 600; }
+.panecap { left: 12px; right: 12px; bottom: 10px; font-size: 13px; color: var(--muted); } .chip[hidden], .panecap[hidden], .view3d[hidden], .mats[hidden] { display: none; }
+.eqn { font-size: 15px; } .trow { display: grid; grid-template-columns: minmax(70px, auto) minmax(90px, 1fr); gap: 0 10px; align-items: baseline; font-size: 14px; } .trow .tv { font-family: var(--f-num); font-size: 14px; text-align: right; } .trow .tn { grid-column: 1 / -1; font-size: 13px; color: var(--muted); line-height: 1.25; }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson A8 · Rigid body equations of motion</div>
+      <h1>Rigid Body Motion Explorer</h1>
+    </div>
+    <p class="lede">Push a spacecraft off center and it moves and turns at the same time. <b>Separate the two motions</b>, see that the mass center does not care where you push, and find out <b>what it costs</b> to write the equations about any other point.</p>
+    <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the view</dd>
+            <dt><kbd>E</kbd></dt><dd>Next pane</dd>
+            <dt>Left view</dt><dd>Drag to pan, scroll to zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="center">Through the middle<small>it only moves</small></button>
+        <button class="btn" type="button" data-preset="off">Off center<small>it also turns</small></button>
+        <button class="btn" type="button" data-preset="bolt">Bolted thruster<small>force turns too</small></button>
+        <button class="btn" type="button" data-preset="drift">No force<small>drift and spin</small></button>
+        <button class="btn" type="button" data-preset="split">Comes apart<small>push from inside</small></button>
+        <button class="btn" type="button" data-preset="origin">Wrong origin<small>App. B</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>The push</h2>
+      <div class="slider">
+        <label for="FR">Force<span class="u">N</span></label>
+        <input type="range" id="FR" min="0" max="100" step="1" aria-label="Force slider">
+        <input type="number" id="FN" min="0" step="any" aria-label="Force">
+      </div>
+      <div class="slider">
+        <label for="beR">Angle<span class="u">deg</span></label>
+        <input type="range" id="beR" min="-180" max="180" step="1" aria-label="Direction of the force slider">
+        <input type="number" id="beN" step="any" aria-label="Direction of the force">
+      </div>
+      <div class="slider">
+        <label for="p1R">At <span class="sym">b̂</span><sub class="n">1</sub><span class="u">m</span></label>
+        <input type="range" id="p1R" min="-2" max="2" step="0.05" aria-label="Point of the force along body axis 1 slider">
+        <input type="number" id="p1N" step="any" aria-label="Point of the force along body axis 1">
+      </div>
+      <div class="slider">
+        <label for="p2R">At <span class="sym">b̂</span><sub class="n">2</sub><span class="u">m</span></label>
+        <input type="range" id="p2R" min="-2" max="2" step="0.05" aria-label="Point of the force along body axis 2 slider">
+        <input type="number" id="p2N" step="any" aria-label="Point of the force along body axis 2">
+      </div>
+      <div class="slider">
+        <label for="tbR">Off at<span class="u">s</span></label>
+        <input type="range" id="tbR" min="0" max="14" step="0.1" aria-label="Time at which the force stops slider">
+        <input type="number" id="tbN" min="0" step="any" aria-label="Time at which the force stops">
+      </div>
+      <div class="row"><span class="lbl">Direction fixed in</span><div class="seg" role="group" aria-label="Direction of the force is fixed in" id="fixSeg"><button class="btn" type="button" data-fix="space">Space</button><button class="btn" type="button" data-fix="body">Body</button></div></div>
+      <p class="note">The point is measured from the mass center and always moves with the body.</p>
+    </section>
+
+    <section class="group">
+      <h2>Before the push</h2>
+      <div class="slider">
+        <label for="VR">Speed<span class="u">m/s</span></label>
+        <input type="range" id="VR" min="0" max="5" step="0.1" aria-label="Starting speed of the mass center slider">
+        <input type="number" id="VN" step="any" aria-label="Starting speed of the mass center">
+      </div>
+      <div class="slider">
+        <label for="w0R">Rate<span class="u">rad/s</span></label>
+        <input type="range" id="w0R" min="-2" max="2" step="0.05" aria-label="Starting rate slider">
+        <input type="number" id="w0N" step="any" aria-label="Starting rate">
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Your origin O <span class="unit">from the mass center</span></h2>
+      <div class="slider">
+        <label for="o1R">Along <span class="sym">b̂</span><sub class="n">1</sub><span class="u">m</span></label>
+        <input type="range" id="o1R" min="-2" max="2" step="0.05" aria-label="Origin along body axis 1 slider">
+        <input type="number" id="o1N" step="any" aria-label="Origin along body axis 1">
+      </div>
+      <div class="slider">
+        <label for="o2R">Along <span class="sym">b̂</span><sub class="n">2</sub><span class="u">m</span></label>
+        <input type="range" id="o2R" min="-2" max="2" step="0.05" aria-label="Origin along body axis 2 slider">
+        <input type="number" id="o2N" step="any" aria-label="Origin along body axis 2">
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Body</h2>
+      <div class="slider">
+        <label for="mR">Mass<span class="u">kg</span></label>
+        <input type="range" id="mR" min="10" max="1000" step="10" aria-label="Mass slider">
+        <input type="number" id="mN" min="0.01" step="any" aria-label="Mass">
+      </div>
+      <div class="slider">
+        <label for="aR">Length<span class="u">m</span></label>
+        <input type="range" id="aR" min="0.5" max="6" step="0.1" aria-label="Length slider">
+        <input type="number" id="aN" min="0.01" step="any" aria-label="Length">
+      </div>
+      <div class="slider">
+        <label for="bR">Width<span class="u">m</span></label>
+        <input type="range" id="bR" min="0.5" max="6" step="0.1" aria-label="Width slider">
+        <input type="number" id="bN" min="0.01" step="any" aria-label="Width">
+      </div>
+      <div class="row"><span class="lbl">Comes apart</span><div class="seg" role="group" aria-label="Does the body come apart" id="splitSeg"><button class="btn" type="button" data-split="0">No</button><button class="btn" type="button" data-split="1">Yes</button></div></div>
+      <div class="stack" id="splitBox">
+      <div class="slider">
+        <label for="tsR">At time<span class="u">s</span></label>
+        <input type="range" id="tsR" min="0" max="14" step="0.1" aria-label="Time of separation slider">
+        <input type="number" id="tsN" min="0" step="any" aria-label="Time of separation">
+      </div>
+      <div class="slider">
+        <label for="dvR">Each half<span class="u">m/s</span></label>
+        <input type="range" id="dvR" min="0" max="2" step="0.05" aria-label="Separation speed of each half slider">
+        <input type="number" id="dvN" min="0" step="any" aria-label="Separation speed of each half">
+      </div>
+        <p class="note">A spring between the halves. Any push from outside ends at the separation at the latest.</p>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-chk="twin"> <span>Twin, pushed through its mass center</span></label>
+        <label class="check"><input type="checkbox" data-chk="pathc"> <span>Path of the mass center</span></label>
+        <label class="check"><input type="checkbox" data-chk="patho"> <span>Path of O</span></label>
+        <label class="check"><input type="checkbox" data-chk="ghosts"> <span>Earlier positions</span></label>
+        <label class="check"><input type="checkbox" data-chk="grid"> <span>Grid</span></label>
+        <label class="check"><input type="checkbox" data-chk="labels"> <span>Labels</span></label>
+        <label class="check"><input type="checkbox" data-chk="along"> <span>Left view travels at the starting speed</span></label>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
+        <canvas id="cvA" class="view3d" aria-label="The body and the path of its mass center, seen from the inertial frame"></canvas>
+        <div class="overlay vtitle">Inertial frame <span class="sym">F<sub>A</sub></span></div>
+        <div class="overlay legend">
+          <span class="chip key" style="--sw:var(--hvec)"><span class="sw"></span><span>Mass center</span></span>
+          <span class="chip key" id="keyO" style="--sw:var(--orig)"><span class="sw"></span><span>O</span></span>
+          <span class="chip key" id="keyT" style="--sw:var(--good)"><span class="sw"></span><span>Twin</span></span>
+        </div>
+        <div class="overlay viewbar"><button class="btn" type="button" id="fitBtn">Fit</button></div>
+        <div class="overlay panecap" id="viewNote">This view travels at the starting speed. It does not speed up or turn, so it is still inertial.</div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <canvas id="cvB" class="view3d" aria-label="The same motion, seen by someone who rides on the mass center without turning"></canvas>
+        <div class="mats" id="mats"></div>
+        <div class="overlay vtitle" id="paneTitle"></div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg"><button class="btn" type="button" data-pane="ride">Ride along</button><button class="btn" type="button" data-pane="eq">Two origins</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-1" max="1.5" step="0.01" aria-label="Speed relative to real time">
+        <input type="number" id="speedN" step="any" aria-label="Speed, times real time" title="Type a speed, times real time"><span class="speedX" aria-hidden="true">×</span>
+      </div>
+      <span class="phase-chip" id="phaseChip"></span>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0.0</span> s</div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="v">Velocities</button>
+          <button class="btn" type="button" data-q="w">Rate</button>
+          <button class="btn" type="button" data-q="h">Angular momentum</button>
+          <button class="btn" type="button" data-q="terms">Equation about O</button>
+          <button class="btn" type="button" data-q="T">Energy</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="History plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Mass center</dt>
+          <dd>The average position of the mass. A force on the body moves this point as if all the mass were there.</dd>
+          <dt>Rigid body</dt>
+          <dd>A body whose points keep their distances. Seen from the body frame, nothing in it moves.</dd>
+          <dt>Linear momentum</dt>
+          <dd><span class="sym">p̄</span> = mass times the velocity of the mass center.</dd>
+          <dt>Angular momentum about a point</dt>
+          <dd>The sum of position × momentum over all the mass, with positions measured from that point.</dd>
+          <dt>Torque about a point</dt>
+          <dd>The sum of position × force, with positions measured from the same point.</dd>
+          <dt>First moment of inertia</dt>
+          <dd><span class="sym">c̄</span> = <span class="sym">m r̄<sub>c</sub></span>. It is zero when the origin is the mass center.</dd>
+          <dt>Internal force</dt>
+          <dd>A force between two parts of the same body. Internal forces come in equal and opposite pairs, so they drop out of the totals.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Moving</h2>
+      <dl class="kv">
+        <dt>Mass center</dt><dd class="v"><span id="oR"></span><span class="u">m</span></dd>
+        <dt>Velocity</dt><dd class="v"><span id="oV"></span><span class="u">m/s</span></dd>
+        <dt>Acceleration <span class="sym">f̄</span>/<span class="sym">m</span></dt><dd class="v"><span id="oA"></span><span class="u">m/s²</span></dd>
+        <dt>Momentum <span class="sym">p̄</span></dt><dd class="v"><span id="oP"></span><span class="u">kg·m/s</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Turning</h2>
+      <dl class="kv">
+        <dt>Angle</dt><dd><span id="oTh"></span></dd>
+        <dt>Rate <span class="sym">ω</span></dt><dd><span id="oW"></span><span class="u">rad/s</span></dd>
+        <dt>Angular acceleration</dt><dd><span id="oAl"></span><span class="u">rad/s²</span></dd>
+        <dt>Moment of inertia</dt><dd><span id="oI"></span><span class="u">kg·m²</span></dd>
+        <dt>Torque about the mass center</dt><dd><span id="oG"></span><span class="u">N·m</span></dd>
+        <dt><span class="sym">h<sub>c</sub></span></dt><dd><span id="oH"></span><span class="u">kg·m²/s</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Energy</h2>
+      <dl class="kv">
+        <dt>In the motion of the mass center</dt><dd><span id="oTt"></span><span class="u">J</span></dd>
+        <dt>In the rest of the motion</dt><dd><span id="oTr"></span><span class="u">J</span></dd>
+        <dt>Work done by the push</dt><dd><span id="oWk"></span><span class="u">J</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Checks worth running</h2>
+      <ul class="checklist" id="checks"></ul>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div><div class="lab">Translation</div><div class="box"><i>m</i> d²<i>R̄<sub>c</sub></i>/d<i>t</i>² = <i>f̄</i></div></div>
+        <div><div class="lab">Rotation, with the origin at the mass center</div><div class="box">d<i>h̄<sub>c</sub></i>/d<i>t</i> = <i>ḡ<sub>c</sub></i></div></div>
+        <div><div class="lab">Rotation, with any origin O in the body</div><div>d<i>h̄<sub>O</sub></i>/d<i>t</i> + <i>m Ṙ<sub>O</sub></i> × (<i><span class="ob">ω</span></i> × <i>r̄<sub>c</sub></i>) = <i>ḡ<sub>O</sub></i></div></div>
+        <p class="note" style="font-family:var(--f-ui)">All derivatives are taken in the inertial frame. The motion here stays in the plane of the page, so that every torque and every angular momentum is one number. The body is a uniform box, with moment of inertia <i>m</i>(<i>a</i>² + <i>b</i>²)/12. Fixed-step RK4.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-4) return sci(x, 2);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+const SYM = (s) => `<span class="sym">${s}</span>`;
+const OB = (s) => `<span class="sym"><span class="ob">${s}</span></span>`;
+const DOT = (s) => `<span class="sym"><span class="ac">${s}</span></span>`;
+const fcx = (z, d = 3) => `${fx(z.re, d)} ${z.im < 0 ? '−' : '+'} ${fx(Math.abs(z.im), d)}j`;
+const fpm = (z, d = 3) => `${fx(z.re, d)} ± ${fx(Math.abs(z.im), d)}j`;
+
+/* quaternion helpers, [w, x, y, z], active rotation body -> inertial */
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (a) => [a[0], -a[1], -a[2], -a[3]];
+const qaa = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax * s, ay * s, az * s]; };
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+/* =========================================================
+   Physics: translation and rotation of a rigid body in a plane, Lesson A8
+   ========================================================= */
+/* Everything moves in the plane of the page, and the third axis points at the reader, so torques and angular momenta are single numbers. */
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k], mag = (a) => Math.hypot(a[0], a[1]);
+const crossZ = (a, b) => a[0] * b[1] - a[1] * b[0], spinX = (w, r) => [-w * r[1], w * r[0]];
+const turn = (a, u) => { const c = Math.cos(a), s = Math.sin(a); return [c * u[0] - s * u[1], s * u[0] + c * u[1]]; };
+
+/* =========================================================
+   State
+   ========================================================= */
+/* box of length a and width b; force F at angle be, applied at p1, p2 from the mass center; the chosen origin O sits at o1, o2 from the mass center */
+const S = { m: 100, a: 3, b: 1.6, V: 0, w0: 0, F: 20, be: 90, fix: 'space', p1: 0, p2: 0, tb: 4, o1: 0, o2: 0, split: false, ts: 6, dv: 0.3, pane: 'ride', speed: 1, tEnd: 14, playing: false,
+  show: { twin: true, pathc: true, patho: true, ghosts: true, grid: true, labels: true, along: false } };
+const inertia = () => S.m * (S.a * S.a + S.b * S.b) / 12;
+/* Y: mass center (2), its velocity (2), attitude angle, rate, work done by the force */
+const NY = 7;
+let Y = new Float64Array(NY), Z = new Float64Array(4), simT = 0, hStep = 0.01, D = {}, half = null;
+const burnEnd = () => (S.split ? Math.min(S.tb, S.ts) : S.tb), isOn = () => simT < burnEnd() - 1e-9 && S.F !== 0;
+const force = (th) => { const u = turn(S.be * D2R, [S.F, 0]); return S.fix === 'space' ? u : turn(th, u); };
+function deriv(y, on) {
+  const f = on ? force(y[4]) : [0, 0], p = turn(y[4], [S.p1, S.p2]), g = crossZ(p, f), vp = add([y[2], y[3]], spinX(y[5], p));
+  return [y[2], y[3], f[0] / S.m, f[1] / S.m, y[5], g / inertia(), f[0] * vp[0] + f[1] * vp[1]];
+}
+function rk4(h) {
+  const on = isOn(), ad = (k, f) => Y.map((v, i) => v + f * k[i]), k1 = deriv(Y, on), k2 = deriv(ad(k1, h / 2), on), k3 = deriv(ad(k2, h / 2), on), k4 = deriv(ad(k3, h), on);
+  for (let i = 0; i < NY; i++) Y[i] += h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+  /* the twin: the same mass and the same force, but aimed through its mass center, so it never turns */
+  const f = on ? mul(force(0), 1 / S.m) : [0, 0]; Z[0] += Z[2] * h + f[0] * h * h / 2; Z[1] += Z[3] * h + f[1] * h * h / 2; Z[2] += f[0] * h; Z[3] += f[1] * h;
+  simT += h;
+}
+/* steps end exactly at the cutoff and at the separation */
+function step(end) {
+  let h = Math.min(hStep, end - simT); const tb = burnEnd(); if (simT < tb - 1e-9 && simT + h > tb) h = tb - simT;
+  if (S.split && !half && simT + h >= S.ts - 1e-9) h = Math.max(0, S.ts - simT);
+  if (h > 0) rk4(h);
+  if (S.split && !half && simT >= S.ts - 1e-9) half = { t: simT, th: Y[4], w: Y[5] };
+}
+function advance(dt) { const end = simT + dt; while (simT < end - 1e-9) { step(end); sample(false); } now(); }
+/* after the separation: each half has mass m/2, keeps the rate, and leaves at +-dv along b1, on top of the velocity it had */
+function halves(t) {
+  if (!half) return null; const e = turn(half.th, [S.a / 4, 0]), u = turn(half.th, [S.dv, 0]), v = add(spinX(half.w, e), u);
+  return [1, -1].map((s) => ({ r: mul(add(e, mul(v, t - half.t)), s), v: mul(v, s), th: half.th + half.w * (t - half.t) }));
+}
+/* h_c and h_O and every term of the rotational equation about O */
+function measure() {
+  const m = S.m, I = inertia(), on = isOn(), th = Y[4], w = Y[5], v = [Y[2], Y[3]], f = on ? force(th) : [0, 0], p = turn(th, [S.p1, S.p2]), o = turn(th, [S.o1, S.o2]), rc = mul(o, -1), gc = crossZ(p, f);
+  const vO = add(v, spinX(w, o)), wr = spinX(w, rc), al = gc / I, ac = mul(f, 1 / m), hO = I * w + m * crossZ(rc, v), dhO = I * al + m * (crossZ(wr, v) + crossZ(rc, ac)), extra = m * crossZ(vO, wr), gO = crossZ(sub(p, o), f);
+  const H = halves(simT); let hc = I * w, P = mul(v, m), T = 0.5 * m * (v[0] ** 2 + v[1] ** 2) + 0.5 * I * w * w;
+  if (H) { const Ih = m / 2 * ((S.a / 2) ** 2 + S.b * S.b) / 12; hc = 0; P = [0, 0]; T = 0; H.forEach((q) => { const va = add(v, q.v); hc += Ih * w + m / 2 * crossZ(q.r, q.v); P = add(P, mul(va, m / 2)); T += 0.25 * m * (va[0] ** 2 + va[1] ** 2) + 0.5 * Ih * w * w; }); }
+  return { I, on, th, w, R: [Y[0], Y[1]], v, f, p, o, rc, gc, vO, wr, al, ac, hO, dhO, extra, gO, H, hc, P, T };
+}
+function now() { D = measure(); }
+
+/* =========================================================
+   History
+   ========================================================= */
+/* history: one time column and named value columns; when full, every other sample is dropped */
+const HCAP = 16000;
+const HI = { n: 0, dt: 0.05, last: -Infinity, t: new Float64Array(HCAP), q: {} };
+function histReset(dt) { HI.n = 0; HI.last = -Infinity; HI.dt = dt; }
+function histPush(t, vals, force) {
+  if (!force && t - HI.last < HI.dt - 1e-9) return;
+  if (HI.n >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < HI.n; i += 2, j++) { HI.t[j] = HI.t[i]; for (const k in HI.q) HI.q[k][j] = HI.q[k][i]; }
+    HI.n = j; HI.dt *= 2;
+  }
+  const i = HI.n++; HI.t[i] = t; HI.last = t;
+  for (const k in vals) { if (!HI.q[k]) HI.q[k] = new Float32Array(HCAP); HI.q[k][i] = vals[k]; }
+}
+function histIndex(t) { let lo = 0, hi = HI.n; while (lo < hi) { const m = (lo + hi) >> 1; if (HI.t[m] < t) lo = m + 1; else hi = m; } const i = Math.min(lo, HI.n - 1); return i > 0 && Math.abs(HI.t[i - 1] - t) < Math.abs(HI.t[i] - t) ? i - 1 : i; }
+const plotCv = el('plot'), PL = { q: '', hoverX: null };
+plotCv.addEventListener('pointermove', (e) => { PL.hoverX = e.offsetX; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; });
+/* TABS[q] = { unit, d, y0?, y1?, log?, series: [[column, color name, legend html, tip name, dash?]] } */
+function drawHistory(tEnd) {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel), info = TABS[PL.q];
+  if (!COL.ink || !info || W < 120 || H < 70) return;
+  const ser = info.series.filter((s) => HI.q[s[0]]);
+  let mn = Infinity, mx = -Infinity;
+  ser.forEach((s) => { const a = HI.q[s[0]]; for (let i = 0; i < HI.n; i++) { const v = a[i]; if (!isFinite(v) || (info.log && !(v > 0))) continue; if (v < mn) mn = v; if (v > mx) mx = v; } });
+  (info.lines ? info.lines() : []).forEach((q) => { if (isFinite(q[0])) { mn = Math.min(mn, q[0]); mx = Math.max(mx, q[0]); } });
+  if (!isFinite(mn)) { mn = info.log ? 1e-3 : 0; mx = 1; }
+  let y0, y1;
+  if (info.log) { y0 = Math.max(info.floor || 1e-9, Math.pow(10, Math.floor(Math.log10(mn)))); y1 = Math.pow(10, Math.ceil(Math.log10(mx) + 0.02)); if (y1 / y0 < 100) y0 = y1 / 100; }
+  else { let sp = mx - mn; if (sp < 1e-9) sp = Math.max(Math.abs(mx) * 0.2, 1e-3); y0 = info.y0 !== undefined ? info.y0 : mn - 0.1 * sp; y1 = info.y1 !== undefined ? info.y1 : mx + 0.12 * sp; }
+  const A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: 0, x1: Math.max(simT, tEnd, 1e-3), y0, y1, xlab: 't, s', ylab: info.unit, log: info.log ? 'y' : '' });
+  ctx.save(); ctx.beginPath(); ctx.rect(A.l, A.t, A.pw, A.ph); ctx.clip();
+  (info.lines ? info.lines() : []).forEach((q) => { const y = Math.round(A.Y(q[0])) + 0.5; ctx.strokeStyle = COL[q[1]]; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(A.l, y); ctx.lineTo(A.l + A.pw, y); ctx.stroke(); ctx.setLineDash([]); });
+  ser.forEach((s) => drawCurve(ctx, A, HI.t, HI.q[s[0]], HI.n, COL[s[1]], 1.8, s[4]));
+  const xc = Math.round(A.X(simT)) + 0.5;
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, A.t); ctx.lineTo(xc, A.t + A.ph); ctx.stroke(); ctx.setLineDash([]);
+  if (PL.hoverX !== null && PL.hoverX >= A.l && PL.hoverX <= A.l + A.pw && HI.n) {
+    const i = histIndex((PL.hoverX - A.l) / A.pw * Math.max(simT, tEnd, 1e-3)), x = A.X(HI.t[i]);
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, A.t); ctx.lineTo(Math.round(x) + 0.5, A.t + A.ph); ctx.stroke();
+    drawTip(ctx, A, x, [[`t ${fx(HI.t[i], 2)} s`, COL.ink]].concat(ser.map((s) => [`${s[3]} ${info.log ? fg(HI.q[s[0]][i], 3) : fs(HI.q[s[0]][i], info.d)}`, COL[s[1]]])));
+  }
+  ctx.restore();
+}
+function setLegend() { el('hlegs').innerHTML = TABS[PL.q].series.map((s) => `<span class="hleg"><span class="ln${s[4] ? ' dash' : ''}" style="--c:var(--${s[1]})"></span>${s[2]}</span>`).join('') + (TABS[PL.q].extra || ''); }
+const TABS = {
+  v: { unit: 'm/s', d: 3, series: [['vx', 'run1', `<span>mass center, along ${SYM('â')}<sub class="n">1</sub></span>`, 'v1'], ['vy', 'run2', `<span>along ${SYM('â')}<sub class="n">2</sub></span>`, 'v2'], ['ox', 'run1', `<span>point O</span>`, 'O1', [5, 5]], ['oy', 'run2', '', 'O2', [5, 5]]] },
+  w: { unit: 'rad/s', d: 4, series: [['w', 'omega', `<span>turning rate ${SYM('ω')}</span>`, 'ω']] },
+  h: { unit: 'kg·m²/s', d: 2, series: [['hc', 'hvec', '<span>about the mass center</span>', 'h_c'], ['hO', 'orig', '<span>about O</span>', 'h_O']] },
+  terms: { unit: 'N·m', d: 3, series: [['dhO', 'orig', `<span>d${SYM('h<sub>O</sub>')}/dt</span>`, 'dh_O/dt'], ['ex', 'coup', '<span>extra term</span>', 'extra'], ['gO', 'torque', `<span>torque about O</span>`, 'g_O', [6, 4]]] },
+  T: { unit: 'J', d: 2, series: [['Tt', 'run1', '<span>of the motion of the mass center</span>', 'moving'], ['Tr', 'omega', '<span>of the turning</span>', 'turning'], ['TT', 'ink', '<span>total</span>', 'total', [6, 4]]] },
+};
+let start = null, drift = { h: 0, T: 0, eq: 0 }, imp = 0;
+function sample(force_) {
+  const m = measure(), tr = 0.5 * (m.P[0] ** 2 + m.P[1] ** 2) / S.m;
+  histPush(simT, { vx: m.v[0], vy: m.v[1], ox: m.vO[0], oy: m.vO[1], w: m.w, hc: m.hc, hO: m.H ? NaN : m.hO, dhO: m.H ? NaN : m.dhO, ex: m.H ? NaN : m.extra, gO: m.H ? NaN : m.gO, Tt: tr, Tr: m.T - tr, TT: m.T }, force_);
+  drift.eq = Math.max(drift.eq, m.H ? 0 : Math.abs(m.dhO + m.extra - m.gO) / Math.max(1, Math.abs(m.extra)));
+  if (m.H) drift.h = Math.max(drift.h, Math.abs(m.hc - m.I * m.w) / Math.max(1e-9, Math.abs(m.I * m.w)));
+  else if (start) drift.T = Math.max(drift.T, Math.abs(m.T - start.T - Y[6]) / Math.max(1e-9, m.T));
+  if (simT - lastTr >= trDt - 1e-9 || force_) { lastTr = simT; trail.push([simT, ...m.R, ...add(m.R, m.o), m.th]); }
+}
+let trail = [], lastTr = -Infinity, trDt = 0.05;
+
+/* =========================================================
+   Two views: the inertial frame, and riding along with the mass center
+   ========================================================= */
+/* theme: the colors are CSS variables, read here for the canvases and the 3D materials */
+let COL = {};
+function readColors() {
+  const o = {}; ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'good', 'warn', 'bad', 'hull', 'hull-alt', 'metal', 'axis', 'accent', 'on-accent', 'omega', 'hvec', 'torque', 'orig', 'coup', 'run1', 'run2'].forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+/* size a canvas to its box, clear it, and return its context in CSS pixels */
+function canvas2d(cv, bg) {
+  const r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+/* axes, grid and tick labels. log: 'x', 'y' or 'xy'; returns the maps from values to pixels */
+function drawAxes(ctx, W, H, a) {
+  const { l, r, t, b } = a.m, pw = W - l - r, ph = H - t - b, lx = /x/.test(a.log || ''), ly = /y/.test(a.log || '');
+  const fr = (v, p, q, lg) => (lg ? (Math.log10(v) - Math.log10(p)) / (Math.log10(q) - Math.log10(p)) : (v - p) / (q - p));
+  const X = (v) => l + fr(v, a.x0, a.x1, lx) * pw, Y = (v) => t + (1 - fr(v, a.y0, a.y1, ly)) * ph;
+  const decades = (p, q, n) => { const o = [], e0 = Math.ceil(Math.log10(p) - 1e-9), e1 = Math.floor(Math.log10(q) + 1e-9), k = Math.max(1, Math.ceil((e1 - e0) / n)); for (let e = e0; e <= e1; e += k) o.push(Math.pow(10, e)); return o; };
+  const p10 = (v) => { const e = Math.round(Math.log10(v)); return e >= -2 && e <= 3 ? String(+v.toPrecision(1)) : '10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const xt = a.xticks ? { v: a.xticks.map((q) => q[0]) } : lx ? { v: decades(a.x0, a.x1, pw / 60) } : ticksOf(a.x0, a.x1, pw / 80);
+  const yt = ly ? { v: decades(a.y0, a.y1, ph / 26) } : ticksOf(a.y0, a.y1, ph / 30);
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  xt.v.forEach((v, i) => ctx.fillText(a.xticks ? a.xticks[i][1] : lx ? p10(v) : fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(ly ? p10(v) : fx(v, yt.d), l - 6, Y(v)));
+  if (!ly && a.y0 < 0 && a.y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(a.ylab || '', 6, 9);
+  if (a.xlab) { if (a.xlabBelow) { ctx.textAlign = 'center'; ctx.fillText(a.xlab, l + pw / 2, t + ph + 28); } else ctx.fillText(a.xlab, 6, t + ph + 12); }
+  return { X, Y, l, t, pw, ph };
+}
+/* a curve from arrays; long ones are thinned to the range within each pixel column */
+function drawCurve(ctx, A, xs, ys, n, color, width, dash) {
+  if (n < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  if (n <= A.pw * 2) for (let i = 0; i < n; i++) { const y = A.Y(ys[i]); if (!isFinite(y)) { pen = false; continue; } if (pen) ctx.lineTo(A.X(xs[i]), y); else { ctx.moveTo(A.X(xs[i]), y); pen = true; } }
+  else {
+    let px = null, lo = 0, hi = 0, ly = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(A.X(xs[i])), y = A.Y(ys[i]);
+      if (!isFinite(y)) { if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); } px = null; pen = false; continue; }
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); } px = x; lo = hi = y; } else { if (y < lo) lo = y; if (y > hi) hi = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* the readout box that follows the pointer: rows of [text, color] */
+function drawTip(ctx, A, x, rows) {
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const bw = Math.max(...rows.map((q) => ctx.measureText(q[0]).width)) + 16, bh = rows.length * 15 + 8;
+  let bx = x + 10; if (bx + bw > A.l + A.pw) bx = x - 10 - bw;
+  const by = A.t + 4;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; rows.forEach((q, j) => { ctx.fillStyle = q[1]; ctx.fillText(q[0], bx + 8, by + 12 + j * 15); });
+}
+const UI = '600 13px "Barlow Semi Condensed", Arial, sans-serif', MATH = 'italic 16px "STIX Two Text", "Cambria Math", serif';
+function halo(ctx, t, x, y, c, f) { ctx.font = f || MATH; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = COL.view; ctx.strokeText(t, x, y); ctx.fillStyle = c; ctx.fillText(t, x, y); }
+function arrow(ctx, a, b, c, w) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2) return; const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, h = Math.min(5 + 2.6 * w, 0.6 * L), k = 0.42 * h;
+  ctx.strokeStyle = ctx.fillStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(b[0] - 0.8 * h * ux, b[1] - 0.8 * h * uy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(...b); ctx.lineTo(b[0] - h * ux - k * uy, b[1] - h * uy + k * ux); ctx.lineTo(b[0] - h * ux + k * uy, b[1] - h * uy - k * ux); ctx.closePath(); ctx.fill();
+}
+const cam = { z: 1, x: 0, y: 0 };
+let box = [-2, 2, -2, 2];
+/* the inertial view may travel at the starting velocity: it is still inertial */
+const frameAt = (t) => (S.show.along ? [S.V * t, 0] : [0, 0]);
+function drawView(cv, ride) {
+  const { ctx, W, H } = canvas2d(cv, COL.view); if (!COL.ink || W < 60 || H < 60) return;
+  const far = Math.max(S.a, S.b, Math.hypot(S.o1, S.o2) * 2, D.H ? 2 * mag(D.H[0].r) + S.a / 2 : 0), top = ride ? 26 : 92, Hh = H - top;
+  const px = ride ? Math.min(W, Hh) * 0.62 / far : Math.min((W - 60) / (box[1] - box[0]), (Hh - 40) / (box[3] - box[2])) * cam.z, c0 = ride ? D.R : add(frameAt(simT), [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2]);
+  const X = (r) => { const q = sub(r, c0); return [W / 2 + (ride ? 0 : cam.x) + q[0] * px, top + Hh / 2 + (ride ? 0 : cam.y) - q[1] * px]; };
+  if (S.show.grid && !ride) {
+    const g = niceStep(Math.max(box[1] - box[0], box[3] - box[2]) / cam.z, 8), f = frameAt(simT), n = Math.ceil(Math.max(W, H) / px / g) + 1; ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.globalAlpha = 0.7; ctx.beginPath();
+    const bx = Math.round((c0[0] - f[0]) / g) * g + f[0], by = Math.round((c0[1] - f[1]) / g) * g + f[1]; for (let i = -n; i <= n; i++) { const p = X([bx + i * g, by]), q = X([bx, by + i * g]); ctx.moveTo(p[0], 0); ctx.lineTo(p[0], H); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); } ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = COL.muted; ctx.font = MONO; ctx.fillText(`grid ${fg(g, 2)} m`, W - 10, H - (S.show.along ? 46 : 12));
+  }
+  const rect = (r, th, a, b, fill, line, al = 1, dash) => { const P = [[-a / 2, -b / 2], [a / 2, -b / 2], [a / 2, b / 2], [-a / 2, b / 2]].map((q) => X(add(r, turn(th, q)))); ctx.globalAlpha = al; ctx.beginPath(); P.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } ctx.setLineDash(dash || []); ctx.strokeStyle = line; ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
+  const shift = (t, r) => add(r, sub(frameAt(simT), frameAt(t)));
+  if (!ride) {
+    if (S.show.ghosts && !S.split) { let next = 0; trail.forEach((q) => { if (q[0] >= next - 1e-6 && q[0] < simT - 0.02 * S.tEnd) { rect(shift(q[0], [q[1], q[2]]), q[5], S.a, S.b, null, COL.metal, 0.35); next += S.tEnd / 7; } }); }
+    const path = (i, c, d) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.setLineDash(d || []); ctx.beginPath(); trail.forEach((q, k) => { const p = X(shift(q[0], [q[i], q[i + 1]])); if (k) ctx.lineTo(...p); else ctx.moveTo(...p); }); ctx.stroke(); ctx.setLineDash([]); };
+    if (S.show.patho && !D.H && Math.hypot(S.o1, S.o2) > 1e-9) path(3, COL.orig); if (S.show.pathc) path(1, COL.hvec);
+    if (S.show.twin && twinOn()) { const z = [Z[0], Z[1]]; rect(z, 0, S.a, S.b, null, COL.good, 1, [6, 4]); const q = X(z); ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, TAU); ctx.strokeStyle = COL.good; ctx.lineWidth = 2; ctx.stroke(); }
+  } else { ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.beginPath(); [0.33, 0.66, 1].forEach((f) => { const o = X(D.R), r = f * Math.min(W, Hh) * 0.44; ctx.moveTo(o[0] + r, o[1]); ctx.arc(o[0], o[1], r, 0, TAU); }); ctx.stroke(); }
+  if (D.H) D.H.forEach((q) => { rect(add(D.R, q.r), q.th, S.a / 2, S.b, COL.hull, COL.metal); const p = X(add(D.R, q.r)); ctx.fillStyle = COL.metal; ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, TAU); ctx.fill(); });
+  else { rect(D.R, D.th, S.a, S.b, COL.hull, COL.metal); if (S.split) { const e = X(add(D.R, turn(D.th, [0, S.b / 2]))), f = X(add(D.R, turn(D.th, [0, -S.b / 2]))); ctx.strokeStyle = COL.metal; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(...e); ctx.lineTo(...f); ctx.stroke(); ctx.setLineDash([]); } }
+  const o = X(D.R), lb = S.show.labels, bl = Math.max(26, 0.32 * S.a * px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (!D.H) [['b̂₁', 0], ['b̂₂', Math.PI / 2]].forEach(([n, a]) => { const e = turn(D.th + a, [1, 0]), q = [o[0] + bl * e[0], o[1] - bl * e[1]]; arrow(ctx, o, q, COL.ink, 1.6); if (lb) halo(ctx, n, q[0] + 13 * e[0], q[1] - 13 * e[1], COL.ink); });
+  if (D.on) { const at = X(add(D.R, D.p)), L = Math.min(80, 0.3 * Math.min(W, H)), u = mul(D.f, 1 / mag(D.f)), tail = [at[0] - L * u[0], at[1] + L * u[1]]; arrow(ctx, tail, at, COL.torque, 4); if (lb) halo(ctx, 'f̄', tail[0] - 10 * u[0], tail[1] + 12 * u[1], COL.torque); }
+  if (!D.H && Math.hypot(S.o1, S.o2) > 1e-9) { const q = X(add(D.R, D.o)); arrow(ctx, q, o, COL.orig, 2); ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, TAU); ctx.fillStyle = COL.orig; ctx.fill(); if (lb) halo(ctx, 'O', q[0] - 13, q[1] - 11, COL.orig); }
+  ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, TAU); ctx.fillStyle = COL.hvec; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = COL.view; ctx.stroke(); if (lb) halo(ctx, 'mass center', o[0], o[1] + 19, COL.hvec, UI);
+  if (Math.abs(D.w) > 1e-6 && ride) { const r = Math.min(W, Hh) * 0.4, a0 = -0.5, a1 = a0 - Math.sign(D.w) * 0.8; ctx.strokeStyle = COL.omega; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(o[0], o[1], r, a0, a1, D.w > 0); ctx.stroke(); const e = [o[0] + r * Math.cos(a1), o[1] + r * Math.sin(a1)], d = D.w > 0 ? [Math.sin(a1), -Math.cos(a1)] : [-Math.sin(a1), Math.cos(a1)]; arrow(ctx, e, [e[0] + 14 * d[0], e[1] + 14 * d[1]], COL.omega, 2.6); halo(ctx, 'ω', o[0] + (r + 16) * Math.cos((a0 + a1) / 2), o[1] + (r + 16) * Math.sin((a0 + a1) / 2), COL.omega); }
+}
+/* a twin only makes sense for the same push in the same direction */
+const twinOn = () => S.F !== 0 && S.tb > 0 && Math.hypot(S.p1, S.p2) > 1e-9;
+function drawViews() { drawView(el('cvA'), false); if (S.pane === 'ride') drawView(el('cvB'), true); }
+{
+  const cv = el('cvA'); let drag = null;
+  cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; drag = [e.clientX - cam.x, e.clientY - cam.y]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (drag) { cam.x = e.clientX - drag[0]; cam.y = e.clientY - drag[1]; } });
+  ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, () => { drag = null; }));
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.z = clamp(cam.z * Math.exp(-0.0012 * e.deltaY), 0.3, 8); }, { passive: false });
+}
+function fit() { cam.z = 1; cam.x = cam.y = 0; }
+
+/* =========================================================
+   Second pane: the rotational equation about the mass center and about O
+   ========================================================= */
+const num = (x) => { const a = Math.abs(x); return a < 5e-9 ? '0' : a >= 1e4 ? fx(x, 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : a < 1e-3 ? sci(x, 2) : fx(x, a >= 1000 ? 1 : a >= 100 ? 2 : a >= 1 ? 3 : 4); };
+function drawPane() {
+  const b = el('mats'); b.hidden = S.pane !== 'eq'; if (b.hidden) return; let h;
+  if (D.H) h = `<div class="bstep"><div class="bt"><b>Not one rigid body any more</b></div><div class="bf">The two halves move relative to each other, so the equation for a rigid body no longer applies to the whole. The totals still obey the two basic laws: no outside force, no change in the momentum. No outside torque, no change in the angular momentum about the mass center.</div></div>`;
+  else {
+    const row = (n, c, t, v) => `<div class="trow"><span style="color:var(--${c})">${n}</span><span class="tv">${num(v)}</span><span class="tn">${t}</span></div>`, off = Math.hypot(S.o1, S.o2) > 1e-9;
+    h = `<p class="pt">The same body, the same instant, two choices of origin. All numbers in N·m, about the axis that points at you.</p><div class="bstep ok"><div class="bt"><b>Origin at the mass center</b></div><div class="eqn">d${SYM('h̄<sub>c</sub>')}/dt = ${SYM('ḡ<sub>c</sub>')}</div>${row(`d${SYM('h<sub>c</sub>')}/dt`, 'hvec', 'inertia × angular acceleration', D.I * D.al)}${row(SYM('g<sub>c</sub>'), 'torque', 'torque of the push', D.gc)}</div>`;
+    h += `<div class="bstep ${off ? 'no' : ''}"><div class="bt"><b>Origin at O</b>${off ? `, ${fg(Math.hypot(S.o1, S.o2), 3)} m away` : ', which is the mass center right now'}</div><div class="eqn">d${SYM('h̄<sub>O</sub>')}/dt + ${SYM('m Ṙ<sub>O</sub>')} × (${OB('ω')} × ${SYM('r̄<sub>c</sub>')}) = ${SYM('ḡ<sub>O</sub>')}</div>${row(`d${SYM('h<sub>O</sub>')}/dt`, 'orig', 'change of the momentum about O', D.dhO)}${row('extra term', 'coup', `speed of O: ${num(mag(D.vO))} m/s`, D.extra)}${row(SYM('g<sub>O</sub>'), 'torque', 'torque of the push about O', D.gO)}<div class="bf">${off ? (Math.abs(D.extra) > 1e-9 ? `Both equations are right. But here two large numbers have to cancel to leave the small one you want, and the speed of the spacecraft along its path has got into the equation for its attitude.` : 'The extra term is zero at this instant.') : 'Move O away from the mass center to see what it costs.'}</div></div>`;
+  }
+  if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+}
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function verdict() {
+  const C = SYM('m'), off = Math.abs(D.gc) > 1e-9, big = Math.hypot(S.o1, S.o2) > 1e-9;
+  const list = [runLine('hvec', 'Mass center', D.on ? 'speeds up along the force, wherever the force is applied.' : 'moves in a straight line at constant speed, or stays where it is.', D.on ? `${fg(mag(D.ac), 3)} m/s²` : `${fg(mag(D.v), 4)} m/s`), runLine('omega', 'Rotation', D.on ? (off ? 'speeds up, because the force has a moment about the mass center.' : 'does not change. The force has no moment about the mass center.') : Math.abs(D.w) > 1e-9 ? 'goes on at a constant rate.' : 'none.', `${fg(Math.abs(D.w) < 1e-12 ? 0 : D.w, 3)} rad/s`)];
+  if (D.H) return { t: 'Two halves, one mass center', s: 'The halves push each other apart. For every push there is an equal one the other way, so the total momentum cannot change. The mass center of the pair goes on as if nothing had happened.', list: [list[0]], watch: 'The orange path. It has no corner in it.' };
+  if (S.split && !D.on) return { t: 'About to come apart', s: 'At the dashed line the body will separate. A spring inside pushes the two halves apart. No outside force acts.', list, watch: `What the mass center does at t = ${fg(S.ts, 3)} s.` };
+  if (S.pane === 'eq' && big) return { t: 'The same physics, a much worse equation', s: 'The body does not care where you put the origin. The equation does. Away from the mass center it carries a term with the speed of the whole spacecraft in it.', list, watch: 'The size of the extra term next to the torque.' };
+  if (D.on && S.fix === 'body') return { t: 'A thruster that turns with the body', s: `Each equation still holds on its own. But the thruster is bolted on, so the direction of ${SYM('f̄')} depends on the attitude. The path now needs to know about the rotation, through the force.`, list, watch: 'How the path bends as the body turns.' };
+  if (D.on) return off ? { t: 'Pushed off center: it moves and it turns', s: `The mass center does exactly what it would do under a push through the middle. The dashed twin shows that. The offset only adds the rotation.`, list, watch: 'The two mass centers stay together.' } : { t: 'Pushed through the mass center: it only moves', s: 'The force has no moment about the mass center, so there is nothing to change the rotation.', list, watch: 'Move the point of the push and restart.' };
+  return { t: Math.abs(D.w) > 1e-9 ? 'No force: a steady drift and a steady spin' : 'No force', s: `Two motions that know nothing of each other. Every other point of the body goes around the mass center while the mass center goes straight.`, list, watch: big ? 'The path of O next to the path of the mass center.' : 'The view on the right, where only the rotation is left.' };
+}
+function updateReadouts() {
+  const T = (id, v) => { el(id).innerHTML = v; }, chip = el('phaseChip'), pr = (a, d) => a.map((v) => fx(v, d)).join(', ');
+  T('tOut', simT.toFixed(1)); chip.textContent = D.H ? 'Separated' : D.on ? 'Push on' : 'No force'; chip.dataset.p = D.H || D.on ? 'warn' : 'good'; showVerdict(verdict());
+  T('oR', pr(D.R, 3)); T('oV', pr(D.v, 4)); T('oA', pr(D.ac, 4)); T('oP', pr(D.P, 2)); T('oTh', `${fx(D.th * R2D, 1)}°`); T('oW', fx(D.w, 4)); T('oAl', fx(D.al, 4)); T('oI', num(D.I)); T('oG', num(D.gc)); T('oH', num(D.hc));
+  const tt = 0.5 * (D.P[0] ** 2 + D.P[1] ** 2) / S.m; T('oTt', num(tt)); T('oTr', num(D.T - tt)); T('oWk', num(Y[6]));
+  const C = [], same = Math.hypot(Y[0] - Z[0], Y[1] - Z[1]);
+  if (S.fix === 'space' && twinOn()) C.push([same < 1e-6 * Math.max(1, Math.hypot(Y[0], Y[1])) ? 'ok' : 'bad', 'The twin pushed through the middle has the same mass center', `${num(same < 1e-9 ? 0 : same)} m apart`]);
+  if (D.H) { const h0 = D.I * D.w; C.push([mag(sub(D.P, mul(D.v, S.m))) < 1e-9 * (1 + mag(D.P)) ? 'ok' : 'bad', 'The total momentum is the same as before', `${pr(D.P, 2)} kg·m/s`]); C.push([drift.h < 1e-9 ? 'ok' : 'bad', 'So is the angular momentum about the mass center', `${num(h0)} and ${num(D.hc)} kg·m²/s`]); C.push(['na', 'The energy is not', 'the spring did work on both halves']); }
+  else { C.push([drift.T < 1e-6 ? 'ok' : 'bad', 'The energy grows by the work of the force', `largest error ${sci(drift.T * 100, 1)} %`]); C.push([drift.eq < 1e-9 ? 'ok' : 'bad', 'The equation about O balances', 'both sides worked out separately']); }
+  showChecks(C);
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function reset() { Y = new Float64Array([0, 0, S.V, 0, 0, S.w0, 0]); Z = new Float64Array([0, 0, S.V, 0]); simT = 0; half = null; }
+function rebuild() {
+  hStep = clamp(0.02 / Math.max(Math.abs(S.w0) + (Math.abs(S.F) * Math.hypot(S.p1, S.p2) * S.tb) / inertia(), 0.02), 1e-4, 0.02); trDt = S.tEnd / 500;
+  /* a quick run ahead of time finds the area the body will cover */
+  reset(); box = [Infinity, -Infinity, Infinity, -Infinity]; const r = 0.5 * Math.hypot(S.a, S.b) + 0.1, k = hStep; hStep = S.tEnd / 800; const see = (p, q) => { box = [Math.min(box[0], p[0] - q), Math.max(box[1], p[0] + q), Math.min(box[2], p[1] - q), Math.max(box[3], p[1] + q)]; };
+  while (simT < S.tEnd - 1e-9) { const f = frameAt(simT), R = sub([Y[0], Y[1]], f), H = halves(simT); see(R, r); see(add(R, turn(Y[4], [S.o1, S.o2])), 0.1); if (H) H.forEach((q) => see(add(R, q.r), r / 2)); step(S.tEnd); }
+  hStep = k; reset(); now(); start = D; drift = { h: 0, T: 0, eq: 0 }; trail = []; lastTr = -Infinity; histReset(S.tEnd / 2000); sample(true);
+  syncAll(); updateReadouts(); drawPane(); drawViews(); drawHistory(S.tEnd);
+}
+function syncAll() {
+  syncPairs(); speedShow(); press('#fixSeg [data-fix]', 'fix', S.fix); press('#paneSeg [data-pane]', 'pane', S.pane); press('#histTabs [data-q]', 'q', PL.q); press('#splitSeg [data-split]', 'split', S.split ? '1' : '0');
+  $$('[data-chk]').forEach((b) => { b.checked = S.show[b.dataset.chk]; }); el('splitBox').hidden = !S.split; el('cvB').hidden = S.pane !== 'ride'; el('paneTitle').textContent = S.pane === 'ride' ? 'Riding on the mass center' : 'Two origins'; el('viewNote').hidden = !S.show.along; el('keyO').hidden = !(Math.hypot(S.o1, S.o2) > 1e-9 && S.show.patho); el('keyT').hidden = !(twinOn() && S.show.twin); setLegend();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+/* playback, speed, theme, full screen */
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+/* the speed slider is logarithmic; a typed speed is held to its range */
+function speedShow() { el('speedR').value = Math.log10(S.speed); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+/* a slider and a number box for S[key]; the box may go past the slider's ends, down to min */
+const PAIRS = [];
+function pair(key, min, max, onChange) {
+  const r = el(key + 'R'), n = el(key + 'N');
+  const set = (v) => { if (!Number.isFinite(v)) { syncPairs(); return; } S[key] = clamp(v, min, max); onChange(key); };
+  r.addEventListener('input', () => set(+r.value)); n.addEventListener('change', () => set(parseFloat(n.value)));
+  PAIRS.push([r, n, key]);
+}
+function syncPairs() { PAIRS.forEach(([r, n, k]) => { r.value = S[k]; if (document.activeElement !== n || !n.matches(':focus-visible')) n.value = String(+(+S[k]).toFixed(5)); }); }
+const press = (sel, attr, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+/* the "What is happening" card: v = { t: title, s: text, list: [html], watch } */
+let lastV = '';
+function showVerdict(v) {
+  const key = JSON.stringify(v);
+  if (key === lastV) return;
+  lastV = key;
+  el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+  el('vRuns').innerHTML = (v.list || []).map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !(v.list || []).length;
+  el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+}
+const runLine = (color, name, text, now) => `<span class="sw" style="--sw:var(--${color})"></span><span><span class="nm" style="--c:var(--${color})">${name}</span> ${text}${now ? `<span class="now">${now}</span>` : ''}</span>`;
+/* checks: [state 'ok' | 'bad' | 'na', text, detail] */
+function showChecks(items) { el('checks').innerHTML = items.map((it) => `<li data-s="${it[0]}"><span class="mk">${it[0] === 'ok' ? '✓' : it[0] === 'bad' ? '✕' : '·'}</span><span>${it[1]}<span class="sub">${it[2]}</span></span></li>`).join(''); }
+pair('m', 0.01, 1e7, rebuild); ['a', 'b'].forEach((k) => pair(k, 0.01, 1000, rebuild)); pair('V', -1e5, 1e5, rebuild); pair('w0', -20, 20, rebuild); pair('F', 0, 1e6, rebuild); pair('be', -360, 360, rebuild); ['p1', 'p2', 'o1', 'o2'].forEach((k) => pair(k, -1000, 1000, rebuild)); pair('tb', 0, 1e4, rebuild); pair('ts', 0, 1e4, rebuild); pair('dv', 0, 1000, rebuild);
+/* origin: Lesson A8, Appendix B */
+const BASE = { m: 100, a: 3, b: 1.6, V: 0, w0: 0, F: 20, be: 90, fix: 'space', p1: 0, p2: 0, tb: 4, o1: 0, o2: 0, split: false, ts: 6, dv: 0.3, tEnd: 14, speed: 1, pane: 'ride' };
+const PRESETS = {
+  center: { q: 'v' }, off: { p1: 1.2, q: 'w' }, bolt: { p1: 1.2, fix: 'body', tb: 14, F: 12, tEnd: 14, q: 'v' },
+  drift: { F: 0, V: 0.8, w0: 0.9, o1: 1.2, o2: 0.5, q: 'v' }, split: { F: 0, V: 0.5, w0: 0.5, split: true, ts: 5, dv: 0.35, tEnd: 14, q: 'v' },
+  origin: { m: 500, F: 0, V: 7500, w0: 0.1, o1: 0.1, tEnd: 63, speed: 4, pane: 'eq', q: 'terms', along: true },
+};
+const FIRST = 'off';
+function applyPreset(name) { const p = { ...BASE, ...PRESETS[name] }; PL.q = p.q; S.show.along = !!p.along; Object.keys(BASE).forEach((k) => { S[k] = p[k]; }); pastEnd = false; fit(); rebuild(); setPlaying(!reduceMotion); }
+const onSeg = (sel, key, fn) => $$(`${sel} [data-${key}]`).forEach((b) => b.addEventListener('click', () => fn(b.dataset[key])));
+const setPane = (p) => { S.pane = p; syncAll(); drawPane(); };
+onSeg('.controls', 'preset', (n) => applyPreset(n)); onSeg('#paneSeg', 'pane', setPane); onSeg('#histTabs', 'q', (q) => { PL.q = q; syncAll(); }); onSeg('.viewbar', 'view', (v) => fit(v));
+onSeg('.legend', 'show', (k) => { S.show[k] = !S.show[k]; syncAll(); });
+$$('[data-chk]').forEach((b) => b.addEventListener('change', () => { S.show[b.dataset.chk] = b.checked; }));
+el('fitBtn').addEventListener('click', () => fit());
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.tEnd - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click(); else if (k === 'f') fit();
+  else if (k === '0') fit('iso'); else if (k === 't') fit('top'); else if (k === 's') fit('side');
+  else if (k === 'e') { const p = $$('#paneSeg [data-pane]').map((b) => b.dataset.pane); setPane(p[(p.indexOf(S.pane) + 1) % p.length]); }
+});
+$$('[data-chk="along"]').forEach((b) => b.addEventListener('change', rebuild));
+onSeg('#fixSeg', 'fix', (f) => { S.fix = f; rebuild(); }); onSeg('#splitSeg', 'split', (f) => { S.split = f === '1'; rebuild(); });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function applyTheme() { COL = readColors(); el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark'; drawViews(); drawHistory(S.tEnd); }
+COL = readColors(); applyPreset(FIRST); applyTheme();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+let last = performance.now(), roAcc = 0;
+function frame(t) {
+  const dtReal = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.tEnd) { dt = Math.max(0, S.tEnd - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  drawViews(); drawHistory(S.tEnd);
+  roAcc += dtReal; if (roAcc > 0.1) { roAcc = 0; updateReadouts(); drawPane(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__rigid = { S, Y: () => Y, Z: () => Z, D: () => D, advance, rebuild, applyPreset, measure, t: () => simT, drift: () => drift, hist: () => HI, setPlaying };
+})();
+</script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="rigid-body-motion-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson A8 · Rigid body equations of motion</div>
+      <h2 class="ovw-title" id="ovwTitle">Rigid Body Motion Explorer</h2>
+      <div class="ovw-sub">Push a satellite off center and it moves and turns at once. Why can you study the two separately, and what do you have to do to earn that? Builds on Lesson A6.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>Orbits and attitude are taught in separate courses, as if a spacecraft's path and its rotation had nothing to do with each other. But one thruster can change both. <b>What makes it possible to treat them separately, and when does it stop working?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Any motion of a rigid body is a motion of one point plus a rotation about it. Choose the <b>mass center</b> as that point and the equations separate: the total force moves the mass center, and the torque about it changes the rotation. Choose another point and they get tangled up.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>explain why the motion splits into two parts, and why that matters;</li><li>derive both equations from a system of point masses;</li><li>name the assumptions, and the one step that needs a rigid body;</li><li>say why the origin goes to the mass center, and what extra term appears if it does not.</li></ul>
+</section>
+<section id="ov-trans" data-nav="The first equation"><h3>How the mass center moves</h3>
+<p>Treat the satellite as many point masses. Mass <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>n</mi></math> sits at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub><mo>=</mo><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>O</mi></msub><mo>+</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub></mrow></math>, where O is the origin of the body frame. Newton's law for each one includes forces from outside and from the other masses. Add them all up. The internal forces come in equal and opposite pairs and cancel. What remains is</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>m</mi><mspace width="0.167em"></mspace><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><mover><mi>f</mi><mo accent="true">‾</mo></mover><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mi>m</mi></mfrac><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>m</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub></mrow></math></div>
+<p>The mass center moves as if all the mass and all the outside force were there. It does not matter where on the body the force acts. So far nothing has to be rigid. This holds for a cloud of debris too.</p>
+</section>
+<section id="ov-rot" data-nav="The second equation"><h3>How the body turns</h3>
+<p>Do the same with the angular momentum about O, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>O</mi></msub><mo>=</mo><mo>∑</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub><mo>×</mo><msub><mover><mi>p</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub></mrow></math>. With a rigid body, the mass center stands still in the body frame, and Lesson A6 gives its velocity. The result is</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>+</mo><mi>m</mi><mspace width="0.167em"></mspace><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>O</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>×</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>O</mi></msub></mrow></math></div>
+<p>The middle term is a nuisance. It contains the speed of the spacecraft along its orbit. Put O at the mass center, so that <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><mn>0</mn></mrow></math>, and it is gone:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math></div>
+<figure class="fig"><svg viewBox="0 0 600 180" role="img" aria-label="An off-center push equals the same push through the mass center plus a torque"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g transform="translate(120,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><line class="lr" x1="46" y1="86" x2="46" y2="32" marker-end="url(#ah)"/><text x="60" y="72" class="sy fr">f̄</text></g><text x="232" y="88" text-anchor="middle" style="font-size:24px">=</text>
+<g transform="translate(330,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><line class="lr" x1="0" y1="78" x2="0" y2="12" marker-end="url(#ah)"/><text x="14" y="72" class="sy fr">f̄</text></g><text x="430" y="88" text-anchor="middle" style="font-size:24px">+</text>
+<g transform="translate(515,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><path class="lb" d="M 34 -8 A 36 36 0 0 0 -30 -18" style="fill:none" marker-end="url(#ah)"/><text x="0" y="62" text-anchor="middle" class="sy fb">ḡ</text></g>
+<text x="330" y="174" text-anchor="middle" class="tm">moves the mass center</text><text x="515" y="174" text-anchor="middle" class="tm">turns the body</text></svg>
+<figcaption>An off-center push does two jobs, and neither gets in the way of the other.</figcaption></figure>
+<h4>What you have assumed</h4>
+<ul><li>The frame in which you take the derivatives is inertial.</li><li>The mass is constant.</li><li>Internal forces are equal and opposite, and act along the line between the two masses.</li><li>The body is rigid. This is used <b>once</b>, for the mass center standing still in the body frame.</li></ul>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<p>The motion stays in the plane of the page, so every torque and every angular momentum is a single number.</p>
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body, the path of its mass center, and earlier positions. The dashed <b>twin</b> gets the same push through its mass center.</span></li>
+<li><b>Ride along</b><span>The view of someone who travels with the mass center without turning. Only the rotation is left.</span></li>
+<li><b>Two origins</b><span>The rotational equation about the mass center and about your own point O, with live numbers.</span></li>
+<li><b>Comes apart</b><span>A spring inside pushes two halves apart. No outside force acts.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<p>Most steps use a 100 kg satellite, 3 m long and 1.6 m wide.</p>
+<ol class="steps">
+<li class="step" data-do="[data-preset=center];[data-pane=ride];[data-q=v]"><h4>Through the middle</h4><p>A force of 20 N acts through the mass center for 4 s.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">How fast will it move afterward? Will it turn?</span></p>
+<div class="watch">20 × 4 / 100 = 0.8 m/s, and no rotation. The view on the right does not change at all.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=off];[data-pane=ride];[data-q=v]"><h4>Off center</h4><p>The same force for the same time, but 1.2 m from the mass center. The dashed twin repeats step 1.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Some of the push now goes into turning the body. Will its mass center be slower than the twin's?</span></p>
+<div class="watch">No. Both reach 0.8 m/s and stay together. The offset does not take anything away from the motion. It adds a rotation of 0.70 rad/s.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=off];[data-pane=ride];[data-q=T]"><h4>Where does the energy come from?</h4><p>Step 2 again, with the energy plot.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Same force, same time, same final speed. Is the energy the same as in step 1?</span></p>
+<div class="watch">It is not. In step 1 it was 32 J. Here it is 55.5 J, and 23.5 J of that is in the rotation. The point where the force acts moved farther, so the same force did more work.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=drift];[data-pane=ride];[data-q=v]"><h4>Follow the wrong point</h4><p>No force. The body drifts at 0.8 m/s and turns at 0.9 rad/s. Point O is near a corner.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">What path will O follow? Would you like to write equations of motion for it?</span></p>
+<div class="watch">It loops around the straight line of the mass center. Its velocity changes all the time, though nothing pushes on the body. Of all the points you could follow, only the mass center moves simply.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=split];[data-pane=ride];[data-q=v]"><h4>A push from inside</h4><p>At t = 5 s a spring pushes the two halves apart.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">What will happen to the path of the mass center at that moment?</span></p>
+<div class="watch">Nothing. The two halves fly apart, and the mass center of the pair goes on in a straight line at 0.5 m/s. Internal forces cancel in the total, and that did not need a rigid body.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=origin];[data-pane=eq];[data-q=terms]"><h4>The wrong origin</h4><p>The case from the notes, Appendix B: 500 kg, in orbit at 7500 m/s, turning at 0.1 rad/s. Your origin is only 10 cm from the mass center, and no force acts.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">How large is the extra term? For comparison, the disturbance torques in orbit are around 0.0001 N·m.</span></p>
+<div class="watch">It reaches 37,500 N·m. The change of the momentum about O is just as large and cancels it, so the equation is still right. But it hides the physics under numbers that are hundreds of millions of times larger.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=bolt];[data-pane=ride];[data-q=v]"><h4>A thruster that turns with you <span class="tag">Going further</span></h4><p>Now the off-center thruster is bolted to the body and keeps firing.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will the path still be a straight line, like the twin's?</span></p>
+<div class="watch">No, it curls. Both equations still hold, each on its own. But the direction of the force now depends on the attitude, so you need the second equation to know what to put into the first. The coupling is back, through the force.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="0"><p class="qq">An astronaut inside a space station pushes off one wall and floats to the other. No outside force acts. What does the mass center of the station and the astronaut together do?</p><div class="opts"><button class="btn opt" type="button"><span>It goes on exactly as before.</span></button><button class="btn opt" type="button"><span>It moves back while the astronaut moves forward.</span></button><button class="btn opt" type="button"><span>It moves until the astronaut stops at the other wall.</span></button></div><p class="why" hidden><b class="verdict"></b>The forces between astronaut and station are internal. The station does move back a little, but the mass center of the whole does not notice.</p></div>
+<div class="quiz" data-ans="2"><p class="qq">A visiting vehicle docks, and the mass center of the combined spacecraft is now half a meter from where the software thinks it is. Which part of the attitude equation is in trouble?</p><div class="opts"><button class="btn opt" type="button"><span>None. Attitude does not depend on position.</span></button><button class="btn opt" type="button"><span>Only the inertia matrix.</span></button><button class="btn opt" type="button"><span>The origin is not at the mass center any more, so a term with the orbital speed is missing.</span></button></div><p class="why" hidden><b class="verdict"></b>The short form of the equation holds only about the mass center. That is why flight software carries a model of the mass properties and updates it. The inertia matrix has to change as well, but that is not all.</p></div>
+<div class="quiz" data-ans="1"><p class="qq">In which step of the derivation do you need the body to be rigid?</p><div class="opts"><button class="btn opt" type="button"><span>When the internal forces cancel in the sum of the forces.</span></button><button class="btn opt" type="button"><span>When the mass center is taken to stand still in the body frame.</span></button><button class="btn opt" type="button"><span>When Newton's second law is written for each mass.</span></button></div><p class="why" hidden><b class="verdict"></b>Everything else also holds for a loose collection of masses. If fuel sloshes or a boom unfolds, the mass center moves in the body frame and extra terms appear.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>What comes next</h4><p>The equation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math> says how the angular momentum changes. To get from there to the body rates you need the mass distribution. That is Lesson B1: see the <a href="../angular-momentum-explorer/">Angular Momentum Explorer</a>.</p>
+<h4>Common mistakes</h4><ul><li>Taking torques about one point and the angular momentum about another.</li><li>Thinking that an off-center push moves the mass center less.</li><li>Using the short equation about a point that is not the mass center.</li></ul>
+<h4>Reading</h4><p>Hughes §3.1 and 3.2 (pp. 39 to 46). Lesson A6 supplies the Coriolis equation: see the <a href="../rotating-frame-explorer/">Rotating Frame Explorer</a>. For a thruster that misses the mass center of a spinning satellite, see the <a href="../misaligned-burn-simulator/">Misaligned Burn Simulator</a>.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
+</body>
+</html>
