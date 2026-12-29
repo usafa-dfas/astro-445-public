@@ -448,7 +448,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lessons B10–B11 · Torque-free motion</div>
+      <div class="eyebrow">AstroEngr 445 · Lessons B9–B10 · Torque-free motion</div>
       <h1>Polhode Explorer</h1>
     </div>
     <p class="lede">With no external torque, <span class="sym">T</span> and <span class="sym">H</span> are constant, so in the principal-axis frame the tip of <span class="sym">ω</span> must lie on both the energy and the momentum ellipsoid, and it travels along their intersection: the polhode. Beside it, the same motion seen from inertial space, where <span class="sym">H</span> stays fixed and the body turns around it.</p>
@@ -2436,7 +2436,7 @@ window.__polhode = { S, rebuild, fit, setOrtho, advance, setLayout, boxDims, qro
 <dialog class="ovw" id="ovw" data-app="polhode-explorer" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lessons B10 and B11 · Torque-free motion</div>
+      <div class="eyebrow">Lesson overview · Lessons B9 and B10 · Torque-free motion</div>
       <h2 class="ovw-title" id="ovwTitle">Polhode Explorer</h2>
       <div class="ovw-sub">Where can the angular velocity go when nothing pushes on the spacecraft, and which spins last? Builds on the constants of motion from Lesson B6.</div>
     </div>
@@ -2446,12 +2446,12 @@ window.__polhode = { S, rebuild, fit, setOrtho, advance, setLayout, boxDims, qro
     <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
     <div class="ovw-body" id="ovwBody" tabindex="0">
 <section id="ov-question" data-nav="The question"><h3>The question</h3>
-<p>Lessons B7 and B9 solved torque-free motion for an axisymmetric body. A real satellite usually has three different principal moments. With no torque on it, <b>what path does its angular velocity follow, and is a spin about each principal axis stable?</b></p>
+<p>Lessons B7 and B8 solved torque-free motion for an axisymmetric body. A real satellite usually has three different principal moments. With no torque on it, <b>what path does its angular velocity follow, and is a spin about each principal axis stable?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Energy and angular momentum are both constant, and each one confines ω to an ellipsoid. The motion runs along the curve where the two ellipsoids cross, the <b>polhode</b>. Its shape alone shows that intermediate-axis spin is unstable. Once a real spacecraft loses energy, only the major-axis spin survives.</div>
 <h4>After these lessons you should be able to</h4>
 <ul><li>describe the path of ω with the energy and momentum ellipsoids;</li><li>describe the motion as the energy ellipsoid rolling on the invariable plane;</li><li>tell from two numbers which axis a tumbling body wobbles about;</li><li>find the stability of a spin about each principal axis with a perturbation analysis;</li><li>say what energy dissipation does to each of those spins.</li></ul>
 </section>
-<section id="ov-ellipsoids" data-nav="Two ellipsoids (B10)"><h3>Two constants, two ellipsoids (Lesson B10)</h3>
+<section id="ov-ellipsoids" data-nav="Two ellipsoids (B9)"><h3>Two constants, two ellipsoids (Lesson B9)</h3>
 <p>In the principal frame <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>P</mi></msub></math>, with no torque:</p>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>2</mn><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>I</mi><mn>1</mn></msub><msubsup><mi>ω</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub><msubsup><mi>ω</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>I</mi><mn>3</mn></msub><msubsup><mi>ω</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="1.0em"></mspace><mo>⇒</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">energy ellipsoid, semi-axes </mtext><mspace width="0.333em"></mspace></mrow><msqrt><mrow><mn>2</mn><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub><mi>/</mi><msub><mi>I</mi><mi>i</mi></msub></mrow></msqrt></mrow></math></div>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>=</mo><msubsup><mi>I</mi><mn>1</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>I</mi><mn>2</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>I</mi><mn>3</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="1.0em"></mspace><mo>⇒</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">momentum ellipsoid, semi-axes </mtext><mspace width="0.333em"></mspace></mrow><mi>h</mi><mi>/</mi><msub><mi>I</mi><mi>i</mi></msub></mrow></math></div>
@@ -2472,7 +2472,7 @@ window.__polhode = { S, rebuild, fit, setOrtho, advance, setLayout, boxDims, qro
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>P</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>⋅</mo><mover><mi>h</mi><mo accent="true">̂</mo></mover><mo>=</mo><mfrac><mrow><mn>2</mn><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub></mrow><mi>h</mi></mfrac></mrow></math></div>
 <p>So the tip of ω stays on a fixed <b>invariable plane</b>, and the energy ellipsoid rolls on that plane without slipping. The path on the ellipsoid is the polhode, and it repeats. The path on the plane is the <b>herpolhode</b>, and it generally never closes.</p>
 </section>
-<section id="ov-stability" data-nav="Stability (B11)"><h3>Which spins are stable? (Lesson B11)</h3>
+<section id="ov-stability" data-nav="Stability (B10)"><h3>Which spins are stable? (Lesson B10)</h3>
 <p>Take a pure spin <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ω</mi><msub><mi>a</mi><mn>0</mn></msub></msub></math> about axis <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>a</mi></math>, disturb the other two components slightly, and drop products of small terms. What remains is a second-order system with poles</p>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>s</mi><mo>=</mo><mo>±</mo><mspace width="0.167em"></mspace><msub><mi>ω</mi><msub><mi>a</mi><mn>0</mn></msub></msub><msqrt><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mi>a</mi></msub><mo>−</mo><msub><mi>I</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mi>b</mi></msub><mo>−</mo><msub><mi>I</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>I</mi><mi>b</mi></msub><msub><mi>I</mi><mi>c</mi></msub></mrow></mfrac></msqrt></mrow></math></div>
 <div class="scroll"><table class="lo"><tr><th>Spin axis</th><th>Under the root</th><th>Rigid body</th><th>With energy dissipation</th></tr>
@@ -2490,7 +2490,7 @@ window.__polhode = { S, rebuild, fit, setOrtho, advance, setLayout, boxDims, qro
 <p>The app writes T and H for the notes' <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>h</mi></math>.</p>
 </section>
 <section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
-<p>These steps use the shape of the Lesson B11 worked example: moments in the ratio 240 : 150 : 90, spinning at 2 rad/s.</p>
+<p>These steps use the shape of the Lesson B10 worked example: moments in the ratio 240 : 150 : 90, spinning at 2 rad/s.</p>
 <ol class="steps">
 <li class="step" data-do="#nuN=0;#I1n=2.4;#I2n=1.5;#I3n=0.9;#spinN=2;#epsN=0.05;[data-spin=max][data-pert='1']"><h4>Major-axis spin, disturbed</h4><p>A rigid body spinning about its major axis, with small transverse rates added.</p>
 <p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will the disturbance grow, die away, or keep the same size?</span></p>
@@ -2504,7 +2504,7 @@ window.__polhode = { S, rebuild, fit, setOrtho, advance, setLayout, boxDims, qro
 <li class="step" data-do="#nuN=0;#I1n=2.4;#I2n=1.5;#I3n=0.9;#spinN=2;#epsN=0.05;[data-spin=min][data-pert='1'];[data-layout=both]"><h4>The minor axis loses its spin</h4><p>Load this step, press Play, then raise the dissipation rate <b>ν</b> to about 0.05.</p>
 <p class="predict"><span class="lo-lbl">Predict</span><span class="q">H stays constant while T falls. Where will the spin end up, and will it end up faster or slower than 2 rad/s?</span></p>
 <div class="watch">The polhode widens around the minor axis, crosses the separatrix, and shrinks onto the major axis. Since h is constant, the final rate is 2 × 90/240 = 0.75 rad/s, with well under half of the original energy left.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
-<li class="step" data-do="#nuN=0;[data-moi=oblate];[data-spin=max][data-pert='1']"><h4>The axisymmetric special case</h4><p>Two equal moments, as in Lessons B7 and B9.</p>
+<li class="step" data-do="#nuN=0;[data-moi=oblate];[data-spin=max][data-pert='1']"><h4>The axisymmetric special case</h4><p>Two equal moments, as in Lessons B7 and B8.</p>
 <p class="predict"><span class="lo-lbl">Predict</span><span class="q">What shape will the polhode be, and will the nutation angle change with time?</span></p>
 <div class="watch">The polhode is a circle and the nutation angle is constant: the body cone rolling on the space cone. Raise I₂ a little and the circle stretches, and the coning starts to wobble.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
 </ol>

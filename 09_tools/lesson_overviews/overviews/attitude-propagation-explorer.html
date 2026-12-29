@@ -1,0 +1,85 @@
+<!-- Lesson A7 | Attitude parameter rates | A rate gyro tells you how fast you are turning, not which way you are pointing. How do you turn one into the other, and which attitude parameters should the flight computer use? -->
+<sec id="question" nav="The question" title="The question">
+<p>A rate gyro is bolted to the spacecraft and measures the body rates $[\omega_{B/A}]_B$. The flight computer needs the attitude. <b>If you know the attitude now and the rates now, what is the attitude a moment later?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Each set of attitude parameters has its own rate equation. Multiply the rate by a short time step and add it on, again and again. The Euler-angle rates divide by zero at some attitudes. The DCM and the quaternion never do, and the quaternion needs only four numbers and one easy correction. That is why spacecraft usually carry a quaternion.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>find the rate of change of a DCM, a set of Euler angles and a quaternion from the body rates;</li><li>update each one over a time step, and say what error that makes;</li><li>say where each rate equation breaks down, and why the quaternion's does not;</li><li>choose a parameter set for a flight computer and defend the choice.</li></ul>
+</sec>
+<sec id="update" nav="One update" title="One first-order update">
+<p>Expand the parameters $X$ in a Taylor series and keep only the first-order term:</p>
+$$X(t_k + \Delta t) \approx X(t_k) + \dot X(t_k)\,\Delta t$$
+<p>What is dropped is proportional to $\Delta t^2$ in each step. Halve the step and each step's error falls to a quarter, but you need twice as many steps, so the error over a fixed time falls by about half.</p>
+<h4>The rate equations</h4>
+<p><b>DCM</b>, nine numbers:</p>
+$$\dot C_{B/A} = -[\omega_{B/A}^\times]_B\, C_{B/A}$$
+<p><b>3-1-3 Euler angles</b>, three numbers:</p>
+$$\begin{bmatrix}\dot\psi\\ \dot\theta\\ \dot\phi\end{bmatrix} = \frac{1}{\sin\theta}\begin{bmatrix}\sin\phi & \cos\phi & 0\\ \sin\theta\cos\phi & -\sin\theta\sin\phi & 0\\ -\cos\theta\sin\phi & -\cos\theta\cos\phi & \sin\theta\end{bmatrix}\begin{bmatrix}\omega_1\\ \omega_2\\ \omega_3\end{bmatrix}$$
+<p><b>Quaternion</b>, four numbers:</p>
+$$\dot\varepsilon = \tfrac12\left([\varepsilon^\times] + \eta\,\mathbf{1}\right)\omega \qquad \dot\eta = -\tfrac12\,\varepsilon^T\omega$$
+<p>All of them take the rates in <b>body</b> components, in radians per second, because that is what a gyro fixed to the body measures.</p>
+</sec>
+<sec id="wrong" nav="What goes wrong" title="What can go wrong">
+<h4>The Euler angles have a singularity</h4>
+<p>At $\theta = 0$ the first and third rotations are about the same axis, so nothing says how to split the rate between $\dot\psi$ and $\dot\phi$. The equation divides by $\sin\theta = 0$. The trouble starts early: near $\theta = 0$ the rates are already huge, and the update gets worse without any warning. Another sequence only moves the singularity somewhere else. No set of three parameters is free of one.</p>
+<h4>The DCM and the quaternion drift</h4>
+<p>Nothing in the update keeps a quaternion at length 1, or the rows of a DCM at length 1 and at right angles. Each step adds a little at right angles to what is there, so the length grows.</p>
+<figure class="fig"><svg viewBox="0 0 600 206" role="img" aria-label="A step along the tangent of a circle ends outside the circle. Scaling it back puts it on the circle, but a little short of the true point"><arrow/>
+<path d="M 130 150 A 260 260 0 0 1 511.5 195.8" class="la" style="fill:none"/><circle class="fb" cx="300" cy="87" r="5"/><line class="lb" x1="300" y1="87" x2="515" y2="87" marker-end="url(#ah)"/><circle class="fg" cx="494.7" cy="174.6" r="5"/><line class="lr" x1="518" y1="90" x2="471" y2="145" stroke-dasharray="4 3"/><circle class="fr" cx="467.9" cy="148.5" r="5"/>
+<text x="296" y="74" text-anchor="end">now</text><text x="405" y="76" text-anchor="middle">rate × Δt</text><text x="528" y="82">too long</text><text x="456" y="166" text-anchor="end" class="fr">scaled back to length 1</text><text x="506" y="178" class="fg">true</text></svg>
+<figcaption>A first-order step leaves along the tangent. Scaling it back fixes the length, not the direction. The step is drawn far too large.</figcaption></figure>
+<p>For the quaternion the repair is one line, $\bar q \leftarrow \bar q/\|\bar q\|$. For the DCM it takes a Gram-Schmidt pass or an SVD.</p>
+<div class="scroll"><table class="lo"><tr><th>Parameters</th><th>Numbers</th><th>Singular?</th><th>Trig functions?</th><th>Repair</th></tr>
+<tr><td>DCM</td><td>9</td><td>no</td><td>no</td><td>make the rows orthonormal again</td></tr><tr><td>Euler angles</td><td>3</td><td><b>yes</b></td><td>yes</td><td>none needed</td></tr><tr><td><b>Quaternion</b></td><td>4</td><td>no</td><td>no</td><td>divide by its length</td></tr></table></div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Three estimates</b><span>One spacecraft for each parameter set, all fed by the same gyro. The thin outline is the true attitude. A DCM or a quaternion that has grown too long draws a spacecraft that is too big.</span></li>
+<li><b>This update</b><span>The numbers of the latest update, laid out as you would write them by hand. <b>One step</b> runs a single update.</span></li>
+<li><b>Error against Δt</b><span>The error after 20 s for many step sizes, on logarithmic scales.</span></li>
+<li><b>Wobble</b><span>Makes the gyro reading change with time. At zero the rate is steady.</span></li>
+<li><b>History</b><span>The error, the growth in length, the Euler angles, their rates and the quaternion.</span></li>
+</ul>
+<p>The gyro is perfect here, with no noise or bias, so every error you see comes from the math.</p>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Work one update" do="[data-preset=appA];[data-pane=step];[data-q=err]">
+<p>The notes, Appendix A: a quaternion with all four parameters equal to 0.5, rates of 0.1, 0.2 and 0.3 rad/s, and a step of 0.1 s. Load this step, then press <b>One step</b>.</p>
+<predict>Before you press it, work out the new θ by hand. Here θ = 90° and φ = 0.</predict>
+<watch>With φ = 0, θ̇ = ω₁ = 0.1 rad/s, so θ grows by 0.01 rad to 90.573°. The new quaternion is (0.505, 0.500, 0.510, 0.485). Its squares add up to 1.000350, not 1: it has already started to grow.</watch></step>
+<step title="Watch it grow" do="[data-preset=drift];[data-pane=step];[data-q=len]">
+<p>The same start with a step of 0.25 s, run for 30 s, with nothing to fix the lengths.</p>
+<predict>Which one drifts faster, the DCM or the quaternion?</predict>
+<watch>The DCM. After 30 s its longest row is 65% too long, against 14% for the quaternion. The body turns ωΔt in a step, but the quaternion only half of that, so each of its steps leaves the circle by about a quarter as much.</watch></step>
+<step title="Put the length back" do="[data-preset=fixed];[data-pane=step];[data-q=err]">
+<p>The same run, now renormalized after every step.</p>
+<predict>The lengths will stay at 1. Will the error be gone too?</predict>
+<watch>No. After 30 s the quaternion is still off by 0.47° and the DCM by 1.9°, the same as without the repair. Renormalizing keeps them true rotations. It does not make them the right rotation. For that you need a smaller step or a better method.</watch></step>
+<step title="Close to the singularity" do="[data-preset=near];[data-pane=step];[data-q=rat]">
+<p>The spacecraft turns at a steady 6.9°/s and passes within 2° of θ = 0.</p>
+<predict>What will the Euler angle rates do as it goes by? What will the other two estimates do?</predict>
+<watch>The computed ψ̇ and φ̇ shoot up past 300°/s in opposite directions, though the spacecraft itself turns no faster than before. One step is then far too coarse, and the Euler angles come out about 1.6° wrong and stay that way. The DCM and the quaternion do not notice.</watch></step>
+<step title="Exactly at the singularity" do="[data-preset=zero];[data-pane=step];[data-q=err]">
+<p>The second case in Appendix A: ψ = 30°, θ = 0, φ = 30°. Load this step, then press <b>One step</b>.</p>
+<predict>What will the Euler-angle update return?</predict>
+<watch>Nothing you can use. It divides by zero, and from then on the angles are undefined. The attitude itself is quite ordinary, and the quaternion update goes straight on to (−0.0007, 0.0112, 0.5130, 0.8585).</watch></step>
+<step title="Halve the step" do="[data-preset=wob];[data-pane=sweep];[data-q=err]">
+<p>Now the rate changes with time, as it does on a coning satellite. Run it, note the largest errors, then set Δt to 0.125 s and run it again.</p>
+<predict>By what factor will the errors fall?</predict>
+<watch>By about two, from peaks of about 4° to peaks of about 2°. That is what first-order means. On the logarithmic plot the curves run at a slope of 1 for small steps.</watch></step>
+<step title="A better method" do="[data-preset=wob];[data-pane=sweep];[data-q=err];[data-method=rk4]" tag="Going further">
+<p>The same run and the same step of 0.25 s, but with RK4, which reads the rate at the start, the middle and the end of each step.</p>
+<predict>How much smaller will the errors be?</predict>
+<watch>Thousands of times: about 0.001° or less. The curves are now much steeper, close to a slope of 4, so halving the step cuts the error by about 16. RK4 does not remove the singularity, though. Try it with the <b>At θ = 0</b> preset.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="2"><q>Your team keeps its attitude in 3-1-3 Euler angles and runs into the singularity at θ = 0. Someone suggests a 3-2-1 sequence instead. What does that do?</q><o>It removes the singularity.</o><o>It makes the singularity weaker.</o><o>It moves the singularity to a different attitude.</o><why>Every set of three angles has a singularity somewhere. For 3-2-1 it is at a middle angle of ±90°. Avoiding it completely takes at least four parameters.</why></quiz>
+<quiz ans="1"><q>A flight computer renormalizes its quaternion at every update. What does that guarantee?</q><o>That the attitude is correct.</o><o>That the quaternion stands for a rotation, though perhaps not the right one.</o><o>That the gyro errors cancel out.</o><why>Length 1 is needed for a quaternion to stand for a rotation, but any wrong attitude has a quaternion of length 1 as well. Step size, method and gyro errors still matter.</why></quiz>
+<quiz ans="0"><q>Two satellites run the same first-order update at 10 Hz. One points at Earth and turns once per orbit. The other spins at 10 rev/min. Which one needs a faster update?</q><o>The spinner, because it turns through a larger angle in each step.</o><o>The Earth pointer, because its attitude must be accurate.</o><o>Neither, because the update rate is the same.</o><why>What matters is ωΔt, which should be about 0.01 rad or less. At 10 rev/min and 0.1 s it is 0.1 rad. The slow satellite turns by only about 0.0001 rad in the same time.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Common mistakes</h4><ul><li>Not checking sin θ before dividing by it.</li><li>Using rates that are not in body components.</li><li>Mixing degrees and radians. The rate equations need rad/s.</li><li>Forgetting to renormalize the quaternion.</li><li>Losing the minus sign in the DCM equation.</li></ul>
+<p>At a steady rate the direction of the DCM and the quaternion does better than first order: halving the step cuts that error to about a quarter. The length still drifts at first order, and so do the Euler angles.</p>
+<h4>Reading</h4><p>Hughes §2.3 (pp. 22 to 29). Lesson A6 supplies the derivative of a rotating frame. The <a href="../attitude-parameter-explorer/">Attitude Parameter Explorer</a> converts between the parameter sets, and the <a href="../gimbal-lock-explorer/">Gimbal Lock Explorer</a> shows the singularity itself.</p>
+</sec>

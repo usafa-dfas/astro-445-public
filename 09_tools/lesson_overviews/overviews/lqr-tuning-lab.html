@@ -1,11 +1,11 @@
-<!-- Lesson D5 | Linear quadratic regulator (3) | You have a gain. What stands between it and a working attitude control system? -->
+<!-- Lesson D4 | Linear quadratic regulator (3) | You have a gain. What stands between it and a working attitude control system? -->
 <sec id="question" nav="The question" title="The question">
-<p>Lessons D3 and D4 gave you a linear model and a way to compute a gain. A gain on paper is not yet an attitude control system. <b>What happens when you command a real slew, a disturbance keeps pushing, and the wheel runs out of torque?</b></p>
+<p>Lessons D2 and D3 gave you a linear model and a way to compute a gain. A gain on paper is not yet an attitude control system. <b>What happens when you command a real slew, a disturbance keeps pushing, and the wheel runs out of torque?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Four things stand between a gain and a working system: pointing somewhere other than straight down, disturbances that do not go away, wheel momentum that only builds up, and actuators with limits. A design is finished only when it works on the <b>nonlinear</b> model, with the limits in place.</div>
 <h4>After this lesson you should be able to</h4><ul><li>command an attitude with the error quaternion, and explain why it works for large slews;</li><li>explain why a constant disturbance leaves an offset, and remove it with integral action;</li><li>explain why wheels cannot get rid of momentum;</li><li>check a design against its limits, and recognize integrator windup.</li></ul>
 </sec>
 <sec id="gain" nav="Reading the gain" title="1. Read the gain before you simulate">
-<p>For the nine-state model, $K$ is $3\times9$. With the wheel bias on pitch and diagonal weights, it splits as the model did in Lesson D3: the pitch row acts only on pitch states, and the roll and yaw rows act only on roll and yaw. Inside each part you will find a PD controller. Every attitude and rate gain on the diagonal should make the torque <i>oppose</i> the error. If one comes out negative, check the signs in A and B.</p>
+<p>For the nine-state model, $K$ is $3\times9$. With the wheel bias on pitch and diagonal weights, it splits as the model did in Lesson D2: the pitch row acts only on pitch states, and the roll and yaw rows act only on roll and yaw. Inside each part you will find a PD controller. Every attitude and rate gain on the diagonal should make the torque <i>oppose</i> the error. If one comes out negative, check the signs in A and B.</p>
 </sec>
 <sec id="error" nav="The error quaternion" title="2. Command an attitude">
 <p>A regulator drives the state to zero. To point somewhere else, change what "zero" means: feed back the attitude of the body relative to the <b>commanded</b> frame. Its quaternion is the error quaternion,</p>

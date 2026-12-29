@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson C2 to D5 apps). Control rail | three satellites beside a phase-plane or slope-trade pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D4 apps). Control rail | three satellites beside a phase-plane or slope-trade pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -478,7 +478,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson D7 · Nonlinear control (1)</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D5 · Nonlinear control (1)</div>
       <h1>Thruster Phase Plane Explorer</h1>
     </div>
     <p class="lede">A thruster is either on or off, so the linear tools stop working; the phase plane does not, because it shows the actual trajectories. <b>Can an on-off thruster stop a tumble, and what does its switching law have to look at?</b> Three satellites side by side, each with its own law.</p>
@@ -1439,7 +1439,7 @@ function card() {
   const sc = currentPreset;
   if (sc === 'appA') {
     t = 'P cannot stop a tumble; PD can';
-    s = `Lesson D7's Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m (α = 1.0 × 10⁻⁴ rad/s²), starting at θ = 0 and 0.5°/s, more than six times the separatrix rate, so the satellite tumbles (run 3). Proportional on-off control (run 1) switches on the sign of θ alone: it stops the satellite after θ̇₀²/2α = 21.8°, then drives it straight back, and E = ½θ̇² + α|θ| never changes. PD (run 2, λ = 0.02 s⁻¹) switches on the line θ̇ = −0.02θ: it stops at 21.7° after 87 s, crosses the line once just outside its 14.3° sliding region, is captured near 13° and slides in with a 50 s time constant.`;
+    s = `Lesson D5's Appendix A: I<sub>p</sub> = 20 kg·m², T = 2 × 10⁻³ N·m (α = 1.0 × 10⁻⁴ rad/s²), starting at θ = 0 and 0.5°/s, more than six times the separatrix rate, so the satellite tumbles (run 3). Proportional on-off control (run 1) switches on the sign of θ alone: it stops the satellite after θ̇₀²/2α = 21.8°, then drives it straight back, and E = ½θ̇² + α|θ| never changes. PD (run 2, λ = 0.02 s⁻¹) switches on the line θ̇ = −0.02θ: it stops at 21.7° after 87 s, crosses the line once just outside its 14.3° sliding region, is captured near 13° and slides in with a 50 s time constant.`;
     watch = 'The phase plane: run 1 traces a closed curve, run 2 spirals onto its dashed line and slides down it. Tick "Colour each run\'s path by what its thruster does" to see the chattering on the line.';
   } else if (sc === 'lamA' || sc === 'lamB') {
     t = 'A steeper switching line is not always faster';
@@ -1451,7 +1451,7 @@ function card() {
     watch = 'The phase plane, "Wide": closed curves inside the separatrix, wavy lines outside it. A whole orbit takes 97 minutes, so speed it up.';
   } else if (sc === 'ratio') {
     t = 'Only the ratio kp/kd matters to a relay';
-    s = 'Three PD laws with kp = 0.1, 1 and 10 and kd = 5, 50 and 500: the gains differ by 100 times, the slope λ = kp/kd = 0.02 is the same. A relay only looks at the sign of u* = −kpθ − kdθ̇, so the three satellites fly exactly the same path. The size of the gains comes back in Lessons D8–D9, once the thruster has a delay.';
+    s = 'Three PD laws with kp = 0.1, 1 and 10 and kd = 5, 50 and 500: the gains differ by 100 times, the slope λ = kp/kd = 0.02 is the same. A relay only looks at the sign of u* = −kpθ − kdθ̇, so the three satellites fly exactly the same path. The size of the gains comes back in Lessons D6–D7, once the thruster has a delay.';
     watch = 'The three paths lie on top of each other; the table shows identical times.';
   } else if (sc === 'fast') {
     t = 'A faster tumble needs a gentler line';
@@ -1646,7 +1646,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* Lesson D7's Appendix A and the points it makes */
+/* Lesson D5's Appendix A and the points it makes */
 const APP = { T: 2e-3, Ip: 20, gg: true };
 const PRESETS = {
   appA: { plant: APP, dur: 600, tab: 'th', zoom: 'fit', runs: [{ law: 'p', name: 'P' }, { law: 'pd', kp: 1, kd: 50, name: 'PD, λ 0.02' }, { law: 'off', name: 'thrusters off' }] },
@@ -1748,7 +1748,7 @@ window.__phase = { S, Y, REC, advance, rebuild, applyPreset, updateReadouts, set
 <dialog class="ovw" id="ovw" data-app="thruster-phase-plane" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lesson D7 · Nonlinear control (1)</div>
+      <div class="eyebrow">Lesson overview · Lesson D5 · Nonlinear control (1)</div>
       <h2 class="ovw-title" id="ovwTitle">Thruster Phase Plane Explorer</h2>
       <div class="ovw-sub">A thruster is either on or off. How do you use one to stop a tumble?</div>
     </div>
@@ -1788,7 +1788,7 @@ window.__phase = { S, Y, REC, advance, rebuild, applyPreset, updateReadouts, set
 <p>To stay on the line the satellite needs <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>θ</mi><mo accent="true">̈</mo></mover><mn>2</mn></msub><mo>=</mo><mo>−</mo><mi>λ</mi><msub><mover><mi>θ</mi><mo accent="true">̇</mo></mover><mn>2</mn></msub></mrow></math>, and the thruster can supply at most <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>α</mi></math>. So sliding is possible only where</p>
 <div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>θ</mi><mo accent="true">̇</mo></mover><mn>2</mn></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><mfrac><mi>α</mi><mi>λ</mi></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>θ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><mfrac><mi>α</mi><msup><mi>λ</mi><mn>2</mn></msup></mfrac></mrow></math></div>
 <p>A steeper line slides faster but has a shorter sliding segment, so the satellite can miss it and overshoot. The best slope is the one that reaches the line near the end of its sliding segment.</p>
-<p>While it slides, the thruster switches back and forth as fast as it can. This is called <b>chattering</b>. A real thruster cannot switch infinitely fast, and Lesson D8 shows what happens then.</p>
+<p>While it slides, the thruster switches back and forth as fast as it can. This is called <b>chattering</b>. A real thruster cannot switch infinitely fast, and Lesson D6 shows what happens then.</p>
 </section>
 <section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3><ul class="screen"><li><b>Phase plane</b><span>Trajectories for thruster off, +T and −T, each run's path, and its switching line with the sliding segment marked.</span></li><li><b>Slope trade pane</b><span>Time to settle against λ.</span></li><li><b>log |θ| tab</b><span>A slide shows as a straight line with slope −λ.</span></li><li><b>Energy E and Firing time tabs</b><span>What the law removes, and what it costs.</span></li></ul></section>
 <section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>

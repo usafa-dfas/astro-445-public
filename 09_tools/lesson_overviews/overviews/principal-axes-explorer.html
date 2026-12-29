@@ -1,0 +1,78 @@
+<!-- Lesson B3 | Principal axes | An inertia matrix with products in it is awkward to use. Is there a better set of axes, and if there is more than one, which should you pick? Builds on Lessons B1 and B2. -->
+<sec id="question" nav="The question" title="The question">
+<p>Lesson B2 ended with a full inertia matrix, products and all. Turn the axes and the numbers change, though the body does not. <b>Are there axes for which the products vanish, how do you find them, and which of the possible choices is the best?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Every rigid body has a <b>principal frame</b>, in which its inertia matrix is diagonal. The principal moments are the eigenvalues of the matrix, and the principal axes are its eigencolumns. Their order and signs are up to you, which leaves 24 valid frames. Pick the one closest to the body frame.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>find the principal moments as eigenvalues;</li><li>build the rotation matrix from the eigencolumns and check that it is a proper rotation;</li><li>choose, from the 24 valid frames, the one closest to the body frame;</li><li>say what gets simpler in a principal frame.</li></ul>
+</sec>
+<sec id="why" nav="Why bother" title="Why it is worth the trouble">
+<p>With a diagonal matrix, each component of the angular momentum depends on one rate only:</p>
+$$[h_c]_P = \begin{bmatrix} I_1 & 0 & 0\\ 0 & I_2 & 0\\ 0 & 0 & I_3 \end{bmatrix}\begin{bmatrix}\omega_1\\ \omega_2\\ \omega_3\end{bmatrix} = \begin{bmatrix} I_1\omega_1\\ I_2\omega_2\\ I_3\omega_3\end{bmatrix}$$
+<p>So if the body spins about a principal axis, $\bar h_c$ lies along that axis too. Only then can a body keep a steady spin about a fixed body axis with no torque. Lesson B4 turns this into three short equations of motion, and the rest of Block B is written in terms of $I_1$, $I_2$ and $I_3$.</p>
+</sec>
+<sec id="find" nav="Find them" title="Finding the principal axes">
+$$I_B\,v_i = \lambda_i\,v_i, \qquad i = 1, 2, 3$$
+<p>The matrix is symmetric, so its three eigencolumns are at right angles and can be made unit length. They are the principal axes in body components. Use them as the columns of the DCM:</p>
+$$C_{B/P} = \begin{bmatrix} v_1 & v_2 & v_3\end{bmatrix} \qquad I_P = C_{B/P}^T\, I_B\, C_{B/P} = \mathrm{diag}(\lambda_1, \lambda_2, \lambda_3)$$
+<p>This is the similarity transform of Lesson B2. In MATLAB: <code>[V, D] = eig(IB)</code>.</p>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="A long body tilted inside its body axes. The principal axes lie along and across the body"><arrow/>
+<g transform="rotate(-24 300 100)"><rect class="box" x="190" y="72" width="220" height="56" rx="6"/><line class="lg" x1="300" y1="100" x2="452" y2="100" marker-end="url(#ah)"/><line class="lg" x1="300" y1="100" x2="300" y2="22" marker-end="url(#ah)"/></g>
+<line class="la" x1="300" y1="100" x2="460" y2="100" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="300" y1="100" x2="300" y2="18" marker-end="url(#ah)" style="stroke:var(--muted)"/>
+<text x="474" y="105" class="sy">b̂₁</text><text x="316" y="20" class="sy">b̂₂</text><text x="452" y="40" class="sy fg">p̂₁</text><text x="246" y="28" class="sy fg">p̂₂</text><text x="300" y="182" text-anchor="middle" class="tm">The mass is balanced about the green axes, not about the gray ones.</text></svg>
+<figcaption>The products of inertia measure how far the mass is from being balanced about the axes you chose.</figcaption></figure>
+<h4>Which of them?</h4>
+<p>If $v$ is an eigencolumn, so is $-v$, and you may put the three in any order. That gives $6 \times 2^3 = 48$ matrices. Half have determinant −1. They are reflections, not rotations, so 24 remain.</p>
+<ol><li><b>Check the determinant.</b> If it is −1, negate any one column. The signs that software returns are arbitrary, so do not copy a sign pattern from somewhere else.</li><li><b>Compare the traces.</b> The angle between the two frames follows from $\cos\phi_{B/P} = \tfrac12(\mathrm{tr}\,C_{B/P} - 1)$. The closer the trace is to 3, the smaller the angle.</li><li><b>Take the largest trace.</b></li></ol>
+<div class="caution"><b>Two ways to number the axes.</b> This lesson keeps the principal axes close to the body axes. Lessons on stability sort them by size instead, I₁ ≥ I₂ ≥ I₃: major, intermediate and minor. Say which one you use.</div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>The trial frame</b><span>t̂₁, t̂₂ and t̂₃ in red, green and blue. The gray axes are the body frame, and the box has the inertia you typed in.</span></li>
+<li><b>Matrix</b><span>The same inertia in the body frame and in the trial frame. The redder a product, the larger it is.</span></li>
+<li><b>Play or One turn</b><span>Removes the largest product with one turn, then the next largest, until none is left.</span></li>
+<li><b>24 frames</b><span>All valid frames, best match first. Pick one and the trial frame turns to it.</span></li>
+<li><b>Spin test</b><span>ω̄ along one trial axis, and the h̄ that goes with it.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="One product, one turn" do="[data-preset=one];[data-pane=mat];[data-q=pro]">
+<p>Only $I_{13}$ is not zero here.</p>
+<predict>About which axis do you have to turn to get rid of it?</predict>
+<watch>About axis 2, by 16.85°. One turn does it. The moments along axes 1 and 3 move apart, from 50 and 26 to 52.4 and 23.6 kg·m², and their sum stays the same. Axis 2 was a principal axis from the start.</watch></step>
+<step title="A small satellite" do="[data-preset=appA];[data-pane=mat];[data-q=pro]">
+<p>The worked example in the notes, Appendix A. All three products are small but not zero.</p>
+<predict>Will three turns be enough, one for each product?</predict>
+<watch>Not quite. A turn that removes one product brings a little of another back, but less each time, so it settles after a few turns. The moments end at 30.265, 23.815 and 13.921 kg·m², which are the eigenvalues. A single turn of 12.19° would have done it all.</watch></step>
+<step title="Spin about the body axis" do="[data-preset=appA];[data-pane=mat];[data-spin='1'];#resetBtn">
+<p>Load this step, and before you press Play look at the spin test: ω̄ lies along the first axis.</p>
+<predict>Does h̄ lie along the same axis? What will happen to the angle between them as the products go away?</predict>
+<watch>It starts out 2.56° apart and closes to zero. In a principal frame the two line up, and that is when a spin about the axis needs no torque.</watch></step>
+<step title="Choose among 24" do="[data-preset=appA];[data-pane=all]">
+<p>When the search has finished, pick a few other frames from the list.</p>
+<predict>Will the matrix still be diagonal in the others? How will the traces compare?</predict>
+<watch>It is diagonal in all of them, with the same three moments, only in another order. The best trace is 2.955 and the next is 1.387, 79° away. With small products the choice is easy.</watch></step>
+<step title="When the choice is not easy" do="[data-preset=tilt];[data-pane=all]">
+<p>This body sits badly tilted in its body frame, with large products.</p>
+<predict>Will one frame still stand out?</predict>
+<watch>Hardly. The best trace is 2.410 and the next 2.160, which means 45° against 55°. Compute all the traces here instead of trusting your eye.</watch></step>
+<step title="Reflections" do="[data-preset=swap];[data-refl='1']">
+<p>The list now shows all 48 matrices.</p>
+<predict>Find the rows marked det −1. Would the matrix still come out diagonal with one of those?</predict>
+<watch>It would, so the matrix alone does not warn you. But a reflection turns a right-handed frame into a left-handed one, and no turn of a spacecraft can do that. A rotation has a trace between −1 and 3. The last row here has −2.972, and the angle formula would need the inverse cosine of −1.986. Always check the determinant.</watch></step>
+<step title="Hidden symmetry" do="[data-preset=axi];[data-pane=mat]" tag="Going further">
+<p>This matrix looks like any other.</p>
+<predict>What is special about its eigenvalues, and what does that do to the choice of axes?</predict>
+<watch>Two of them are equal, 30 and 30 kg·m², so the body is axisymmetric. Only the symmetry axis is fixed. Turn the trial frame about that axis, by any angle, and no product appears.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="0"><q>You build C<sub>B/P</sub> from the eigencolumns that your software returns, and its determinant is −1. What do you do?</q><o>Change the sign of one column.</o><o>Change the sign of one eigenvalue.</o><o>Transpose the matrix.</o><why>The negative of an eigencolumn is an eigencolumn too, so the matrix stays diagonal and the determinant becomes +1. A transpose has the same determinant, and the eigenvalues are the moments of inertia, which must stay positive.</why></quiz>
+<quiz ans="1"><q>With no torque on it, a satellite turns steadily about an axis fixed in its body, without any wobble. What do you know about that axis?</q><o>It is one of the body axes.</o><o>It is a principal axis.</o><o>It is the axis with the largest moment of inertia.</o><why>A steady spin with no torque needs h̄ along ω̄, and that happens only about a principal axis. It could be any of the three.</why></quiz>
+<quiz ans="2"><q>You compute the principal moments of a matrix with trace 60 kg·m² and get 31, 19 and 12 kg·m². What should you think?</q><o>They are fine.</o><o>They break the triangle inequality.</o><o>They cannot be the eigenvalues of that matrix.</o><why>The moments add up to 62, but a similarity transform keeps the trace. The triangle inequality holds here, 19 + 12 = 31, so that check alone would not have caught it.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Three checks before you use the result</h4><ul><li>det C<sub>B/P</sub> = +1 and C<sub>B/P</sub>ᵀC<sub>B/P</sub> is the identity matrix.</li><li>I<sub>P</sub> is diagonal to rounding error.</li><li>I<sub>P</sub> has the same trace as I<sub>B</sub>, and its moments satisfy the triangle inequality.</li></ul>
+<h4>Common mistakes</h4><ul><li>Putting the eigencolumns in the rows. They are body components of the principal axes, so they belong in the columns of C<sub>B/P</sub>.</li><li>Reporting C<sub>P/B</sub> when C<sub>B/P</sub> was asked for.</li><li>Thinking of the principal frame as inertial. It is fixed in the body and turns with it.</li></ul>
+<h4>Reading</h4><p>Hughes pp. 93 to 95. The <a href="../spacecraft-inertia-builder/">Spacecraft Inertia Builder</a> makes the matrices this lesson starts from, and the <a href="../euler-equation-explorer/">Euler Equation Explorer</a> puts the principal frame to work.</p>
+</sec>

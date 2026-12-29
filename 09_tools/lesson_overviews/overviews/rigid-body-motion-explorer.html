@@ -1,0 +1,78 @@
+<!-- Lesson A8 | Rigid body equations of motion | Push a satellite off center and it moves and turns at once. Why can you study the two separately, and what do you have to do to earn that? Builds on Lesson A6. -->
+<sec id="question" nav="The question" title="The question">
+<p>Orbits and attitude are taught in separate courses, as if a spacecraft's path and its rotation had nothing to do with each other. But one thruster can change both. <b>What makes it possible to treat them separately, and when does it stop working?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Any motion of a rigid body is a motion of one point plus a rotation about it. Choose the <b>mass center</b> as that point and the equations separate: the total force moves the mass center, and the torque about it changes the rotation. Choose another point and they get tangled up.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>explain why the motion splits into two parts, and why that matters;</li><li>derive both equations from a system of point masses;</li><li>name the assumptions, and the one step that needs a rigid body;</li><li>say why the origin goes to the mass center, and what extra term appears if it does not.</li></ul>
+</sec>
+<sec id="trans" nav="The first equation" title="How the mass center moves">
+<p>Treat the satellite as many point masses. Mass $n$ sits at $\bar R_n = \bar R_O + \bar r_n$, where O is the origin of the body frame. Newton's law for each one includes forces from outside and from the other masses. Add them all up. The internal forces come in equal and opposite pairs and cancel. What remains is</p>
+$$m\,\frac{d^2}{dt^2}(\bar R_c)_A = \bar f \qquad\qquad \bar r_c = \frac{1}{m}\sum_n m_n\,\bar r_n$$
+<p>The mass center moves as if all the mass and all the outside force were there. It does not matter where on the body the force acts. So far nothing has to be rigid. This holds for a cloud of debris too.</p>
+</sec>
+<sec id="rot" nav="The second equation" title="How the body turns">
+<p>Do the same with the angular momentum about O, $\bar h_O = \sum \bar r_n\times\bar p_n$. With a rigid body, the mass center stands still in the body frame, and Lesson A6 gives its velocity. The result is</p>
+$$\frac{d}{dt}(\bar h_O)_A + m\,\frac{d}{dt}(\bar R_O)_A\times(\bar\omega_{B/A}\times\bar r_c) = \bar g_O$$
+<p>The middle term is a nuisance. It contains the speed of the spacecraft along its orbit. Put O at the mass center, so that $\bar r_c = 0$, and it is gone:</p>
+$$\frac{d}{dt}(\bar h_c)_A = \bar g_c$$
+<figure class="fig"><svg viewBox="0 0 600 180" role="img" aria-label="An off-center push equals the same push through the mass center plus a torque"><arrow/>
+<g transform="translate(120,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><line class="lr" x1="46" y1="86" x2="46" y2="32" marker-end="url(#ah)"/><text x="60" y="72" class="sy fr">f̄</text></g><text x="232" y="88" text-anchor="middle" style="font-size:24px">=</text>
+<g transform="translate(330,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><line class="lr" x1="0" y1="78" x2="0" y2="12" marker-end="url(#ah)"/><text x="14" y="72" class="sy fr">f̄</text></g><text x="430" y="88" text-anchor="middle" style="font-size:24px">+</text>
+<g transform="translate(515,80)"><rect class="box" x="-62" y="-28" width="124" height="56" rx="5"/><circle cx="0" cy="0" r="6" style="fill:var(--accent)"/><path class="lb" d="M 34 -8 A 36 36 0 0 0 -30 -18" style="fill:none" marker-end="url(#ah)"/><text x="0" y="62" text-anchor="middle" class="sy fb">ḡ</text></g>
+<text x="330" y="174" text-anchor="middle" class="tm">moves the mass center</text><text x="515" y="174" text-anchor="middle" class="tm">turns the body</text></svg>
+<figcaption>An off-center push does two jobs, and neither gets in the way of the other.</figcaption></figure>
+<h4>What you have assumed</h4>
+<ul><li>The frame in which you take the derivatives is inertial.</li><li>The mass is constant.</li><li>Internal forces are equal and opposite, and act along the line between the two masses.</li><li>The body is rigid. This is used <b>once</b>, for the mass center standing still in the body frame.</li></ul>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<p>The motion stays in the plane of the page, so every torque and every angular momentum is a single number.</p>
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body, the path of its mass center, and earlier positions. The dashed <b>twin</b> gets the same push through its mass center.</span></li>
+<li><b>Ride along</b><span>The view of someone who travels with the mass center without turning. Only the rotation is left.</span></li>
+<li><b>Two origins</b><span>The rotational equation about the mass center and about your own point O, with live numbers.</span></li>
+<li><b>Comes apart</b><span>A spring inside pushes two halves apart. No outside force acts.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>Most steps use a 100 kg satellite, 3 m long and 1.6 m wide.</p>
+<ol class="steps">
+<step title="Through the middle" do="[data-preset=center];[data-pane=ride];[data-q=v]">
+<p>A force of 20 N acts through the mass center for 4 s.</p>
+<predict>How fast will it move afterward? Will it turn?</predict>
+<watch>20 × 4 / 100 = 0.8 m/s, and no rotation. The view on the right does not change at all.</watch></step>
+<step title="Off center" do="[data-preset=off];[data-pane=ride];[data-q=v]">
+<p>The same force for the same time, but 1.2 m from the mass center. The dashed twin repeats step 1.</p>
+<predict>Some of the push now goes into turning the body. Will its mass center be slower than the twin's?</predict>
+<watch>No. Both reach 0.8 m/s and stay together. The offset does not take anything away from the motion. It adds a rotation of 0.70 rad/s.</watch></step>
+<step title="Where does the energy come from?" do="[data-preset=off];[data-pane=ride];[data-q=T]">
+<p>Step 2 again, with the energy plot.</p>
+<predict>Same force, same time, same final speed. Is the energy the same as in step 1?</predict>
+<watch>It is not. In step 1 it was 32 J. Here it is 55.5 J, and 23.5 J of that is in the rotation. The point where the force acts moved farther, so the same force did more work.</watch></step>
+<step title="Follow the wrong point" do="[data-preset=drift];[data-pane=ride];[data-q=v]">
+<p>No force. The body drifts at 0.8 m/s and turns at 0.9 rad/s. Point O is near a corner.</p>
+<predict>What path will O follow? Would you like to write equations of motion for it?</predict>
+<watch>It loops around the straight line of the mass center. Its velocity changes all the time, though nothing pushes on the body. Of all the points you could follow, only the mass center moves simply.</watch></step>
+<step title="A push from inside" do="[data-preset=split];[data-pane=ride];[data-q=v]">
+<p>At t = 5 s a spring pushes the two halves apart.</p>
+<predict>What will happen to the path of the mass center at that moment?</predict>
+<watch>Nothing. The two halves fly apart, and the mass center of the pair goes on in a straight line at 0.5 m/s. Internal forces cancel in the total, and that did not need a rigid body.</watch></step>
+<step title="The wrong origin" do="[data-preset=origin];[data-pane=eq];[data-q=terms]">
+<p>The case from the notes, Appendix B: 500 kg, in orbit at 7500 m/s, turning at 0.1 rad/s. Your origin is only 10 cm from the mass center, and no force acts.</p>
+<predict>How large is the extra term? For comparison, the disturbance torques in orbit are around 0.0001 N·m.</predict>
+<watch>It reaches 37,500 N·m. The change of the momentum about O is just as large and cancels it, so the equation is still right. But it hides the physics under numbers that are hundreds of millions of times larger.</watch></step>
+<step title="A thruster that turns with you" do="[data-preset=bolt];[data-pane=ride];[data-q=v]" tag="Going further">
+<p>Now the off-center thruster is bolted to the body and keeps firing.</p>
+<predict>Will the path still be a straight line, like the twin's?</predict>
+<watch>No, it curls. Both equations still hold, each on its own. But the direction of the force now depends on the attitude, so you need the second equation to know what to put into the first. The coupling is back, through the force.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="0"><q>An astronaut inside a space station pushes off one wall and floats to the other. No outside force acts. What does the mass center of the station and the astronaut together do?</q><o>It goes on exactly as before.</o><o>It moves back while the astronaut moves forward.</o><o>It moves until the astronaut stops at the other wall.</o><why>The forces between astronaut and station are internal. The station does move back a little, but the mass center of the whole does not notice.</why></quiz>
+<quiz ans="2"><q>A visiting vehicle docks, and the mass center of the combined spacecraft is now half a meter from where the software thinks it is. Which part of the attitude equation is in trouble?</q><o>None. Attitude does not depend on position.</o><o>Only the inertia matrix.</o><o>The origin is not at the mass center any more, so a term with the orbital speed is missing.</o><why>The short form of the equation holds only about the mass center. That is why flight software carries a model of the mass properties and updates it. The inertia matrix has to change as well, but that is not all.</why></quiz>
+<quiz ans="1"><q>In which step of the derivation do you need the body to be rigid?</q><o>When the internal forces cancel in the sum of the forces.</o><o>When the mass center is taken to stand still in the body frame.</o><o>When Newton's second law is written for each mass.</o><why>Everything else also holds for a loose collection of masses. If fuel sloshes or a boom unfolds, the mass center moves in the body frame and extra terms appear.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>What comes next</h4><p>The equation $\frac{d}{dt}(\bar h_c)_A = \bar g_c$ says how the angular momentum changes. To get from there to the body rates you need the mass distribution. That is Lesson B1: see the <a href="../angular-momentum-explorer/">Angular Momentum Explorer</a>.</p>
+<h4>Common mistakes</h4><ul><li>Taking torques about one point and the angular momentum about another.</li><li>Thinking that an off-center push moves the mass center less.</li><li>Using the short equation about a point that is not the mass center.</li></ul>
+<h4>Reading</h4><p>Hughes §3.1 and 3.2 (pp. 39 to 46). Lesson A6 supplies the Coriolis equation: see the <a href="../rotating-frame-explorer/">Rotating Frame Explorer</a>. For a thruster that misses the mass center of a spinning satellite, see the <a href="../misaligned-burn-simulator/">Misaligned Burn Simulator</a>.</p>
+</sec>

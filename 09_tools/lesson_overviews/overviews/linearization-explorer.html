@@ -1,6 +1,6 @@
-<!-- Lesson D3 | Linear quadratic control (1) | Controllers are designed on linear models, but satellites are not linear. How do you get a linear model, and how far can you trust it? -->
+<!-- Lesson D2 | Linear quadratic control (1) | Controllers are designed on linear models, but satellites are not linear. How do you get a linear model, and how far can you trust it? -->
 <sec id="question" nav="The question" title="The question">
-<p>Lesson D2 produced ten nonlinear equations. They are right for simulation, but almost every design method, including root locus, pole placement and LQR, needs a linear model, $\dot x = Ax + Bu$. <b>How do you get one, and how far from the operating point can you trust it?</b></p>
+<p>Lesson D1 produced ten nonlinear equations. They are right for simulation, but almost every design method, including root locus, pole placement and LQR, needs a linear model, $\dot x = Ax + Bu$. <b>How do you get one, and how far from the operating point can you trust it?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Near a chosen <b>operating point</b>, replace the curved equations with their slopes. The result is accurate for small deviations, and its eigenvalues tell you how the satellite behaves before you control it. The model does not warn you when you go too far, so you have to check.</div>
 <h4>After this lesson you should be able to</h4><ul><li>linearize a nonlinear vector equation about an equilibrium point;</li><li>explain what each block of the satellite's A matrix means;</li><li>check a linear model against the physics, and say when it can be trusted.</li></ul>
 </sec>

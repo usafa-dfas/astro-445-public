@@ -1,0 +1,74 @@
+<!-- Lesson B6 | Constants of motion | The rates of a tumbling satellite never settle down. What stays the same, and what does a torque do to it? Builds on Lessons B1 and B4. -->
+<sec id="question" nav="The question" title="The question">
+<p>Euler's equations are coupled and nonlinear, and most of the time you have to integrate them numerically. <b>Can you say anything about the motion without solving them?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Without a torque, two numbers keep their starting values: the <b>rotational energy</b> and the <b>length of the angular momentum</b>. Each one confines the tip of ω̄ to an ellipsoid. It has to be on both at once, so it can only move along the curve where they cross. A torque breaks the two constants in two different ways.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>split the kinetic energy of a rigid body into a moving part and a turning part;</li><li>show that the energy and the length of h̄ are constant without a torque;</li><li>say what a torque does to each of them;</li><li>write both as ellipsoids and give their semi-axes.</li></ul>
+</sec>
+<sec id="two" nav="Two constants" title="Two constants, two rates of change">
+<p>With the origin at the center of mass, the kinetic energy splits into one part for the motion of the center of mass and one for the rotation:</p>
+$$T_{rot} = \tfrac12\,\bar\omega_{B/A}\cdot\bar h_c = \tfrac12\left(I_1\omega_1^2 + I_2\omega_2^2 + I_3\omega_3^2\right) \qquad h = \sqrt{I_1^2\omega_1^2 + I_2^2\omega_2^2 + I_3^2\omega_3^2}$$
+<p>Differentiate each one and put in Euler's equations. The coupling terms cancel in both, for any three moments of inertia. Only the torque is left:</p>
+$$\frac{d}{dt}T_{rot} = \bar\omega_{B/A}\cdot\bar g_c \qquad\qquad \frac{d}{dt}h = \frac{\bar h_c\cdot\bar g_c}{h}$$
+<p>The first is <b>power</b>, the match for force times velocity. The energy listens to the part of the torque along ω̄, and the momentum to the part along h̄. Those are two different directions unless the body spins about a principal axis.</p>
+<div class="caution"><b>In which frame?</b> Without a torque, h̄ keeps its length and its direction in the inertial frame. In the body frame only its length stays the same, because the body turns underneath it.</div>
+</sec>
+<sec id="ell" nav="Two ellipsoids" title="Two ellipsoids">
+<p>Hold the energy fixed, and the equation for $2T_{rot}$ describes an ellipsoid in the space of ω₁, ω₂ and ω₃. Hold $h$ fixed, and you get a second one:</p>
+<div class="scroll"><table class="lo"><tr><th>Surface</th><th>Semi-axes</th></tr><tr><td><b>Energy ellipsoid</b></td><td>$\sqrt{2T_{rot}/I_1},\ \sqrt{2T_{rot}/I_2},\ \sqrt{2T_{rot}/I_3}$</td></tr><tr><td><b>Momentum ellipsoid</b></td><td>$h/I_1,\ h/I_2,\ h/I_3$</td></tr></table></div>
+<p>Both are longest along the axis with the smallest moment. The curve where they cross is the <b>polhode</b>. If they do not cross, no motion has those two values, so $h^2/2T_{rot}$ always lies between the smallest and the largest moment.</p>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="Two ellipses that cross. The tip of omega has to lie on both"><arrow/>
+<ellipse cx="300" cy="98" rx="150" ry="62" style="fill:none;stroke:var(--accent);stroke-width:2.5"/><ellipse cx="300" cy="98" rx="118" ry="78" style="fill:none;stroke:var(--good);stroke-width:2.5"/><line class="lb" x1="300" y1="98" x2="381" y2="46" marker-end="url(#ah)"/><circle class="fb" cx="384" cy="44" r="6"/><text x="352" y="86" class="sy fb">ω</text><text x="456" y="102" style="fill:var(--accent)">momentum</text><text x="300" y="14" text-anchor="middle" style="fill:var(--good)">energy</text><text x="396" y="38">on both</text></svg>
+<figcaption>A slice through the two ellipsoids. Where they cross, both constants have the right value.</figcaption></figure>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body with ω̄, h̄ and the torque.</span></li>
+<li><b>Directions</b><span>The plane that holds ω̄ and h̄. The dashed line at right angles to ω̄ separates energy up from energy down. The one at right angles to h̄ does the same for the momentum.</span></li>
+<li><b>Ellipsoids</b><span>The two surfaces in the space of body rates, with the path of the tip of ω̄.</span></li>
+<li><b>Torque</b><span>Fixed in the body, held at an angle to ω̄ or h̄, or held at right angles to both.</span></li>
+<li><b>Energy and momentum</b><span>Both in percent of their starting value.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>All steps use the imaging satellite of the notes, Appendix A: moments of 120, 80 and 150 kg·m², turning at (0.05, −0.03, 0.10) rad/s.</p>
+<ol class="steps">
+<step title="Find what does not change" do="[data-preset=appA];[data-pane=dir];[data-q=w]">
+<p>No torque. Watch the three rates first, then switch to the <b>Energy and momentum</b> tab.</p>
+<predict>All three rates change. Will the energy go up when one of them grows?</predict>
+<watch>No. The energy stays at 0.936 J and the momentum at 16.33 kg·m²/s. What one axis loses the others gain, in just the right amounts for both sums.</watch></step>
+<step title="Stay on the curve" do="[data-preset=appA];[data-pane=ell];[data-q=w]">
+<p>The same motion in the space of body rates.</p>
+<predict>Which axis are the ellipsoids longest along? Where can the tip of ω̄ go?</predict>
+<watch>Along axis 2, the smallest moment: 0.153 and 0.204 rad/s. The tip follows the line where the two surfaces cross and never leaves it. You know the path without having solved anything.</watch></step>
+<step title="A push about one axis" do="[data-preset=push];[data-pane=dir];[data-q=rel]">
+<p>A thruster gives 0.6 N·m about axis 1 for 10 s.</p>
+<predict>At what rate does the energy start to grow? Will energy and momentum grow by the same percentage?</predict>
+<watch>The power is 0.05 × 0.6 = 0.030 W at the start. By the end the energy has grown by 52 % and the momentum by 20 %. When the torque stops, both are constant again, at new values.</watch></step>
+<step title="No work done" do="[data-preset=perp];[data-pane=dir];[data-q=rate]">
+<p>Also 0.6 N·m, but aimed at (−0.3087, −0.5145, 0) N·m, at right angles to ω̄ at the start.</p>
+<predict>What are the two rates of change at the first instant?</predict>
+<watch>Zero for the energy and −0.0378 N·m for the momentum. The energy does not stay constant for long, though. This torque is fixed to the body, ω̄ moves, and after a moment they are no longer at right angles.</watch></step>
+<step title="Across the momentum" do="[data-preset=ph];[data-pane=dir];[data-q=rel]">
+<p>Now a controller keeps the torque at right angles to h̄ for 20 s.</p>
+<predict>Which of the two will be a flat line?</predict>
+<watch>The momentum. A torque across h̄ can turn it but not stretch it. Part of the torque still lies along ω̄ and does work, so the energy grows by 19 %. The angle between the two vectors decides how fast.</watch></step>
+<step title="Across both" do="[data-preset=out];[data-pane=dir];[data-q=h]">
+<p>The torque now points out of the plane, at right angles to both vectors.</p>
+<predict>Neither the energy nor the length of h̄ changes. Does the torque do anything at all?</predict>
+<watch>Yes. The components of h̄ in the inertial frame move, so its direction changes. Two constant numbers do not mean that no torque is acting.</watch></step>
+<step title="In the wedge" do="[data-preset=pw];#alN=94;[data-pane=dir];[data-q=rel]" tag="Going further">
+<p>The torque is held at 94° from ω̄. That is just past one dashed line and not yet past the other.</p>
+<predict>What will the energy do, and what the momentum?</predict>
+<watch>They go opposite ways: the energy falls while the momentum grows. The wedge is only as wide as the angle between ω̄ and h̄, 8° at the start. As the two come together it closes, and after about 6 s both fall.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>A thruster is firing, and the rotational energy of the spacecraft does not change. What do you know about the torque at that moment?</q><o>It is zero.</o><o>It is at right angles to the angular velocity.</o><o>It is at right angles to the angular momentum.</o><why>The energy changes at the rate ω̄ · ḡ. At right angles to ω̄ that is zero, however large the torque is.</why></quiz>
+<quiz ans="2"><q>No torque acts on a satellite. Telemetry shows |h̄| constant, but the rotational energy slowly falls. What is the most likely reason?</q><o>A small torque that nobody modeled.</o><o>An error, because both must be constant.</o><o>The satellite is not rigid, and something inside turns motion into heat.</o><why>Sloshing fuel and flexing booms use up energy. They push only on other parts of the satellite, so they cannot change h̄. A torque from outside would normally show up in h̄ as well.</why></quiz>
+<quiz ans="0"><q>A report gives values of T<sub>rot</sub> and h for a rigid body. You find that h²/2T<sub>rot</sub> is larger than its largest moment of inertia. What follows?</q><o>The values cannot both be right.</o><o>The body is tumbling.</o><o>The body spins about its largest axis.</o><why>The two ellipsoids would not touch, so no angular velocity has both values. Check this first when someone hands you an energy and a momentum.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Why these two matter later</h4><ul><li>Lessons B7 to B10 read the motion off these two surfaces.</li><li>In a real spacecraft the momentum ellipsoid keeps its size while the energy ellipsoid slowly shrinks. The <a href="../nutation-damping-explorer/">Nutation Damping Explorer</a> shows where that leads.</li><li>In a simulation with no torque, a drift in either number means that something is wrong.</li></ul>
+<h4>Reading</h4><p>Hughes §4.1 (pp. 93 to 96). Euler's equations are in the <a href="../euler-equation-explorer/">Euler Equation Explorer</a>, and the curves on the ellipsoid in the <a href="../polhode-explorer/">Polhode Explorer</a>.</p>
+</sec>

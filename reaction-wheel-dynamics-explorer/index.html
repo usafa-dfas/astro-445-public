@@ -460,7 +460,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson D2 · Active control</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D1 · Active control</div>
       <h1>Reaction Wheel Dynamics Explorer</h1>
     </div>
     <p class="lede">Three reaction wheels steer an Earth-pointing satellite by trading angular momentum with it. <b>What does the satellite do in orbit on its own, and what torque must the wheels supply to hold it pointed at the Earth?</b> Fly three satellites with the notes' equations, read every term of the torque balance, and watch the wheels fill up.</p>
@@ -494,8 +494,8 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
     <section class="group">
       <h2>Presets</h2>
       <div class="pgrid">
-        <button class="btn" type="button" data-preset="case1">Case 1: roll wheel<small>D2 App. A</small></button>
-        <button class="btn" type="button" data-preset="case2">Case 2: 5° pitch<small>D2 App. A</small></button>
+        <button class="btn" type="button" data-preset="case1">Case 1: roll wheel<small>D1 App. A</small></button>
+        <button class="btn" type="button" data-preset="case2">Case 2: 5° pitch<small>D1 App. A</small></button>
         <button class="btn" type="button" data-preset="mistakes">Three mistakes<small>one symptom each</small></button>
         <button class="btn" type="button" data-preset="sat">Saturation<small>and dumping</small></button>
         <button class="btn" type="button" data-preset="bias">Bias stiffness<small>pitch wheel</small></button>
@@ -610,7 +610,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
         </div>
         <p class="note" id="runNote"></p>
       </div>
-      <p class="note"><b>hold</b> is a stand-in controller: it cancels every other term in the torque balance and adds a gentle correction toward the orbit frame (natural frequency 0.02 rad/s). Lessons D3 to D5 design the real one, an LQR. The three "model" choices are the mistakes the notes warn about; each has one symptom.</p>
+      <p class="note"><b>hold</b> is a stand-in controller: it cancels every other term in the torque balance and adds a gentle correction toward the orbit frame (natural frequency 0.02 rad/s). Lessons D2 to D4 design the real one, an LQR. The three "model" choices are the mistakes the notes warn about; each has one symptom.</p>
     </section>
 
     <section class="group">
@@ -873,7 +873,7 @@ function ellipK(k) {
 }
 
 /* =========================================================
-   Physics: the Lesson D2 equations, as written in the notes
+   Physics: the Lesson D1 equations, as written in the notes
    ========================================================= */
 const MU = 3.986004418e14, RE = 6378.137e3, IS = 0.02;
 const orbitOf = (altKm) => { const R = RE + altKm * 1e3, wc = Math.sqrt(MU / (R * R * R)); return { R, wc, T: TAU / wc }; };
@@ -1714,7 +1714,7 @@ function card() {
   } else if (sc === 'free') {
     const Tex = pitchExactPeriod(1);
     t = 'With no wheel momentum and no control, this is the Lesson C8 satellite';
-    s = `With ${SYM('h<sub>w</sub>')} = 0 and ${SYM('g<sub>c</sub>')} = 0, the Lesson D2 equations reduce to a rigid body under gravity gradient. These inertias satisfy ${SYM('I<sub>p</sub>')} &gt; ${SYM('I<sub>r</sub>')} &gt; ${SYM('I<sub>y</sub>')}, so every tilt librates. The pitched run swings by itself with period ${fg(Tex / 60, 3)} min (${fg(TAU / wl() / 60, 3)} for small swings), and roll and yaw swing together.`;
+    s = `With ${SYM('h<sub>w</sub>')} = 0 and ${SYM('g<sub>c</sub>')} = 0, the Lesson D1 equations reduce to a rigid body under gravity gradient. These inertias satisfy ${SYM('I<sub>p</sub>')} &gt; ${SYM('I<sub>r</sub>')} &gt; ${SYM('I<sub>y</sub>')}, so every tilt librates. The pitched run swings by itself with period ${fg(Tex / 60, 3)} min (${fg(TAU / wl() / 60, 3)} for small swings), and roll and yaw swing together.`;
     runs = vis.map((r) => head(r) + `largest tilt so far ${deg(REC[r].angMax, 3)}.` + now(r));
     watch = 'The torque budget: only the frame, gyroscopic and gravity-gradient terms are nonzero.';
   } else {
@@ -2030,7 +2030,7 @@ window.__rw = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateRea
 <dialog class="ovw" id="ovw" data-app="reaction-wheel-dynamics-explorer" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lesson D2 · Reaction wheel systems in orbit</div>
+      <div class="eyebrow">Lesson overview · Lesson D1 · Reaction wheel systems in orbit</div>
       <h2 class="ovw-title" id="ovwTitle">Reaction Wheel Dynamics Explorer</h2>
       <div class="ovw-sub">Reaction wheels steer a spacecraft with nothing but electricity. What equations describe it, and what do the wheels do that you did not ask for?</div>
     </div>

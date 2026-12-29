@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Angular Momentum Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console, like the other lesson apps. Control rail | the spinning body beside the matrix or the masses, over the angle map or a history strip | analysis rail */
+:root {
+  --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --good: #1b8655; --warn: #b86e00; --bad: #cc2b26; --hull: #c5ccd4; --hull-alt: #2c3540; --metal: #39424d; --axis: #6a7582; --accent: #c97a00; --on-accent: #1a1305; --omega: #2257c2; --hvec: #c97a00; --coup: #7340c2; --run1: #cc2b26; --run2: #1b8655; --run3: #08808f;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; --run3: #35c3cc; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; --run3: #35c3cc; color-scheme: dark; }
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nt { text-transform: none; letter-spacing: 0; }
+h2 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+.ob { position: relative; display: inline-block; }
+.ob::after { content: ""; position: absolute; left: .1em; right: .02em; top: .2em; border-top: .07em solid currentColor; pointer-events: none; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: ""; position: absolute; left: 52%; top: .06em; width: .18em; height: .18em; border-radius: 50%; transform: translateX(-50%); background: currentColor; pointer-events: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 44px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.pill[data-s="good"] { color: var(--good); border-color: var(--good); }
+.pill[data-s="bad"] { color: var(--bad); border-color: var(--bad); }
+.pill[data-s="warn"] { color: var(--warn); border-color: var(--warn); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+.view3d, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 64%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.phase-chip[data-p="good"] { color: var(--good); border-color: var(--good); }
+.phase-chip[data-p="bad"] { color: var(--bad); border-color: var(--bad); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c, var(--ink)); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.v { grid-column: 1 / -1; margin-top: -3px; }
+.kv .em { color: var(--good); font-weight: 500; }
+.kv .warnv { color: var(--bad); font-weight: 500; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+
+table.runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.runs th { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 5px 6px; line-height: 1.15; }
+table.runs th:first-child { text-align: left; padding-left: 0; }
+table.runs td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 4px 0 4px 6px; border-top: 1px solid var(--rule); }
+table.runs td:first-child { font-family: var(--f-ui); font-size: 13.5px; font-weight: 600; text-align: left; padding-left: 0; color: var(--c); }
+table.runs td.bad { color: var(--bad); }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 340px; }
+  .tclock { margin-left: 0; }
+  .stage, .history, .hist-head { min-width: 0; } #histTabs { max-width: 100%; overflow-x: auto; }
+  .legend { flex-direction: row; flex-wrap: wrap; top: 48px; right: 10px; gap: 4px; }
+  .viewport:has(.legend) .view3d, .viewport:has(.legend) .labels { top: var(--leg, 82px); height: calc(100% - var(--leg, 82px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.analysis .group { align-content: start; } .analysis .group > * { align-self: start; }
+@media (max-width: 760px) { .views { grid-template-rows: 420px 460px; } .viewport { --leg: 76px; } }
+h2 .sym { text-transform: none; }
+.mats { position: absolute; inset: 44px 0 0; overflow: auto; padding: 4px 14px 14px; display: grid; align-content: start; gap: 9px; scrollbar-width: thin; }
+.mats .pt { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.bstep { border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px 8px; background: var(--panel); display: grid; gap: 5px; } .bstep.ok { border-color: var(--good); } .bstep.no { border-color: var(--bad); }
+.bt { font-size: 14px; } .bf { font-size: 13.5px; color: var(--muted); line-height: 1.4; } .be { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; padding: 2px 0; }
+.mx { display: inline-grid; grid-template-columns: repeat(var(--nc, 3), minmax(44px, auto)); gap: 2px 5px; padding: 3px 7px; border-left: 1.6px solid var(--ink); border-right: 1.6px solid var(--ink); border-radius: 7px; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; } .mx .z { color: var(--muted); }
+.chip.key { cursor: default; } .stack { display: grid; gap: 10px; } .stack[hidden] { display: none; }
+.pt2 { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pt2 th { font-weight: 500; color: var(--muted); text-align: right; padding: 2px 5px; } .pt2 td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 3px 5px; border-top: 1px solid var(--rule); white-space: nowrap; } .pt2 th:first-child, .pt2 td:first-child { text-align: left; font-family: var(--f-ui); font-size: 14px; } .pt2 tr.sum td { border-top: 1.5px solid var(--ink); font-weight: 600; }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson B1 · Angular momentum and inertia</div>
+      <h1>Angular Momentum Explorer</h1>
+    </div>
+    <p class="lede">A spacecraft can turn about one axis while its angular momentum points along another. <b>Move the spin axis</b> and watch the two vectors separate, see where each part of the momentum comes from, and <b>test</b> whether a real body could have a given inertia matrix.</p>
+    <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>E</kbd></dt><dd>Next pane</dd>
+            <dt>3D view</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="appA">Solid cylinder<small>the example in B1</small></button>
+        <button class="btn" type="button" data-preset="axis">Along its axis<small>both line up</small></button>
+        <button class="btn" type="button" data-preset="free">Let it go<small>no shaft</small></button>
+        <button class="btn" type="button" data-preset="prod">With products<small>spin about b₃</small></button>
+        <button class="btn" type="button" data-preset="plate">Flat plate<small>just possible</small></button>
+        <button class="btn" type="button" data-preset="fail">Not possible<small>fails the test</small></button>
+        <button class="btn" type="button" data-preset="hidden">Passes at first<small>look closer</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Spin axis</h2>
+      <div class="slider">
+        <label for="azR">Azimuth<span class="u">deg</span></label>
+        <input type="range" id="azR" min="-180" max="180" step="1" aria-label="Azimuth of the spin axis slider">
+        <input type="number" id="azN" step="any" aria-label="Azimuth of the spin axis">
+      </div>
+      <div class="slider">
+        <label for="elR">Elev.<span class="u">deg</span></label>
+        <input type="range" id="elR" min="-90" max="90" step="1" aria-label="Elevation of the spin axis slider">
+        <input type="number" id="elN" step="any" aria-label="Elevation of the spin axis">
+      </div>
+      <div class="slider">
+        <label for="rateR">Rate<span class="u">rad/s</span></label>
+        <input type="range" id="rateR" min="0" max="3" step="0.05" aria-label="Spin rate slider">
+        <input type="number" id="rateN" min="0" step="any" aria-label="Spin rate">
+      </div>
+      <div class="row"><span class="lbl">Put it on</span><div class="seg" role="group" aria-label="Put the spin axis on a body axis" id="axSeg"><button class="btn" type="button" data-ax="1"><span class="sym">b̂</span><sub class="n">1</sub></button><button class="btn" type="button" data-ax="2"><span class="sym">b̂</span><sub class="n">2</sub></button><button class="btn" type="button" data-ax="3"><span class="sym">b̂</span><sub class="n">3</sub></button></div></div>
+      <p class="note">Azimuth is measured from <span class="sym">b̂</span><sub class="n">1</sub> toward <span class="sym">b̂</span><sub class="n">2</sub>, elevation toward <span class="sym">b̂</span><sub class="n">3</sub>.</p>
+      <div class="row"><div class="seg" role="group" aria-label="Is the spin axis held?" id="modeSeg"><button class="btn" type="button" data-mode="shaft">Held by a shaft</button><button class="btn" type="button" data-mode="free">Free</button></div></div>
+    </section>
+
+    <section class="group">
+      <h2>Inertia matrix <span class="unit"><span class="sym">I<sub>B</sub></span>, kg·m²</span></h2>
+      <div class="slider">
+        <label for="m1R"><span class="sym">I</span><sub class="n">11</sub></label>
+        <input type="range" id="m1R" min="1" max="40" step="0.5" aria-label="Moment 11 slider">
+        <input type="number" id="m1N" step="any" aria-label="Moment 11">
+      </div>
+      <div class="slider">
+        <label for="m2R"><span class="sym">I</span><sub class="n">22</sub></label>
+        <input type="range" id="m2R" min="1" max="40" step="0.5" aria-label="Moment 22 slider">
+        <input type="number" id="m2N" step="any" aria-label="Moment 22">
+      </div>
+      <div class="slider">
+        <label for="m3R"><span class="sym">I</span><sub class="n">33</sub></label>
+        <input type="range" id="m3R" min="1" max="40" step="0.5" aria-label="Moment 33 slider">
+        <input type="number" id="m3N" step="any" aria-label="Moment 33">
+      </div>
+      <div class="slider">
+        <label for="p12R"><span class="sym">I</span><sub class="n">12</sub></label>
+        <input type="range" id="p12R" min="-15" max="15" step="0.1" aria-label="Product 12 slider">
+        <input type="number" id="p12N" step="any" aria-label="Product 12">
+      </div>
+      <div class="slider">
+        <label for="p13R"><span class="sym">I</span><sub class="n">13</sub></label>
+        <input type="range" id="p13R" min="-15" max="15" step="0.1" aria-label="Product 13 slider">
+        <input type="number" id="p13N" step="any" aria-label="Product 13">
+      </div>
+      <div class="slider">
+        <label for="p23R"><span class="sym">I</span><sub class="n">23</sub></label>
+        <input type="range" id="p23R" min="-15" max="15" step="0.1" aria-label="Product 23 slider">
+        <input type="number" id="p23N" step="any" aria-label="Product 23">
+      </div>
+      <p class="note">Products are entered as positive quantities. The matrix shows them with a minus sign, as in the notes.</p>
+      <div class="slider">
+        <label for="mpR">Each mass<span class="u">kg</span></label>
+        <input type="range" id="mpR" min="0.2" max="20" step="0.1" aria-label="Mass at each rod end slider">
+        <input type="number" id="mpN" min="0.001" step="any" aria-label="Mass at each rod end">
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-chk="body"> <span>The six masses</span></label>
+        <label class="check"><input type="checkbox" data-chk="vel"> <span>Velocity of each mass</span></label>
+        <label class="check"><input type="checkbox" data-chk="parts"> <span>What each rod adds to <span class="sym">h̄</span></span></label>
+        <label class="check"><input type="checkbox" data-chk="trace"> <span>Paths of <span class="sym"><span class="ob">ω</span></span> and <span class="sym">h̄</span></span></label>
+        <label class="check"><input type="checkbox" data-chk="labels"> <span>Labels</span></label>
+      </div>
+      <p class="note"><span class="sym"><span class="ob">ω</span></span> and <span class="sym">h̄</span> have different units, so each has its own scale. Compare their directions, not their lengths.</p>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
+        <canvas id="gl" class="view3d" aria-label="A body of six masses on three rods, with its angular velocity and angular momentum"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Inertial frame</div>
+        <div class="overlay legend" role="group" aria-label="What to show">
+          <span class="chip key" style="--sw:var(--omega)"><span class="sw"></span><span><span class="sym"><span class="ob">ω</span></span> angular velocity</span></span>
+          <button class="chip" type="button" data-show="h" style="--sw:var(--hvec)" aria-pressed="true"><span class="sw"></span><span><span class="sym">h̄</span> angular momentum</span></button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction"><button class="btn" type="button" data-view="iso">Iso</button><button class="btn" type="button" data-view="top">Top</button><button class="btn" type="button" data-view="side">Side</button></div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <div class="mats" id="mats"></div>
+        <div class="overlay vtitle" id="paneTitle">The matrix</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg"><button class="btn" type="button" data-pane="mat">Matrix</button><button class="btn" type="button" data-pane="mass">Mass by mass</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-1" max="1" step="0.01" aria-label="Speed relative to real time">
+        <input type="number" id="speedN" step="any" aria-label="Speed, times real time" title="Type a speed, times real time"><span class="speedX" aria-hidden="true">×</span>
+      </div>
+      <span class="phase-chip" id="phaseChip"></span>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0.0</span> s</div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="map">Angle for every spin axis</button>
+          <button class="btn" type="button" data-q="ang">Angle now</button>
+          <button class="btn" type="button" data-q="h"><span class="sym">h̄</span> in the inertial frame</button>
+          <button class="btn" type="button" data-q="w"><span class="sym"><span class="ob">ω</span></span> in the inertial frame</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="History plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Angular momentum</dt>
+          <dd><span class="sym">h̄<sub>c</sub></span>, the sum of <span class="sym">r̄</span> × <span class="sym">m v̄</span> over all masses, taken about the center of mass.</dd>
+          <dt>Inertia dyadic</dt>
+          <dd><span class="sym">J̄</span>, the mass distribution of a body as an object of its own, independent of any frame. It turns <span class="sym"><span class="ob">ω</span></span> into <span class="sym">h̄</span>.</dd>
+          <dt>Inertia matrix</dt>
+          <dd><span class="sym">I<sub>B</sub></span>, the same thing written in one frame. It belongs to that frame, just as a column matrix does.</dd>
+          <dt>Moment of inertia</dt>
+          <dd>An entry on the diagonal: mass times the squared distance from that axis, summed over the body.</dd>
+          <dt>Product of inertia</dt>
+          <dd><span class="sym">I</span><sub class="n">12</sub> = Σ <span class="sym">m r</span><sub class="n">1</sub><span class="sym">r</span><sub class="n">2</sub>. It is zero when the mass is balanced about the axes. This course keeps it positive and writes the minus sign in the matrix.</dd>
+          <dt>Triangle inequality</dt>
+          <dd>No moment of inertia can be larger than the other two together. It is equal to them only for a flat plate.</dd>
+          <dt>Principal axis</dt>
+          <dd>A body axis for which <span class="sym">h̄</span> lies along <span class="sym"><span class="ob">ω</span></span>. Lesson B3 finds them.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Right now</h2>
+      <dl class="kv">
+        <dt><span class="sym"><span class="ob">ω</span></span> to <span class="sym">h̄</span></dt><dd><span id="oAng"></span></dd>
+        <dt><span class="sym">ω<sub>B</sub></span></dt><dd class="v"><span id="oW"></span><span class="u">rad/s</span></dd>
+        <dt><span class="sym">h<sub>B</sub></span></dt><dd class="v"><span id="oH"></span><span class="u">kg·m²/s</span></dd>
+        <dt>|<span class="sym">h̄</span>|</dt><dd><span id="oHm"></span><span class="u">kg·m²/s</span></dd>
+        <dt><span class="sym">ω<sub>A</sub></span></dt><dd class="v"><span id="oWA"></span><span class="u">rad/s</span></dd>
+        <dt><span class="sym">h<sub>A</sub></span></dt><dd class="v"><span id="oHA"></span><span class="u">kg·m²/s</span></dd>
+        <dt>Torque from the shaft</dt><dd><span id="oG"></span><span class="u">N·m</span></dd>
+        <dt>Kinetic energy</dt><dd><span id="oT"></span><span class="u">J</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Is this matrix possible?</h2>
+      <ul class="checklist" id="checks"></ul>
+      <dl class="kv">
+        <dt>Eigenvalues</dt><dd class="v"><span id="oL"></span><span class="u">kg·m²</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div><div class="lab">Angular momentum about the center of mass</div><div class="box"><i>h̄<sub>c</sub></i> = Σ <i>m<sub>n</sub> r̄<sub>n</sub></i> × (<i><span class="ob">ω</span></i> × <i>r̄<sub>n</sub></i>) = <i>J̄</i> · <i><span class="ob">ω</span></i></div></div>
+        <div><div class="lab">In one frame</div><div class="box"><i>h<sub>B</sub></i> = <i>I<sub>B</sub> ω<sub>B</sub></i></div></div>
+        <div><div class="lab">Rod <i>i</i> of the model body</div><div>4<i>m d<sub>i</sub></i>² = <i>I<sub>j</sub></i> + <i>I<sub>k</sub></i> − <i>I<sub>i</sub></i></div></div>
+        <p class="note" style="font-family:var(--f-ui)">The rods lie along the principal axes and carry the principal moments <i>I<sub>i</sub></i>. A free body follows Euler's equation from Lesson B4, integrated with fixed-step RK4.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-4) return sci(x, 2);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+const SYM = (s) => `<span class="sym">${s}</span>`;
+const OB = (s) => `<span class="sym"><span class="ob">${s}</span></span>`;
+const DOT = (s) => `<span class="sym"><span class="ac">${s}</span></span>`;
+const fcx = (z, d = 3) => `${fx(z.re, d)} ${z.im < 0 ? '−' : '+'} ${fx(Math.abs(z.im), d)}j`;
+const fpm = (z, d = 3) => `${fx(z.re, d)} ± ${fx(Math.abs(z.im), d)}j`;
+
+/* quaternion helpers, [w, x, y, z], active rotation body -> inertial */
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (a) => [a[0], -a[1], -a[2], -a[3]];
+const qaa = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax * s, ay * s, az * s]; };
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+/* =========================================================
+   Physics: angular momentum of a rigid body, Lesson B1
+   ========================================================= */
+/* 3 x 3 matrices as arrays of rows */
+const mMul = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const mT = (A) => [0, 1, 2].map((i) => [A[0][i], A[1][i], A[2][i]]);
+const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+const fromCols = (a, b, c) => mT([a, b, c]);
+const trace = (A) => A[0][0] + A[1][1] + A[2][2];
+const det = (C) => C[0][0] * (C[1][1] * C[2][2] - C[1][2] * C[2][1]) - C[0][1] * (C[1][0] * C[2][2] - C[1][2] * C[2][0]) + C[0][2] * (C[1][0] * C[2][1] - C[1][1] * C[2][0]);
+const mul = (A, v) => A.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const ONE = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/* turn a frame, given by its axes as columns, by angle a about its own axis n (1, 2, 3) */
+function turnOwn(C, n, a) {
+  const c = Math.cos(a), s = Math.sin(a), R = n === 1 ? [[1, 0, 0], [0, c, -s], [0, s, c]] : n === 2 ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+  return mMul(C, R);
+}
+/* similarity transform to a frame T given by its axes: I_T = C_{B/T}^T I_B C_{B/T} */
+const inTrial = (I, C) => mMul(mMul(mT(C), I), C);
+/* one turn (Jacobi) that makes the largest product zero: about the third axis n, by tan(2a) = 2 A_ij / (A_ii - A_jj), the smaller of the two angles */
+function bestTurn(A, tol = 1e-7) {
+  const P = [[1, 2, 0], [2, 0, 1], [0, 1, 2]].map(([i, j, k]) => [Math.abs(A[i][j]), i, j, k]).sort((a, b) => b[0] - a[0])[0], [m, i, j, k] = P;
+  if (m <= tol * trace(A)) return null;
+  let a = 0.5 * Math.atan2(2 * A[i][j], A[i][i] - A[j][j]); if (a > Math.PI / 4) a -= Math.PI / 2; if (a < -Math.PI / 4) a += Math.PI / 2;
+  return { axis: k + 1, a, i, j };
+}
+/* eigenvalues (ascending) and eigencolumns, by repeating that turn; the first large entry of each column is made positive */
+function eig(I) {
+  let C = ONE(); for (let k = 0; k < 60; k++) { const t = bestTurn(inTrial(I, C), 1e-14); if (!t) break; C = turnOwn(C, t.axis, t.a); }
+  const D = inTrial(I, C), v = [0, 1, 2].map((j) => [D[j][j], col(C, j)]).sort((a, b) => a[0] - b[0]);
+  return { val: v.map((q) => q[0]), vec: v.map((q) => { const f = q[1].find((x) => Math.abs(x) > 1e-6), g = f < 0 ? -1 : 1; return q[1].map((x) => x * g); }) };
+}
+/* the simplest body with a given inertia: six equal point masses m on three rods along the principal axes.
+   Rod i has half length d_i with 4 m d_i^2 = I_j + I_k - I_i, so the triangle inequality says that no d_i^2 is negative. */
+function build(I, m) {
+  const E = eig(I), P = fromCols(E.vec[0], E.vec[1], cross(E.vec[0], E.vec[1])), L = E.val, T = L[0] + L[1] + L[2];
+  const d2 = L.map((v) => (T - 2 * v) / (4 * m)), tol = 1e-9 * Math.abs(T) / m, ok = L[0] > 1e-12 && d2.every((v) => v >= -tol);
+  return { L, axes: [0, 1, 2].map((i) => col(P, i)), d2, d: d2.map((v) => Math.sqrt(Math.max(0, v))), ok };
+}
+const inv3 = (A) => { const r = A, D = det(A); return mT([cross(r[1], r[2]), cross(r[2], r[0]), cross(r[0], r[1])]).map((q) => q.map((v) => v / D)); };
+const angle = (a, b) => { const n = len(a) * len(b); return n > 1e-15 ? Math.atan2(len(cross(a, b)), dot(a, b)) : 0; };
+
+/* =========================================================
+   State
+   ========================================================= */
+/* the products are positive quantities, as in the notes: the matrix carries the minus signs */
+const S = { m1: 6, m2: 19, m3: 19, p12: 0, p13: 0, p23: 0, mp: 2, az: 45, el: 0, rate: 1.41421, mode: 'shaft', pane: 'mat', speed: 1, tEnd: 14, playing: false,
+  show: { body: true, h: true, vel: false, parts: false, trace: true, labels: true } };
+const inertia = () => [[S.m1, -S.p12, -S.p13], [-S.p12, S.m2, -S.p23], [-S.p13, -S.p23, S.m3]];
+const axisDir = (az, elv) => [Math.cos(elv * D2R) * Math.cos(az * D2R), Math.cos(elv * D2R) * Math.sin(az * D2R), Math.sin(elv * D2R)];
+/* Y: body rates (3) and attitude quaternion body -> F_A (4) */
+let Y = new Float64Array(7), simT = 0, B = null, D = {}, Iinv = null, hStep = 0.01;
+function deriv(y) {
+  const w = [y[0], y[1], y[2]], c = S.mode === 'shaft' ? [0, 0, 0] : mul(Iinv, scale(cross(w, mul(B.I, w)), -1)), r = qmul([y[3], y[4], y[5], y[6]], [0, w[0], w[1], w[2]]);
+  return [c[0], c[1], c[2], 0.5 * r[0], 0.5 * r[1], 0.5 * r[2], 0.5 * r[3]];
+}
+function rk4(h) {
+  const add = (k, f) => Y.map((v, i) => v + f * k[i]), k1 = deriv(Y), k2 = deriv(add(k1, h / 2)), k3 = deriv(add(k2, h / 2)), k4 = deriv(add(k3, h));
+  for (let i = 0; i < 7; i++) Y[i] += h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+  const n = Math.hypot(Y[3], Y[4], Y[5], Y[6]); for (let i = 3; i < 7; i++) Y[i] /= n;
+  simT += h;
+}
+function advance(dt) {
+  if (!B.ok) { setPlaying(false); return; }
+  const end = simT + dt; while (simT < end - 1e-9) { rk4(Math.min(hStep, end - simT)); sample(false); }
+  now();
+}
+function now() {
+  const w = [Y[0], Y[1], Y[2]], q = [Y[3], Y[4], Y[5], Y[6]], h = mul(B.I, w);
+  /* the same momentum from the point masses, one rod at a time: 2 m r x (w x r) */
+  const parts = B.axes.map((a, i) => { const r = scale(a, B.d[i]); return scale(cross(r, cross(w, r)), 2 * S.mp); });
+  D = { w, q, h, parts, sum: parts.reduce(plus, [0, 0, 0]), wA: qrot(q, w), hA: qrot(q, h), hm: len(h), ang: angle(w, h), g: S.mode === 'shaft' ? cross(w, h) : [0, 0, 0] };
+}
+
+/* =========================================================
+   History
+   ========================================================= */
+/* history: one time column and named value columns; when full, every other sample is dropped */
+const HCAP = 16000;
+const HI = { n: 0, dt: 0.05, last: -Infinity, t: new Float64Array(HCAP), q: {} };
+function histReset(dt) { HI.n = 0; HI.last = -Infinity; HI.dt = dt; }
+function histPush(t, vals, force) {
+  if (!force && t - HI.last < HI.dt - 1e-9) return;
+  if (HI.n >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < HI.n; i += 2, j++) { HI.t[j] = HI.t[i]; for (const k in HI.q) HI.q[k][j] = HI.q[k][i]; }
+    HI.n = j; HI.dt *= 2;
+  }
+  const i = HI.n++; HI.t[i] = t; HI.last = t;
+  for (const k in vals) { if (!HI.q[k]) HI.q[k] = new Float32Array(HCAP); HI.q[k][i] = vals[k]; }
+}
+function histIndex(t) { let lo = 0, hi = HI.n; while (lo < hi) { const m = (lo + hi) >> 1; if (HI.t[m] < t) lo = m + 1; else hi = m; } const i = Math.min(lo, HI.n - 1); return i > 0 && Math.abs(HI.t[i - 1] - t) < Math.abs(HI.t[i] - t) ? i - 1 : i; }
+const plotCv = el('plot'), PL = { q: '', hoverX: null };
+plotCv.addEventListener('pointermove', (e) => { PL.hoverX = e.offsetX; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; });
+/* TABS[q] = { unit, d, y0?, y1?, log?, series: [[column, color name, legend html, tip name, dash?]] } */
+function drawHistory(tEnd) {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel), info = TABS[PL.q];
+  if (!COL.ink || !info || W < 120 || H < 70) return;
+  const ser = info.series.filter((s) => HI.q[s[0]]);
+  let mn = Infinity, mx = -Infinity;
+  ser.forEach((s) => { const a = HI.q[s[0]]; for (let i = 0; i < HI.n; i++) { const v = a[i]; if (!isFinite(v) || (info.log && !(v > 0))) continue; if (v < mn) mn = v; if (v > mx) mx = v; } });
+  (info.lines ? info.lines() : []).forEach((q) => { if (isFinite(q[0])) { mn = Math.min(mn, q[0]); mx = Math.max(mx, q[0]); } });
+  if (!isFinite(mn)) { mn = info.log ? 1e-3 : 0; mx = 1; }
+  let y0, y1;
+  if (info.log) { y0 = Math.max(info.floor || 1e-9, Math.pow(10, Math.floor(Math.log10(mn)))); y1 = Math.pow(10, Math.ceil(Math.log10(mx) + 0.02)); if (y1 / y0 < 100) y0 = y1 / 100; }
+  else { let sp = mx - mn; if (sp < 1e-9) sp = Math.max(Math.abs(mx) * 0.2, 1e-3); y0 = info.y0 !== undefined ? info.y0 : mn - 0.1 * sp; y1 = info.y1 !== undefined ? info.y1 : mx + 0.12 * sp; }
+  const A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: 0, x1: Math.max(simT, tEnd, 1e-3), y0, y1, xlab: 't, s', ylab: info.unit, log: info.log ? 'y' : '' });
+  ctx.save(); ctx.beginPath(); ctx.rect(A.l, A.t, A.pw, A.ph); ctx.clip();
+  (info.lines ? info.lines() : []).forEach((q) => { const y = Math.round(A.Y(q[0])) + 0.5; ctx.strokeStyle = COL[q[1]]; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(A.l, y); ctx.lineTo(A.l + A.pw, y); ctx.stroke(); ctx.setLineDash([]); });
+  ser.forEach((s) => drawCurve(ctx, A, HI.t, HI.q[s[0]], HI.n, COL[s[1]], 1.8, s[4]));
+  const xc = Math.round(A.X(simT)) + 0.5;
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, A.t); ctx.lineTo(xc, A.t + A.ph); ctx.stroke(); ctx.setLineDash([]);
+  if (PL.hoverX !== null && PL.hoverX >= A.l && PL.hoverX <= A.l + A.pw && HI.n) {
+    const i = histIndex((PL.hoverX - A.l) / A.pw * Math.max(simT, tEnd, 1e-3)), x = A.X(HI.t[i]);
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, A.t); ctx.lineTo(Math.round(x) + 0.5, A.t + A.ph); ctx.stroke();
+    drawTip(ctx, A, x, [[`t ${fx(HI.t[i], 2)} s`, COL.ink]].concat(ser.map((s) => [`${s[3]} ${info.log ? fg(HI.q[s[0]][i], 3) : fs(HI.q[s[0]][i], info.d)}`, COL[s[1]]])));
+  }
+  ctx.restore();
+}
+function setLegend() { el('hlegs').innerHTML = TABS[PL.q].series.map((s) => `<span class="hleg"><span class="ln${s[4] ? ' dash' : ''}" style="--c:var(--${s[1]})"></span>${s[2]}</span>`).join('') + (TABS[PL.q].extra || ''); }
+const comps = (k, s, u, d) => ({ unit: u, d, series: [1, 2, 3].map((n) => [k + n, ['run1', 'run2', 'ink'][n - 1], `<span>${SYM(s)}<sub class="n">${n}</sub></span>`, s + n]) });
+const TABS = { map: { series: [] }, h: comps('h', 'h', 'kg·m²/s', 3), w: comps('w', 'ω', 'rad/s', 4), ang: { unit: 'deg', d: 2, y0: 0, series: [['ang', 'coup', `<span>${OB('ω')} to ${SYM('h̄')}</span>`, 'angle']] } };
+let hA0 = [0, 0, 0], drift = 0;
+function sample(force) {
+  const w = [Y[0], Y[1], Y[2]], q = [Y[3], Y[4], Y[5], Y[6]], h = mul(B.I, w), hA = qrot(q, h), wA = qrot(q, w);
+  histPush(simT, { h1: hA[0], h2: hA[1], h3: hA[2], w1: wA[0], w2: wA[1], w3: wA[2], ang: angle(w, h) * R2D }, force);
+  if (S.mode === 'free') drift = Math.max(drift, len(plus(hA, scale(hA0, -1))) / Math.max(1e-12, len(hA0)));
+  if (simT - lastTr >= trDt - 1e-9 || force) { lastTr = simT; trail.push([wA, hA]); if (trail.length > TRAIL_MAX) trail.shift(); }
+}
+const TRAIL_MAX = 700; let trail = [], lastTr = -Infinity, trDt = 0.05;
+/* the angle between the two vectors for every azimuth of the spin axis, at the elevation chosen now */
+const MAP = { x: new Float32Array(361), y: new Float32Array(361) };
+function buildMap() { for (let i = 0; i <= 360; i++) { const u = axisDir(i - 180, S.el); MAP.x[i] = i - 180; MAP.y[i] = angle(u, mul(B.I, u)) * R2D; } }
+const drawTime = drawHistory;
+function drawMap() {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel); if (!COL.ink || W < 120 || H < 70) return;
+  let mx = 1; MAP.y.forEach((v) => { mx = Math.max(mx, v); });
+  const A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: -180, x1: 180, y0: 0, y1: 1.15 * mx, ylab: 'angle between ω and h, deg', xlab: 'azim.', xticks: [-180, -135, -90, -45, 0, 45, 90, 135, 180].map((v) => [v, fx(v, 0)]) });
+  drawCurve(ctx, A, MAP.x, MAP.y, 361, COL.coup, 2);
+  const u = axisDir(S.az, S.el), y = angle(u, mul(B.I, u)) * R2D; ctx.fillStyle = COL.accent; ctx.beginPath(); ctx.arc(A.X(S.az), A.Y(y), 5, 0, TAU); ctx.fill();
+  ctx.fillStyle = COL.ink; ctx.font = MONO; ctx.textAlign = S.az > 120 ? 'right' : 'left'; ctx.fillText(`${fx(y, 1)}°`, A.X(S.az) + (S.az > 120 ? -10 : 10), Math.max(A.t + 8, A.Y(y) - 9));
+}
+drawHistory = function (t) { if (PL.q === 'map') drawMap(); else drawTime(t); };
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+/* theme: the colors are CSS variables, read here for the canvases and the 3D materials */
+let COL = {};
+function readColors() {
+  const o = {}; ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'good', 'warn', 'bad', 'hull', 'hull-alt', 'metal', 'axis', 'accent', 'on-accent', 'omega', 'hvec', 'coup', 'run1', 'run2', 'run3'].forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+/* one 3D view: renderer, camera, lights, orbit controls, and HTML labels over the canvas */
+const Y_AXIS = HAS3D ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS3D ? new THREE.Vector3() : null, tmpQ = HAS3D ? new THREE.Quaternion() : null;
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const UNIT_CYL = HAS3D ? new THREE.CylinderGeometry(1, 1, 1, 18, 1).translate(0, 0.5, 0) : null;
+const UNIT_CONE = HAS3D ? new THREE.ConeGeometry(1, 1, 28, 1).translate(0, -0.5, 0) : null;
+function makeArrow(mat, parent) {
+  const shaft = new THREE.Mesh(UNIT_CYL, mat), head = new THREE.Mesh(UNIT_CONE, mat), g = new THREE.Group();
+  g.add(shaft, head); parent.add(g);
+  return { g, shaft, head };
+}
+function setArrow(A, from, vec, shaftR, headR, headL) {
+  const o = V3(from), v = V3(vec), len = v.length();
+  A.g.visible = len > 1e-9;
+  if (!A.g.visible) return;
+  tmpQ.setFromUnitVectors(Y_AXIS, tmpV.copy(v).divideScalar(len));
+  const hl = Math.min(headL, 0.5 * len);
+  A.shaft.quaternion.copy(tmpQ); A.shaft.position.copy(o); A.shaft.scale.set(shaftR, Math.max(len - hl, 1e-9), shaftR);
+  A.head.quaternion.copy(tmpQ); A.head.position.copy(o).add(v); A.head.scale.set(headR, hl, headR);
+}
+function makeView(canvas, host, labelHost, fov) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62), sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const v = { renderer, scene, cam, controls, W: 1, H: 1 };
+  v.resize = () => {
+    const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+    v.W = Math.max(1, Math.round(r.width)); v.H = Math.max(1, Math.round(r.height));
+    renderer.setSize(v.W, v.H, false); cam.aspect = v.W / v.H; cam.updateProjectionMatrix();
+  };
+  /* look along dir at a sphere of radius rho around c; with no dir, keep the current direction */
+  v.fit = (dir, c, rho) => {
+    const d0 = dir ? V3(dir).normalize() : new THREE.Vector3().subVectors(cam.position, controls.target).normalize();
+    const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect), d = rho / Math.sin(Math.min(vf, hf) / 2);
+    controls.minDistance = d * 0.08; controls.maxDistance = d * 8;
+    controls.target.copy(V3(c)); cam.position.copy(controls.target).addScaledVector(d0, d);
+    cam.near = d * 0.01; cam.far = d * 30; cam.updateProjectionMatrix(); controls.update();
+  };
+  v.label = (html, color, cls) => {
+    const d = document.createElement('div');
+    d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color);
+    d.innerHTML = html; d.hidden = true; labelHost.appendChild(d); return d;
+  };
+  v.place = (lab, p, dx = 0, dy = 0) => {
+    if (!p) { lab.hidden = true; return; }
+    tmpV.set(p[0], p[1], p[2]).project(cam);
+    lab.hidden = tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1;
+    if (!lab.hidden) lab.style.transform = `translate(${((tmpV.x + 1) * 0.5 * v.W + dx).toFixed(1)}px, ${((1 - tmpV.y) * 0.5 * v.H + dy).toFixed(1)}px) translate(-50%, -50%)`;
+  };
+  v.theme = () => {
+    renderer.setClearColor(new THREE.Color(COL.view), 1);
+    hemi.intensity = COL.dark ? 0.5 : 0.62; sun.intensity = COL.dark ? 0.78 : 0.68;
+    hemi.groundColor = new THREE.Color(COL.dark ? 0x30363e : 0x9098a0);
+  };
+  v.render = () => { sun.position.copy(cam.position); sun.target.position.copy(controls.target); controls.update(); renderer.render(scene, cam); };
+  new ResizeObserver(v.resize).observe(canvas); v.resize();
+  return v;
+}
+let G = null;
+function initGL() {
+  const v = makeView(el('gl'), el('viewport'), el('labels'), 28), g = { v }, M = g.M = {};
+  ['run1', 'run2', 'run3', 'omega', 'hvec', 'muted', 'vel'].forEach((k) => { M[k] = new THREE.MeshPhongMaterial({ shininess: 45 }); });
+  M.rod = new THREE.MeshPhongMaterial({ shininess: 20 }); M.b = new THREE.MeshBasicMaterial(); M.a = new THREE.MeshBasicMaterial(); M.shaft = new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.45, depthWrite: false }); M.tw = new THREE.LineBasicMaterial(); M.th = new THREE.LineBasicMaterial();
+  g.body = new THREE.Group(); v.scene.add(g.body); const ball = new THREE.SphereGeometry(1, 28, 20);
+  g.rods = [0, 1, 2].map((i) => { const r = new THREE.Mesh(UNIT_CYL, M.rod), p = [0, 1].map(() => new THREE.Mesh(ball, M['run' + (i + 1)])); g.body.add(r, ...p); return { r, p }; });
+  g.b = [0, 1, 2].map(() => makeArrow(M.b, g.body)); g.a = [0, 1, 2].map(() => makeArrow(M.a, v.scene));
+  g.w = makeArrow(M.omega, v.scene); g.h = makeArrow(M.hvec, v.scene); g.vel = [0, 1, 2, 3, 4, 5].map(() => makeArrow(M.vel, v.scene)); g.parts = [0, 1, 2].map((i) => makeArrow(M['run' + (i + 1)], v.scene));
+  g.shaft = new THREE.Mesh(UNIT_CYL, M.shaft); g.bear = [0, 1].map(() => new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.028, 12, 28), M.shaft)); v.scene.add(g.shaft, ...g.bear);
+  g.tr = ['tw', 'th'].map((k) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * TRAIL_MAX), 3)); const l = new THREE.Line(geo, M[k]); l.frustumCulled = false; v.scene.add(l); return l; });
+  const three = (s, c) => [1, 2, 3].map((n) => v.label(SYM(s) + `<sub class="n">${n}</sub>`, c, 'small'));
+  g.lab = { b: three('b̂', 'var(--ink)'), a: three('â', 'var(--axis)'), w: v.label(OB('ω'), 'var(--omega)'), h: v.label(SYM('h̄<sub>c</sub>'), 'var(--hvec)') };
+  return g;
+}
+const LA = 1.55;
+let hRef = 1, dRef = 1;
+function updateDynamic() {
+  const v = G.v, sh = S.show, lab = G.lab, q = D.q, O = [0, 0, 0], up = new THREE.Vector3(0, 0, 1), on = B.ok;
+  G.body.quaternion.set(q[1], q[2], q[3], q[0]);
+  G.rods.forEach((o, i) => {
+    const r = scale(B.axes[i], B.d[i] / dRef), n = len(r), vis = sh.body && on;
+    o.r.visible = vis && n > 1e-6; if (o.r.visible) { o.r.quaternion.setFromUnitVectors(Y_AXIS, V3(r).normalize()); o.r.position.copy(V3(r).negate()); o.r.scale.set(0.022, 2 * n, 0.022); }
+    o.p.forEach((p, k) => { p.visible = vis; p.position.copy(V3(scale(r, k ? -1 : 1))); p.scale.setScalar(0.085); });
+    [0, 1].forEach((k) => { const rA = qrot(q, scale(r, k ? -1 : 1)), u = cross(D.wA, rA), m = len(D.wA) || 1; setArrow(G.vel[2 * i + k], rA, sh.vel && vis ? scale(u, 0.6 / m) : O, 0.01, 0.035, 0.1); });
+  });
+  for (let i = 0; i < 3; i++) {
+    const e = [0, 0, 0]; e[i] = 1.3; setArrow(G.b[i], O, e, 0.006, 0.026, 0.085); v.place(lab.b[i], sh.labels ? qrot(q, scale(e, 1.08)) : null);
+    const f = [0, 0, 0], o = [-1.35, -1.35, -1.2]; f[i] = 0.4; setArrow(G.a[i], o, f, 0.006, 0.022, 0.07); v.place(lab.a[i], sh.labels ? plus(o, scale(f, 1.25)) : null);
+  }
+  const wm = len(D.wA), w = wm > 1e-12 ? scale(D.wA, LA / wRef) : O, h = sh.h && on ? scale(D.hA, LA / hRef) : O;
+  setArrow(G.w, O, w, 0.017, 0.055, 0.15); setArrow(G.h, O, h, 0.017, 0.055, 0.15);
+  v.place(lab.w, sh.labels && wm > 1e-12 ? scale(w, 1.1) : null); v.place(lab.h, sh.labels && len(h) > 0.1 ? scale(h, 1.1) : null);
+  /* the contribution of each rod, head to tail, ending at the tip of h */
+  let p = O; G.parts.forEach((a, i) => { const c = (sh.parts || S.pane === 'mass') && on ? scale(qrot(q, D.parts[i]), LA / hRef) : O; setArrow(a, p, c, 0.012, 0.04, 0.11); p = plus(p, c); });
+  const s = S.mode === 'shaft' && wm > 1e-12; G.shaft.visible = s; G.bear.forEach((b) => { b.visible = s; });
+  if (s) { const u = scale(D.wA, 1 / wm); G.shaft.quaternion.setFromUnitVectors(Y_AXIS, V3(u)); G.shaft.position.copy(V3(scale(u, -1.95))); G.shaft.scale.set(0.03, 3.9, 0.03); G.bear.forEach((b, k) => { b.position.copy(V3(scale(u, k ? -1.9 : 1.9))); b.quaternion.setFromUnitVectors(up, V3(u)); }); }
+  G.tr.forEach((l, k) => { const a = l.geometry.attributes.position.array, n = trail.length, f = LA / (k ? hRef : wRef); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) a[3 * i + j] = trail[i][k][j] * f; l.geometry.setDrawRange(0, n); l.geometry.attributes.position.needsUpdate = true; l.visible = sh.trace && n > 1 && on && (k === 0 || sh.h); });
+}
+let wRef = 1;
+const VIEWS = { iso: [1, 0.5, 0.42], top: [0.0001, 0, 1], side: [1, 0.0001, 0.05] };
+function fit(which) { if (G) G.v.fit(which ? VIEWS[which] : null, [0, 0, 0], 2.05); }
+
+/* =========================================================
+   Second pane: the matrix product, or the masses one rod at a time
+   ========================================================= */
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+/* size a canvas to its box, clear it, and return its context in CSS pixels */
+function canvas2d(cv, bg) {
+  const r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+/* axes, grid and tick labels. log: 'x', 'y' or 'xy'; returns the maps from values to pixels */
+function drawAxes(ctx, W, H, a) {
+  const { l, r, t, b } = a.m, pw = W - l - r, ph = H - t - b, lx = /x/.test(a.log || ''), ly = /y/.test(a.log || '');
+  const fr = (v, p, q, lg) => (lg ? (Math.log10(v) - Math.log10(p)) / (Math.log10(q) - Math.log10(p)) : (v - p) / (q - p));
+  const X = (v) => l + fr(v, a.x0, a.x1, lx) * pw, Y = (v) => t + (1 - fr(v, a.y0, a.y1, ly)) * ph;
+  const decades = (p, q, n) => { const o = [], e0 = Math.ceil(Math.log10(p) - 1e-9), e1 = Math.floor(Math.log10(q) + 1e-9), k = Math.max(1, Math.ceil((e1 - e0) / n)); for (let e = e0; e <= e1; e += k) o.push(Math.pow(10, e)); return o; };
+  const p10 = (v) => { const e = Math.round(Math.log10(v)); return e >= -2 && e <= 3 ? String(+v.toPrecision(1)) : '10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const xt = a.xticks ? { v: a.xticks.map((q) => q[0]) } : lx ? { v: decades(a.x0, a.x1, pw / 60) } : ticksOf(a.x0, a.x1, pw / 80);
+  const yt = ly ? { v: decades(a.y0, a.y1, ph / 26) } : ticksOf(a.y0, a.y1, ph / 30);
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  xt.v.forEach((v, i) => ctx.fillText(a.xticks ? a.xticks[i][1] : lx ? p10(v) : fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(ly ? p10(v) : fx(v, yt.d), l - 6, Y(v)));
+  if (!ly && a.y0 < 0 && a.y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(a.ylab || '', 6, 9);
+  if (a.xlab) { if (a.xlabBelow) { ctx.textAlign = 'center'; ctx.fillText(a.xlab, l + pw / 2, t + ph + 28); } else ctx.fillText(a.xlab, 6, t + ph + 12); }
+  return { X, Y, l, t, pw, ph };
+}
+/* a curve from arrays; long ones are thinned to the range within each pixel column */
+function drawCurve(ctx, A, xs, ys, n, color, width, dash) {
+  if (n < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  if (n <= A.pw * 2) for (let i = 0; i < n; i++) { const y = A.Y(ys[i]); if (!isFinite(y)) { pen = false; continue; } if (pen) ctx.lineTo(A.X(xs[i]), y); else { ctx.moveTo(A.X(xs[i]), y); pen = true; } }
+  else {
+    let px = null, lo = 0, hi = 0, ly = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(A.X(xs[i])), y = A.Y(ys[i]);
+      if (!isFinite(y)) { if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); } px = null; pen = false; continue; }
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); } px = x; lo = hi = y; } else { if (y < lo) lo = y; if (y > hi) hi = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* the readout box that follows the pointer: rows of [text, color] */
+function drawTip(ctx, A, x, rows) {
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const bw = Math.max(...rows.map((q) => ctx.measureText(q[0]).width)) + 16, bh = rows.length * 15 + 8;
+  let bx = x + 10; if (bx + bw > A.l + A.pw) bx = x - 10 - bw;
+  const by = A.t + 4;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; rows.forEach((q, j) => { ctx.fillStyle = q[1]; ctx.fillText(q[0], bx + 8, by + 12 + j * 15); });
+}
+const num = (x) => { const a = Math.abs(x); return a < 5e-7 ? '0' : fx(x, a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : 4); };
+const cell = (v) => `<span${Math.abs(v) < 5e-7 ? ' class="z"' : ''}>${num(v)}</span>`;
+const mat = (A) => `<span class="mx">${A.map((r) => r.map(cell).join('')).join('')}</span>`, colm = (a) => `<span class="mx" style="--nc:1">${a.map(cell).join('')}</span>`;
+const sb = (s, n) => `${SYM(s)}<sub class="n">${n}</sub>`;
+function drawPane() {
+  let o;
+  if (S.pane === 'mat') {
+    o = `<div class="bstep"><div class="bt"><b>${SYM('h<sub>B</sub>')} = ${SYM('I<sub>B</sub> ω<sub>B</sub>')}</b>, everything in body components</div><div class="be">${colm(D.h)} = ${mat(B.I)} ${colm(D.w)}</div><div class="bf">kg·m²/s = kg·m² × rad/s. ${S.p12 || S.p13 || S.p23 ? 'A product of inertia lets one rate put momentum on another axis.' : 'Each rate is multiplied by its own moment. When the moments differ, the direction changes.'}</div></div>`;
+    o += `<div class="bstep ${B.ok ? 'ok' : 'no'}"><div class="bt"><b>Can anyone build a body with this matrix?</b></div><table class="pt2"><tr><th>Rod along</th><th>4${SYM('m d')}²</th><th>half length ${SYM('d')}</th></tr>${[0, 1, 2].map((i) => `<tr><td style="color:var(--run${i + 1})">principal axis ${i + 1}</td><td>${num(4 * S.mp * B.d2[i])}</td><td>${B.d2[i] < -1e-9 * Math.abs(B.L[2]) / S.mp ? '<b style="color:var(--bad)">none</b>' : `${fx(B.d[i], 3)} m`}</td></tr>`).join('')}</table><div class="bf">${B.ok ? `Yes: six masses of ${fg(S.mp, 3)} kg at the ends of three rods have exactly this inertia. The real satellite may look quite different.` : B.L[0] <= 1e-12 ? 'No. One principal moment is zero or negative, so some spin would need no energy or less than none.' : 'No. One rod would need a negative 4<i>m d</i>², and the square of a length cannot be negative.'}</div></div>`;
+  } else {
+    const row = (t, c, a, cls = '') => `<tr${cls}><td${c ? ` style="color:var(--${c})"` : ''}>${t}</td>${a.map((v) => `<td>${num(v)}</td>`).join('')}</tr>`;
+    o = `<p class="pt">Each mass adds ${SYM('m r̄')} × (${OB('ω')} × ${SYM('r̄')}). The two masses on a rod add the same amount, so this table goes rod by rod.</p><div class="bstep"><table class="pt2"><tr><th>kg·m²/s along</th><th>${sb('b̂', 1)}</th><th>${sb('b̂', 2)}</th><th>${sb('b̂', 3)}</th></tr>${[0, 1, 2].map((i) => row(`rod ${i + 1}`, 'run' + (i + 1), D.parts[i])).join('')}${row('sum', '', D.sum, ' class="sum"')}${row(`${SYM('I<sub>B</sub> ω<sub>B</sub>')}`, 'hvec', D.h)}</table></div>`;
+    o += `<div class="bstep"><div class="bt"><b>Why they point apart</b></div><div class="bf">A mass on the end of a rod can only add momentum at right angles to that rod. The part of ${OB('ω')} along the rod does not move it at all. So each rod drops a different piece of ${OB('ω')}, and long rods count most. The colored arrows in the picture are the three contributions, head to tail. They end at the tip of ${SYM('h̄')}.</div></div>`;
+  }
+  const b = el('mats'); if (b.dataset.h !== o) { b.dataset.h = o; b.innerHTML = o; }
+}
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function verdict() {
+  const deg = D.ang * R2D, gm = len(D.g), al = deg < 0.005, W = OB('ω'), Hh = SYM('h̄');
+  if (!B.ok) return { t: 'No real body has this inertia matrix', s: B.L[0] <= 1e-12 ? 'It has a principal moment that is zero or negative.' : `Its largest principal moment, ${num(B.L[2])} kg·m², is more than the other two together, ${num(B.L[0] + B.L[1])}. Moments add up squared distances from the axes, and those cannot be arranged that way.`, list: [], watch: S.m1 + S.m2 >= S.m3 && S.m1 + S.m3 >= S.m2 && S.m2 + S.m3 >= S.m1 ? 'The numbers on the diagonal pass the test here. Only the principal moments show the problem.' : 'The checks below, and the rod that cannot exist.' };
+  const list = [runLine('omega', 'Angular velocity', S.mode === 'shaft' ? 'is held along the shaft.' : 'is free to move.', `${fg(len(D.w), 4)} rad/s`), runLine('hvec', 'Angular momentum', al ? 'lies along the same line.' : `points ${fx(deg, 1)}° away from ${W}.`, `${fg(D.hm, 4)} kg·m²/s`)];
+  if (S.mode === 'shaft') {
+    list.push(runLine('coup', 'Torque from the bearings', gm < 1e-9 ? 'is zero. The body would spin like this without a shaft.' : `has to swing ${Hh} around, all the time.`, gm < 1e-9 ? '' : `${fg(gm, 3)} N·m`));
+    return al ? { t: 'The spin axis is a principal axis', s: `Here ${Hh} is just a number times ${W}, as in ${SYM('p̄')} = ${SYM('m v̄')}. The number is the moment of inertia about this axis.`, list, watch: 'Move the azimuth a few degrees and see how fast the angle grows.' }
+      : { t: 'The body turns one way, its momentum points another', s: `${Hh} is the inertia times ${W}, and the inertia is a matrix. It stretches some directions more than others, so it turns the vector. While the shaft holds ${W} still, ${Hh} is carried around with the body.`, list, watch: 'The circle that the tip of the momentum draws around the shaft.' };
+  }
+  return al ? { t: 'Free, and spinning about a principal axis', s: `No torque acts, so ${Hh} stands still. ${W} lies along it and has no reason to move either.`, list, watch: 'Nothing changes. Tilt the spin axis a little and restart.' }
+    : { t: 'Free: now the momentum stands still and the spin axis moves', s: `Nothing pushes on the body, so ${Hh} must stay fixed in inertial space. ${W} is not along it, so it cannot stay fixed. The body wobbles. Lessons B7 to B10 are about this motion.`, list, watch: 'The path of the angular velocity around the fixed momentum.' };
+}
+function updateReadouts() {
+  const T = (id, v) => { el(id).innerHTML = v; }, chip = el('phaseChip'), I = B.I, L = B.L, tri = (a) => { const s = a.slice().sort((x, y) => x - y); return [s[0] + s[1] >= s[2] * (1 - 1e-9), `${num(s[0])} + ${num(s[1])} ${s[0] + s[1] >= s[2] * (1 - 1e-9) ? '≥' : '&lt;'} ${num(s[2])}`]; };
+  T('tOut', simT.toFixed(1)); chip.textContent = !B.ok ? 'Not possible' : D.ang * R2D < 0.005 ? 'Aligned' : `${fx(D.ang * R2D, 1)}° apart`; chip.dataset.p = !B.ok ? 'bad' : D.ang * R2D < 0.005 ? 'good' : 'warn';
+  showVerdict(verdict());
+  T('oW', D.w.map((v) => fx(v, 4)).join(', ')); T('oH', D.h.map((v) => fx(v, 3)).join(', ')); T('oAng', `${fx(D.ang * R2D, 2)}°`); T('oHm', fg(D.hm, 5)); T('oHA', D.hA.map((v) => fx(v, 3)).join(', ')); T('oWA', D.wA.map((v) => fx(v, 3)).join(', '));
+  T('oG', fg(len(D.g) < 1e-12 ? 0 : len(D.g), 4)); T('oT', fg(0.5 * dot(D.w, D.h), 4)); T('oL', L.map(num).join(', '));
+  const C = [], dg = tri([S.m1, S.m2, S.m3]), pr = tri(L);
+  C.push(['ok', 'Symmetric', 'six numbers, not nine. This app only lets you enter six']);
+  C.push([S.m1 > 0 && S.m2 > 0 && S.m3 > 0 ? 'ok' : 'bad', 'All three moments are positive', `${num(S.m1)}, ${num(S.m2)}, ${num(S.m3)}`]);
+  C.push([dg[0] ? 'ok' : 'bad', 'Triangle inequality on the diagonal', dg[1]]);
+  C.push([L[0] > 1e-12 ? 'ok' : 'bad', 'All three eigenvalues are positive', L.map(num).join(', ')]);
+  C.push([pr[0] ? 'ok' : 'bad', 'Triangle inequality on the eigenvalues', pr[1]]);
+  if (B.ok) C.push([len(plus(D.sum, scale(D.h, -1))) <= 1e-7 * (1 + D.hm) ? 'ok' : 'bad', 'The sum over the masses gives the same momentum', 'worked out both ways']);
+  if (B.ok && S.mode === 'free') C.push([drift < 1e-6 ? 'ok' : 'bad', `${SYM('h̄')} stands still in ${SYM('F<sub>A</sub>')}`, `largest change ${sci(drift * 100, 1)} %`]);
+  showChecks(C);
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function rebuild() {
+  const I = inertia(); B = { ...build(I, S.mp), I }; Iinv = inv3(I);
+  const w = scale(axisDir(S.az, S.el), S.rate); Y = new Float64Array([w[0], w[1], w[2], 1, 0, 0, 0]); simT = 0; drift = 0; hA0 = mul(I, w); trail = []; lastTr = -Infinity;
+  /* a free body is faster than its own rate can be bounded by h / smallest moment */
+  const top = S.mode === 'free' && B.ok ? len(hA0) / B.L[0] : S.rate; hStep = clamp(0.03 / Math.max(top, 1e-6), 1e-5, 0.1); trDt = S.tEnd / 600; dRef = Math.max(...B.d, 1e-9) / 1.15; hRef = Math.max(len(hA0), 1e-12);
+  wRef = Math.max(S.rate, 1e-12); if (S.mode === 'free' && B.ok) { const s = Y.slice(), h = hStep; for (let t = 0; t < S.tEnd; t += h) { rk4(h); wRef = Math.max(wRef, Math.hypot(Y[0], Y[1], Y[2])); } Y = s; simT = 0; }
+  histReset(S.tEnd / 2000); buildMap(); sample(true); now(); syncAll(); updateReadouts(); drawPane(); drawHistory(S.tEnd);
+}
+function syncAll() {
+  syncPairs(); speedShow(); press('#modeSeg [data-mode]', 'mode', S.mode); press('#paneSeg [data-pane]', 'pane', S.pane); press('#histTabs [data-q]', 'q', PL.q);
+  $$('.legend [data-show]').forEach((b) => b.setAttribute('aria-pressed', String(S.show[b.dataset.show]))); $$('[data-chk]').forEach((b) => { b.checked = S.show[b.dataset.chk]; });
+  el('paneTitle').textContent = S.pane === 'mat' ? 'The matrix' : 'Mass by mass'; setLegend();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+/* playback, speed, theme, full screen */
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+/* the speed slider is logarithmic; a typed speed is held to its range */
+function speedShow() { el('speedR').value = Math.log10(S.speed); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+/* a slider and a number box for S[key]; the box may go past the slider's ends, down to min */
+const PAIRS = [];
+function pair(key, min, max, onChange) {
+  const r = el(key + 'R'), n = el(key + 'N');
+  const set = (v) => { if (!Number.isFinite(v)) { syncPairs(); return; } S[key] = clamp(v, min, max); onChange(key); };
+  r.addEventListener('input', () => set(+r.value)); n.addEventListener('change', () => set(parseFloat(n.value)));
+  PAIRS.push([r, n, key]);
+}
+function syncPairs() { PAIRS.forEach(([r, n, k]) => { r.value = S[k]; if (document.activeElement !== n || !n.matches(':focus-visible')) n.value = String(+(+S[k]).toFixed(5)); }); }
+const press = (sel, attr, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+/* the "What is happening" card: v = { t: title, s: text, list: [html], watch } */
+let lastV = '';
+function showVerdict(v) {
+  const key = JSON.stringify(v);
+  if (key === lastV) return;
+  lastV = key;
+  el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+  el('vRuns').innerHTML = (v.list || []).map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !(v.list || []).length;
+  el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+}
+const runLine = (color, name, text, now) => `<span class="sw" style="--sw:var(--${color})"></span><span><span class="nm" style="--c:var(--${color})">${name}</span> ${text}${now ? `<span class="now">${now}</span>` : ''}</span>`;
+/* checks: [state 'ok' | 'bad' | 'na', text, detail] */
+function showChecks(items) { el('checks').innerHTML = items.map((it) => `<li data-s="${it[0]}"><span class="mk">${it[0] === 'ok' ? '✓' : it[0] === 'bad' ? '✕' : '·'}</span><span>${it[1]}<span class="sub">${it[2]}</span></span></li>`).join(''); }
+['m1', 'm2', 'm3', 'p12', 'p13', 'p23'].forEach((k) => pair(k, -1e6, 1e6, rebuild)); pair('mp', 0.001, 1e5, rebuild); pair('az', -180, 180, rebuild); pair('el', -90, 90, rebuild); pair('rate', 0, 100, rebuild);
+/* appA: the solid cylinder of Lesson B1, spun midway between two axes */
+const PRESETS = {
+  appA: { I: [6, 19, 19, 0, 0, 0], az: 45, el: 0, rate: 1.41421 }, axis: { I: [6, 19, 19, 0, 0, 0], az: 0, el: 0, rate: 1.41421 }, free: { I: [6, 19, 19, 0, 0, 0], az: 45, el: 0, rate: 1.41421, mode: 'free', q: 'w' },
+  prod: { I: [20, 16, 12, 0, 4, -2], az: 0, el: 90, rate: 1 }, plate: { I: [4, 9, 13, 0, 0, 0], az: 60, el: 30, rate: 1 }, fail: { I: [5, 8, 20, 0, 0, 0], az: 45, el: 20, rate: 1 }, hidden: { I: [10, 10, 19, 0, 3, 0], az: 45, el: 20, rate: 1 },
+};
+const FIRST = 'appA';
+function applyPreset(name) {
+  const p = PRESETS[name]; [S.m1, S.m2, S.m3, S.p12, S.p13, S.p23] = p.I; S.az = p.az; S.el = p.el; S.rate = p.rate; S.mode = p.mode || 'shaft'; S.mp = 2; PL.q = p.q || 'map'; S.pane = 'mat'; S.speed = 1; S.tEnd = Math.round(3 * TAU / p.rate);
+  pastEnd = false; rebuild(); setPlaying(!reduceMotion && B.ok);
+}
+const onSeg = (sel, key, fn) => $$(`${sel} [data-${key}]`).forEach((b) => b.addEventListener('click', () => fn(b.dataset[key])));
+const setPane = (p) => { S.pane = p; syncAll(); drawPane(); };
+onSeg('.controls', 'preset', (n) => applyPreset(n)); onSeg('#paneSeg', 'pane', setPane); onSeg('#histTabs', 'q', (q) => { PL.q = q; syncAll(); }); onSeg('.viewbar', 'view', (v) => fit(v));
+onSeg('.legend', 'show', (k) => { S.show[k] = !S.show[k]; syncAll(); });
+$$('[data-chk]').forEach((b) => b.addEventListener('change', () => { S.show[b.dataset.chk] = b.checked; }));
+el('fitBtn').addEventListener('click', () => fit());
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.tEnd - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click(); else if (k === 'f') fit();
+  else if (k === '0') fit('iso'); else if (k === 't') fit('top'); else if (k === 's') fit('side');
+  else if (k === 'e') { const p = $$('#paneSeg [data-pane]').map((b) => b.dataset.pane); setPane(p[(p.indexOf(S.pane) + 1) % p.length]); }
+});
+onSeg('#modeSeg', 'mode', (m) => { S.mode = m; pastEnd = false; rebuild(); });
+onSeg('#axSeg', 'ax', (a) => { [S.az, S.el] = { 1: [0, 0], 2: [90, 0], 3: [0, 90] }[a]; rebuild(); });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function themeGL(M, C) {
+  G.v.theme(); M.rod.color = C('hull'); M.b.color = C('ink'); M.a.color = C('axis'); M.shaft.color = C('metal'); M.tw.color = C('omega'); M.th.color = C('hvec');
+  ['run1', 'run2', 'run3', 'omega', 'hvec', 'muted', 'vel'].forEach((k) => { const c = k === 'vel' ? 'coup' : k; M[k].color = C(c); M[k].emissive = C(c).multiplyScalar(0.25); });
+}
+function applyTheme() {
+  COL = readColors(); el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) themeGL(G.M, (n) => new THREE.Color(COL[n]));
+  drawHistory(S.tEnd);
+}
+if (HAS3D) { try { G = initGL(); } catch (err) { G = null; } }
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The numbers, the plots and the analysis still work.'; el('viewport').appendChild(d);
+}
+COL = readColors(); applyPreset(FIRST); applyTheme(); fit('iso');
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+let last = performance.now(), roAcc = 0;
+function frame(t) {
+  const dtReal = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.tEnd) { dt = Math.max(0, S.tEnd - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  if (G) { updateDynamic(); G.v.render(); }
+  drawHistory(S.tEnd);
+  roAcc += dtReal; if (roAcc > 0.1) { roAcc = 0; updateReadouts(); drawPane(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__mom = { S, Y: () => Y, D: () => D, B: () => B, advance, rebuild, applyPreset, build, eig, t: () => simT, drift: () => drift, hist: () => HI, setPlaying, G: () => G };
+})();
+</script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="angular-momentum-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson B1 · Angular momentum and inertia</div>
+      <h2 class="ovw-title" id="ovwTitle">Angular Momentum Explorer</h2>
+      <div class="ovw-sub">A spacecraft can turn one way while its angular momentum points another. Where does that come from, and what does an inertia matrix tell you? Builds on Lessons A2, A6 and A8.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>Lesson A8 ended with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math>. A torque changes the angular momentum. But a gyro measures angular velocity, and pointing is about angular velocity. <b>How are the two related, and what does the spacecraft's mass have to do with it?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></math> looks like <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>p</mi><mo accent="true">‾</mo></mover><mo>=</mo><mi>m</mi><mover><mi>v</mi><mo accent="true">‾</mo></mover></mrow></math>, but mass is a number and the inertia is not. It usually turns the vector it acts on, so <b>angular momentum and angular velocity point in different directions</b>. Much of what follows in this course comes from that.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>get the angular momentum of a rigid body from a sum over its masses;</li><li>write it in vector form and in matrix form;</li><li>name the properties of an inertia matrix and use them to test one;</li><li>say why the two vectors usually point apart, and when they do not.</li></ul>
+</section>
+<section id="ov-derive" data-nav="From masses to a matrix"><h3>From masses to a matrix</h3>
+<p>Put the origin at the center of mass. Then each mass adds its position crossed with its momentum, and in a rigid body its velocity is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>×</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub></mrow></math>:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>m</mi><mi>n</mi></msub><mspace width="0.167em"></mspace><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>×</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math></div>
+<p>The angular velocity is the same for every mass, so it comes out of the sum. What stays inside depends only on where the mass is:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>h</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>B</mi></msub><mo>=</mo><msub><mi>I</mi><mi>B</mi></msub><mspace width="0.167em"></mspace><msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>ω</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>B</mi></msub><mspace width="2.0em"></mspace><msub><mi>I</mi><mi>B</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>11</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>13</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>22</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>23</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>13</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>−</mo><msub><mi>I</mi><mn>23</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>33</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>I</mi><mn>11</mn></msub><mo>=</mo><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>m</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>r</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>r</mi><mn>3</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><msub><mi>I</mi><mn>12</mn></msub><mo>=</mo><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>m</mi><mi>n</mi></msub><msub><mi>r</mi><mn>1</mn></msub><msub><mi>r</mi><mn>2</mn></msub></mrow></math></div>
+<p>A moment of inertia counts mass times the squared distance <b>from</b> its axis. Double a distance and the contribution becomes four times as large. A light boom far out can matter more than a heavy box close in.</p>
+<div class="caution"><b>Check the sign convention.</b> This course keeps the products of inertia positive and writes the minus signs in the matrix. Many texts and programs put the sign into the definition instead. Find out which one you have before you copy a matrix.</div>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="Two masses on a rod, tilted to the spin axis. Their angular momentum is at right angles to the rod, not along the spin axis"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g transform="translate(300,105)"><line class="lb" x1="0" y1="70" x2="0" y2="-88" marker-end="url(#ah)"/><text x="14" y="-76" class="sy fb">ω</text><g transform="rotate(-32)"><line class="la" x1="-130" y1="0" x2="130" y2="0" style="stroke:var(--muted);stroke-width:5"/><circle class="fb" cx="-130" cy="0" r="12" style="fill:var(--ink)"/><circle cx="130" cy="0" r="12" style="fill:var(--ink)"/><line class="la" x1="0" y1="0" x2="0" y2="-86" marker-end="url(#ah)" style="stroke:var(--accent);stroke-width:3.5"/></g><text x="-66" y="-66" class="sy" style="fill:var(--accent)">h̄</text><text x="150" y="-20" class="tm">two masses on a rod</text></g></svg>
+<figcaption>Each mass can only add momentum at right angles to its own rod. The part of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math> along the rod does not move it.</figcaption></figure>
+</section>
+<section id="ov-test" data-nav="Is it possible?"><h3>Could a real body have this matrix?</h3>
+<p>Not every table of nine numbers is an inertia matrix. Check four things:</p>
+<ol><li><b>Units</b> are kg·m².</li><li>The matrix is <b>symmetric</b>, so it has six numbers and not nine.</li><li>It is <b>positive definite</b>. All three eigenvalues are positive, because <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>x</mi><mi>T</mi></msup><msub><mi>I</mi><mi>B</mi></msub><mspace width="0.167em"></mspace><mi>x</mi></mrow></math> is twice a kinetic energy.</li><li>The <b>triangle inequality</b> holds: any two moments add up to at least the third.</li></ol>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>I</mi><mn>11</mn></msub><mo>+</mo><msub><mi>I</mi><mn>22</mn></msub><mo>=</mo><msub><mi>I</mi><mn>33</mn></msub><mo>+</mo><mn>2</mn><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>m</mi><mi>n</mi></msub><msubsup><mi>r</mi><mn>3</mn><mn>2</mn></msubsup><mspace width="0.278em"></mspace><mo>≥</mo><mspace width="0.278em"></mspace><msub><mi>I</mi><mn>33</mn></msub></mrow></math></div>
+<p>The two sides are equal only for a flat plate. This check is the one people skip most often, and the one most likely to catch a real mistake.</p>
+<div class="caution"><b>The matrix belongs to a frame.</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mi>B</mi></msub></math> may only multiply components in frame B. Bring the vector into the body frame first, just as in Lesson A2.</div>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen">
+<li><b>The body</b><span>Six equal masses on three rods. It is the simplest body with the matrix you typed in. The real satellite may look quite different.</span></li>
+<li><b><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math></b><span>Compare their directions. They have different units, so their lengths cannot be compared.</span></li>
+<li><b>Held by a shaft, or Free</b><span>A shaft keeps <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math> still. Without it, no torque acts and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math> stays still.</span></li>
+<li><b>Matrix, Mass by mass</b><span>The same momentum worked out in two ways, and a test of whether the body can be built.</span></li>
+<li><b>Angle for every spin axis</b><span>How far apart the two vectors are for each azimuth. The dot is the axis you chose.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<p>Steps 1 to 4 use the solid cylinder from the notes: 12 kg, moments of 6, 19 and 19 kg·m².</p>
+<ol class="steps">
+<li class="step" data-do="[data-preset=appA];[data-pane=mat];[data-q=map]"><h4>Between two axes</h4><p>The cylinder turns at (1, 1, 0) rad/s, midway between <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></math>.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Work out <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>h</mi><mi>B</mi></msub></math> by hand. Which axis will <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math> lean toward?</span></p>
+<div class="watch">It is (6, 19, 0) kg·m²/s, 27.5° away from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math> and closer to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></math>, the axis with the larger moment. While the shaft holds <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math>, the body carries <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math> around with it, and the bearings have to supply 13 N·m to do that.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-q=map];#resetBtn"><h4>Move the axis</h4><p>Drag the <b>Azimuth</b> slider and follow the dot in the plot.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">For which azimuths will the two vectors line up? Is the angle largest halfway between two of them?</span></p>
+<div class="watch">They line up on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math> and on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></math>, at 0°, 90° and so on. The angle is not largest at 45°. It reaches 31.3° at about 30°, closer to the axis with the smaller moment.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-pane=mass]"><h4>Mass by mass</h4><p>The table adds up the momentum one rod at a time. Rod 1 is the long one, along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math>.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">What will rod 1 add along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></math>?</span></p>
+<div class="watch">Nothing. Turning about its own length does not move the masses on it. It adds 16 kg·m²/s along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub></math>, more than everything else together, and that is what pulls <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math> away from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>ω</mi><mo accent="true">‾</mo></mover></math>.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=free];[data-q=w]"><h4>Take the shaft away</h4><p>The same start, but now nothing holds the body.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">One of the two vectors has to stand still in inertial space. Which one?</span></p>
+<div class="watch">The momentum, because no torque acts. The spin axis cannot stay, so it circles around <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math>. A wobbling satellite is doing exactly this. Lessons B7 to B10 are about it.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=prod];[data-pane=mat]"><h4>Products of inertia</h4><p>This body has products of inertia, and it turns about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub></math> alone at 1 rad/s.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Only ω₃ is not zero. Will <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">‾</mo></mover></math> lie along <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>3</mn></msub></math>?</span></p>
+<div class="watch">No. It is (−4, 2, 12) kg·m²/s, 20.4° off. The third column of the matrix is what you see: its off-diagonal numbers put momentum on the other two axes.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=plate];[data-pane=mat]"><h4>The edge of what is possible</h4><p>The moments are 4, 9 and 13 kg·m². Look at the length of rod 3, then raise <i>I</i>₃₃ to 14.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">What kind of body has 4 + 9 = 13? What will the app say about 14?</span></p>
+<div class="watch">A flat plate: rod 3 has no length at all. With 14, the square of its length would have to be negative. Nobody can build that body, whatever shape they try.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=hidden];[data-pane=mat]"><h4>Look past the diagonal <span class="tag">Going further</span></h4><p>The diagonal is 10, 10, 19, and there is one product of inertia, 3 kg·m².</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">10 + 10 is more than 19. Is the matrix fine?</span></p>
+<div class="watch">No. Its eigenvalues are 9.09, 10 and 19.91, and 9.09 + 10 is less than 19.91. The inequality has to hold in every frame, and the eigenvalues are the hardest case.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="1"><p class="qq">A supplier sends you principal moments of 30, 45 and 80 kg·m². What do you do?</p><div class="opts"><button class="btn opt" type="button"><span>Use them.</span></button><button class="btn opt" type="button"><span>Send them back. No body can have them.</span></button><button class="btn opt" type="button"><span>Ask for the products of inertia first.</span></button></div><p class="why" hidden><b class="verdict"></b>30 + 45 is less than 80. These are principal moments, so the products are zero already and cannot repair it.</p></div>
+<div class="quiz" data-ans="2"><p class="qq">You move a tip mass on a boom to twice its distance from the spin axis. By what factor does its part of the moment of inertia grow?</p><div class="opts"><button class="btn opt" type="button"><span>It stays the same, since the mass is the same.</span></button><button class="btn opt" type="button"><span>2</span></button><button class="btn opt" type="button"><span>4</span></button></div><p class="why" hidden><b class="verdict"></b>The distance enters squared. Doubling the mass would only double the contribution.</p></div>
+<div class="quiz" data-ans="0"><p class="qq">A program returns a matrix with −2 kg·m² in row 1, column 2, ready to be multiplied by ω<sub>B</sub>. What is the product of inertia <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>12</mn></msub></math> in this course's convention?</p><div class="opts"><button class="btn opt" type="button"><span>+2 kg·m²</span></button><button class="btn opt" type="button"><span>−2 kg·m²</span></button><button class="btn opt" type="button"><span>You cannot tell.</span></button></div><p class="why" hidden><b class="verdict"></b>Here the matrix holds −<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>12</mn></msub></math>, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>12</mn></msub></math> is +2. If the program had reported a product of inertia instead of a matrix entry, you would have to look up its convention.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>Vector form and matrix form</h4><p>The inertia dyadic <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>=</mo><msubsup><mi>𝐅</mi><mi>B</mi><mi>T</mi></msubsup><msub><mi>I</mi><mi>B</mi></msub><msub><mi>𝐅</mi><mi>B</mi></msub></mrow></math> describes the body and needs no frame, like a vector. The inertia matrix is what you get when you write it in one frame, like a column of components.</p>
+<h4>Common mistakes</h4><ul><li>Moments in kg/m². The unit is kg·m².</li><li>Using the body-frame matrix with inertial components.</li><li>Copying a matrix with the other sign convention.</li></ul>
+<h4>Reading</h4><p>Hughes §3.2 (pp. 42 to 46), and the part on dyadics in App. B (pp. 526 to 527 and 530). Next: the <a href="../spacecraft-inertia-builder/">Spacecraft Inertia Builder</a> computes the matrix for real shapes, and the <a href="../principal-axes-explorer/">Principal Axes Explorer</a> finds the axes for which the two vectors line up.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
+</body>
+</html>

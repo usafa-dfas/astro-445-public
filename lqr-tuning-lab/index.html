@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson C2 to D4 apps). Control rail | three satellites beside a requirements, gain or error-quaternion pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D3 apps). Control rail | three satellites beside a requirements, gain or error-quaternion pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -471,7 +471,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson D5 · Linear quadratic regulator (3)</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D4 · Linear quadratic regulator (3)</div>
       <h1>LQR Tuning Lab</h1>
     </div>
     <p class="lede">A gain on paper is not yet an attitude controller: the satellite is nonlinear, the wheel has limits, disturbances do not go away. <b>Can you tune an LQR that meets all four requirements on the real satellite?</b> The lab script's 30° slew and 5 × 10⁻⁴ N·m disturbance, with three designs side by side.</p>
@@ -534,7 +534,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
         <label>dist. off<input type="number" id="tOff" min="0" step="any" aria-label="Disturbance stops, s"></label>
         <label>end<input type="number" id="tEnd" min="10" step="any" aria-label="Run length, s"></label>
       </div>
-      <p class="note">Nonlinear pitch: <span class="sym">I<sub>p</sub>θ̈</span> = <span class="sym">u</span> + <span class="sym">g<sub>d</sub></span> − 3<span class="sym">ω<sub>c</sub></span>²(<span class="sym">I<sub>r</sub></span> − <span class="sym">I<sub>y</sub></span>) sin <span class="sym">θ</span> cos <span class="sym">θ</span>, <span class="sym">ḣ</span> = −<span class="sym">u</span>, with the satellite of Lessons D2–D4 (20, 18, 8 kg·m², 600 km). Requirements R1–R4 are the lab's, measured as its script measures them.</p>
+      <p class="note">Nonlinear pitch: <span class="sym">I<sub>p</sub>θ̈</span> = <span class="sym">u</span> + <span class="sym">g<sub>d</sub></span> − 3<span class="sym">ω<sub>c</sub></span>²(<span class="sym">I<sub>r</sub></span> − <span class="sym">I<sub>y</sub></span>) sin <span class="sym">θ</span> cos <span class="sym">θ</span>, <span class="sym">ḣ</span> = −<span class="sym">u</span>, with the satellite of Lessons D1–D3 (20, 18, 8 kg·m², 600 km). Requirements R1–R4 are the lab's, measured as its script measures them.</p>
     </section>
 
     <section class="group">
@@ -763,7 +763,7 @@ li.step .step-act .note { font-size: 13px; color: var(--muted); }
           <div class="lab">Error quaternion</div>
           <div>δ<i>q</i><sub>0</sub> = <i>q</i><sub>c0</sub><i>q</i><sub>0</sub> + <b>q</b><sub>c</sub><sup>T</sup><b>q</b>, &nbsp;δ<b>q</b> = <i>q</i><sub>c0</sub><b>q</b> − <i>q</i><sub>0</sub><b>q</b><sub>c</sub> − <b>q</b><sub>c</sub><sup>×</sup><b>q</b>; flip the sign when δ<i>q</i><sub>0</sub> &lt; 0</div>
         </div>
-        <p class="note">The simulation integrates the lab script's equations with fixed-step RK4 instead of ode45, so its numbers differ from MATLAB's in the last digit or so. The three-axis gain uses the Lesson D3 nine-state model with the same Bryson limits (q<sub>max</sub> = θ<sub>max</sub>/2). k<sub>gg</sub> = 3ω<sub>c</sub>²(I<sub>r</sub> − I<sub>y</sub>) = 3.52 × 10⁻⁵ N·m/rad. The Riccati equation is solved by the matrix sign function, polished by Newton steps.</p>
+        <p class="note">The simulation integrates the lab script's equations with fixed-step RK4 instead of ode45, so its numbers differ from MATLAB's in the last digit or so. The three-axis gain uses the Lesson D2 nine-state model with the same Bryson limits (q<sub>max</sub> = θ<sub>max</sub>/2). k<sub>gg</sub> = 3ω<sub>c</sub>²(I<sub>r</sub> − I<sub>y</sub>) = 3.52 × 10⁻⁵ N·m/rad. The Riccati equation is solved by the matrix sign function, polished by Newton steps.</p>
       </div>
     </section>
   </aside>
@@ -1060,7 +1060,7 @@ function design(r) {
   const K = L.K[0], g = (k) => (ix(k) >= 0 ? K[ix(k)] : 0);
   return { ok, noWeights: !W.Qe && !W.Qw && !(D.useInt && W.Qz) && !(useH && W.Qh), W, Q, names, K, kz: g('z'), ke: g('e'), kw: g('w'), kh: g('h'), e: L.e, res: L.res, hDropped: D.useH && D.useInt, thss: S.gd / (g('e') + KGG) };
 }
-/* the Lesson D3 nine-state model, analytic, for 18, 20, 8 kg m^2 and a -0.4 N m s pitch bias */
+/* the Lesson D2 nine-state model, analytic, for 18, 20, 8 kg m^2 and a -0.4 N m s pitch bias */
 function model9() {
   const I = [IR, IP, IY], h = [0, -0.4, 0], wc = WC, A = zeros(9), B = zeros(9, 3), c = wc * (IR - IP + IY);
   const s = [h[0], h[1] + c, h[2]], sx = [[0, -s[2], s[1]], [s[2], 0, -s[0]], [-s[1], s[0], 0]];
@@ -1403,7 +1403,7 @@ function drawK3() {
   ctx.font = UIF(600, 12.5); ctx.fillStyle = COL.muted;
   g.names.forEach((n, j) => ctx.fillText(n, ox + j * cs + cs / 2, oy - 10));
   ['g₁', 'g₂', 'g₃'].forEach((n, i) => { ctx.textAlign = 'right'; ctx.fillText(n, ox - 8, oy + i * cs + cs / 2); });
-  ctx.textAlign = 'left'; ctx.font = UIF(700, 13); ctx.fillStyle = COL.ink; ctx.fillText(`K, 3 × 9, design ${S.edit + 1}'s weights on the Lesson D3 model`, ox, oy - 32, W - 2 * ox);
+  ctx.textAlign = 'left'; ctx.font = UIF(700, 13); ctx.fillStyle = COL.ink; ctx.fillText(`K, 3 × 9, design ${S.edit + 1}'s weights on the Lesson D2 model`, ox, oy - 32, W - 2 * ox);
   ctx.font = UIF(500, 12.5); ctx.fillStyle = COL.muted;
   const D = S.runs[S.edit], lines = [
     'Row 2 (the pitch wheel) acts only on ω₂, q₂ and its own third column: pitch is its own loop.',
@@ -1751,7 +1751,7 @@ numBox('tOff', (v) => { S.tOff = v >= 0 ? v : 1e9; });
 numBox('tEnd', (v) => { if (v >= 10) S.T = v; });
 ['qz', 'qe', 'qw', 'qh'].forEach((k) => numBox(k, (v) => { if (v >= 0) S.runs[S.edit][k] = v; S.runs[S.edit].name = ''; }));
 numBox('rr', (v) => { if (v > 0) S.runs[S.edit].rr = v; S.runs[S.edit].name = ''; });
-/* switching to "by hand" starts from the weights Bryson's rule was giving, so nothing jumps; the units switch reads the same numbers in other units, as in Lesson D4 */
+/* switching to "by hand" starts from the weights Bryson's rule was giving, so nothing jumps; the units switch reads the same numbers in other units, as in Lesson D3 */
 $$('#modeSeg [data-mode]').forEach((b) => b.addEventListener('click', () => { const D = S.runs[S.edit]; if (D.mode === b.dataset.mode) return; if (b.dataset.mode === 'raw') seedRaw(D, weights(S.edit)); D.mode = b.dataset.mode; D.name = ''; edited(); rebuild(); }));
 $$('#unitSeg [data-unit]').forEach((b) => b.addEventListener('click', () => { S.runs[S.edit].unit = b.dataset.unit; S.runs[S.edit].name = ''; edited(); rebuild(); }));
 numBox('thmax', (v) => { S.runs[S.edit].thmax = v > 0 ? v : Infinity; S.runs[S.edit].name = ''; });
@@ -1785,7 +1785,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* the lab script's test, and the sections of Lesson D5 */
+/* the lab script's test, and the sections of Lesson D4 */
 const LABT = { slew: 30, gd: 5e-4, tOn: 300, tOff: 900, T: 1200 };
 const PRESETS = {
   lab: { test: LABT, tab: 'err', runs: () => [{ name: 'as supplied' }, { useInt: true, name: 'integral alone' }, S.showSol ? { useInt: true, Ti: 8, gate: 1, ramp: 60, name: 'solved: Ti 8 s, gate 1°, ramp 60 s' } : { name: 'your design' }] },
@@ -1889,7 +1889,7 @@ window.__tune = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateR
 <dialog class="ovw" id="ovw" data-app="lqr-tuning-lab" aria-labelledby="ovwTitle">
   <header class="ovw-head">
     <div>
-      <div class="eyebrow">Lesson overview · Lesson D5 · Linear quadratic regulator (3)</div>
+      <div class="eyebrow">Lesson overview · Lesson D4 · Linear quadratic regulator (3)</div>
       <h2 class="ovw-title" id="ovwTitle">LQR Tuning Lab</h2>
       <div class="ovw-sub">You have a gain. What stands between it and a working attitude control system?</div>
     </div>
@@ -1899,12 +1899,12 @@ window.__tune = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateR
     <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
     <div class="ovw-body" id="ovwBody" tabindex="0">
 <section id="ov-question" data-nav="The question"><h3>The question</h3>
-<p>Lessons D3 and D4 gave you a linear model and a way to compute a gain. A gain on paper is not yet an attitude control system. <b>What happens when you command a real slew, a disturbance keeps pushing, and the wheel runs out of torque?</b></p>
+<p>Lessons D2 and D3 gave you a linear model and a way to compute a gain. A gain on paper is not yet an attitude control system. <b>What happens when you command a real slew, a disturbance keeps pushing, and the wheel runs out of torque?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Four things stand between a gain and a working system: pointing somewhere other than straight down, disturbances that do not go away, wheel momentum that only builds up, and actuators with limits. A design is finished only when it works on the <b>nonlinear</b> model, with the limits in place.</div>
 <h4>After this lesson you should be able to</h4><ul><li>command an attitude with the error quaternion, and explain why it works for large slews;</li><li>explain why a constant disturbance leaves an offset, and remove it with integral action;</li><li>explain why wheels cannot get rid of momentum;</li><li>check a design against its limits, and recognize integrator windup.</li></ul>
 </section>
 <section id="ov-gain" data-nav="Reading the gain"><h3>1. Read the gain before you simulate</h3>
-<p>For the nine-state model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>K</mi></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>3</mn><mo>×</mo><mn>9</mn></mrow></math>. With the wheel bias on pitch and diagonal weights, it splits as the model did in Lesson D3: the pitch row acts only on pitch states, and the roll and yaw rows act only on roll and yaw. Inside each part you will find a PD controller. Every attitude and rate gain on the diagonal should make the torque <i>oppose</i> the error. If one comes out negative, check the signs in A and B.</p>
+<p>For the nine-state model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>K</mi></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>3</mn><mo>×</mo><mn>9</mn></mrow></math>. With the wheel bias on pitch and diagonal weights, it splits as the model did in Lesson D2: the pitch row acts only on pitch states, and the roll and yaw rows act only on roll and yaw. Inside each part you will find a PD controller. Every attitude and rate gain on the diagonal should make the torque <i>oppose</i> the error. If one comes out negative, check the signs in A and B.</p>
 </section>
 <section id="ov-error" data-nav="The error quaternion"><h3>2. Command an attitude</h3>
 <p>A regulator drives the state to zero. To point somewhere else, change what "zero" means: feed back the attitude of the body relative to the <b>commanded</b> frame. Its quaternion is the error quaternion,</p>

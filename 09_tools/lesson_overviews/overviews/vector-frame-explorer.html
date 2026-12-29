@@ -1,0 +1,73 @@
+<!-- Lesson A2 | Vectors and reference frames | A star tracker and a star catalog describe the same star with different numbers. What do the numbers mean, and when may you multiply them? -->
+<sec id="question" nav="The question" title="The question">
+<p>A star tracker measures the direction to a star and reports three numbers in its own frame. The catalog on board gives the direction to the same star as three other numbers, in an inertial frame. There is one direction and there are two sets of numbers. Finding the rotation that connects them is attitude determination. <b>First, though: what exactly do the numbers stand for, and what may you do with them?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>A <b>vector</b> is an arrow in space. It does not need a frame. A <b>column matrix</b> of components does: without the name of the frame, three numbers do not tell you which arrow they mean.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>tell a vector from the column matrix of its components;</li><li>write down what makes a frame dextral and orthonormal;</li><li>find dot and cross products from components, also when the two vectors start out in different frames;</li><li>build the skew matrix $[v_A^\times]$ and use it.</li></ul>
+</sec>
+<sec id="frames" nav="Vectors and frames" title="Vectors, frames and components">
+<p>A frame is a set of three basis vectors. In this course they are always</p>
+<ul><li>one unit long and at right angles to each other (<b>orthonormal</b>);</li><li>right-handed, $\hat a_3 = \hat a_1\times\hat a_2$ (<b>dextral</b>).</li></ul>
+<p>The component of a vector along an axis is how far it reaches along that axis, $v_1 = \bar v\cdot\hat a_1 = |\bar v|\cos\theta_1$. Stack the three axes into $\mathbf{F}_A$ and the three components into $v_A$, and the vector is</p>
+$$\bar v = v_1\hat a_1 + v_2\hat a_2 + v_3\hat a_3 = \mathbf{F}_A^T\, v_A = \mathbf{F}_B^T\, v_B$$
+<p>The two columns $v_A$ and $v_B$ are different, but the arrow and its length are the same.</p>
+<figure class="fig"><svg viewBox="0 0 600 200" role="img" aria-label="One arrow drawn with two frames. Its components along the two frames differ"><arrow/>
+<g transform="translate(110,160)"><line class="la" x1="0" y1="0" x2="150" y2="0" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="0" y1="0" x2="0" y2="-130" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="0" y1="0" x2="100" y2="-92" marker-end="url(#ah)" style="stroke:var(--ink);stroke-width:4"/><line class="la" x1="100" y1="-92" x2="100" y2="0" stroke-dasharray="5 4" style="stroke:var(--muted)"/><line class="la" x1="100" y1="-92" x2="0" y2="-92" stroke-dasharray="5 4" style="stroke:var(--muted)"/><text x="162" y="5" class="sy">â₁</text><text x="-26" y="-118" class="sy">â₂</text><text x="106" y="-100" class="sy">v̄</text><text x="50" y="20" text-anchor="middle" class="tm">long</text><text x="-10" y="-44" text-anchor="end" class="tm">long</text></g>
+<g transform="translate(400,160)"><g transform="rotate(-36)"><line class="lb" x1="0" y1="0" x2="160" y2="0" marker-end="url(#ah)"/><line class="lb" x1="0" y1="0" x2="0" y2="-120" marker-end="url(#ah)"/></g><line class="la" x1="0" y1="0" x2="100" y2="-92" marker-end="url(#ah)" style="stroke:var(--ink);stroke-width:4"/><line class="lb" x1="100" y1="-92" x2="109" y2="-79" stroke-dasharray="3 3"/><text x="140" y="-92" class="sy fb">b̂₁</text><text x="-88" y="-92" class="sy fb">b̂₂</text><text x="84" y="-104" class="sy">v̄</text><text x="86" y="-34" class="tm">almost all along one axis</text></g></svg>
+<figcaption>The same arrow in two frames. Its components depend on the frame. Its length does not.</figcaption></figure>
+<div class="caution"><b>A frame has no place of its own here.</b> It fixes three directions, not a position. Two frames can be drawn anywhere, and a vector keeps its components when you slide it along.</div>
+</sec>
+<sec id="products" nav="Dot and cross" title="Dot and cross products">
+$$\bar v\cdot\bar u = v_A^T\,u_A \qquad\qquad \bar v\times\bar u = \mathbf{F}_A^T\,[v_A^\times]\,u_A, \quad [v_A^\times] = \begin{bmatrix} 0 & -v_3 & v_2\\ v_3 & 0 & -v_1\\ -v_2 & v_1 & 0\end{bmatrix}$$
+<div class="scroll"><table class="lo"><tr><th></th><th>What you get</th><th>In another frame</th></tr>
+<tr><td>Dot product</td><td>a number, $|\bar v||\bar u|\cos\theta$</td><td>the same number</td></tr><tr><td>Cross product</td><td>a vector at right angles to both, with length $|\bar v||\bar u|\sin\theta$</td><td>the same vector, other components</td></tr></table></div>
+<p>The skew matrix changes sign when you transpose it, and the cross product changes sign when you swap the two vectors.</p>
+<div class="caution"><b>Both columns must be in the same frame.</b> Multiply $v_A$ with $u_B$ and you still get a number. Nothing warns you that it is wrong. Bring one vector into the other's frame first.</div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Two frames</b><span>Frame A in gray, frame B in red, green and blue, and one or two vectors that never move.</span></li>
+<li><b>Play</b><span>Turns frame B about one of its own axes, 30° per second.</span></li>
+<li><b>Components, Dot, Cross</b><span>The live arithmetic in frame A, in frame B, and with the frames mixed.</span></li>
+<li><b>As the frame turns</b><span>The same numbers plotted over one full turn of frame B.</span></li>
+<li><b>Is it a proper frame?</b><span>Checks for unit length, right angles and handedness.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Two columns, one arrow" do="[data-preset=one];[data-pane=comp];[data-q=comp]">
+<p>The example from the notes: $v_A$ is (1, 0, 0) and $v_B$ is (0, 1, 0).</p>
+<predict>Can these stand for the same vector? What does that say about the two frames?</predict>
+<watch>They can. The arrow lies along â₁, and it also lies along b̂₂, because those two axes point the same way. Play turns frame B. After a quarter turn $v_B$ is (1, 0, 0), and the arrow has not moved.</watch></step>
+<step title="Look at a star" do="[data-preset=star];[data-pane=comp];[data-q=len]">
+<p>A unit vector toward a star, and a sensor frame that is turned some way or other.</p>
+<predict>All three components in frame B will change while it turns, or only some? And the length?</predict>
+<watch>The turn is about b̂₃, so the third component stays at 0.214 and the other two trade back and forth. The length is 1 all the time. A star tracker that reports a direction with another length has a problem.</watch></step>
+<step title="A dot product in two frames" do="[data-preset=dot];[data-pane=dot];[data-q=dot]">
+<p>Two vectors that stand still, and a frame that turns.</p>
+<predict>Every component in frame B is changing. Will the dot product worked out in frame B change as well?</predict>
+<watch>No. It is 3.000 in both frames at every instant. It depends only on the two lengths and the angle between the vectors, and no frame appears in those.</watch></step>
+<step title="Mix the frames" do="[data-preset=mix];[data-pane=dot];[data-q=dot]">
+<p>Now v̄ is given in frame A as (0, 2, 0) and ū in frame B as (0, 1.5, 0).</p>
+<predict>It looks as if they were parallel, with a dot product of 3. Are they?</predict>
+<watch>No. The two frames are 60° apart, so the vectors are too, and the dot product is 1.5. The mixed product starts at 3 and wanders between −3 and 3 as frame B turns, though nothing about the vectors changes.</watch></step>
+<step title="The cross product" do="[data-preset=cross];[data-pane=cross];[data-q=cross]">
+<p>Frame B now turns about b̂₁.</p>
+<predict>Which component of v̄ × ū in frame B stays constant? Which quantity is the same in both frames?</predict>
+<watch>The first one, because the turn is about that axis. The length, 1.914, is the same in every frame. The components are not, so an answer without a frame is not an answer.</watch></step>
+<step title="A left-handed frame" do="[data-preset=left];[data-pane=cross]" tag="Going further">
+<p>Someone defined b̂₃ the wrong way round. The axes are still at right angles and one unit long.</p>
+<predict>Which results will be wrong in this frame: lengths, dot products or cross products?</predict>
+<watch>Only cross products. They come out exactly opposite, and the purple arrow flips over. The skew matrix has the right-hand rule built in. That is why a frame has to be dextral, not just orthonormal.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>The catalog lists a star at (0, 1, 0). Your star tracker reports the same star at (0.6, 0, 0.8). What do you conclude?</q><o>One of the two must be wrong.</o><o>The sensor frame and the catalog frame point in different directions.</o><o>The star has moved.</o><why>Both columns have length 1, so both can be the same direction written in two frames. The difference between them is what tells you the attitude.</why></quiz>
+<quiz ans="2"><q>Which of these is the same in every frame?</q><o>The first component of v̄ × ū.</o><o>The sum of the three components of v̄.</o><o>The length of v̄ × ū.</o><why>Lengths and angles belong to the vectors. Single components, and sums of them, belong to the frame.</why></quiz>
+<quiz ans="0"><q>You get v̄ × ū in frame A from one program and ū × v̄ in frame A from another. How do they compare?</q><o>Same length, every sign reversed.</o><o>They are the same.</o><o>One is the transpose of the other.</o><why>Swapping the two vectors reverses the cross product. In matrix form this is the sign change of the skew matrix when you transpose it.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>One habit to form now</h4><p>Whenever you write a column matrix, write the name of its frame with it. Most errors in this course go back to a column whose frame was never written down.</p>
+<h4>Common mistakes</h4><ul><li>Multiplying columns from two frames.</li><li>Giving the components of a cross product without naming the frame.</li><li>Losing the sign when the order of a cross product is reversed.</li><li>Assuming that a body frame lies along the principal axes. It does not have to.</li></ul>
+<h4>Reading</h4><p>Hughes, Ch. 1 and 2 (pp. 1 to 8) and App. B.1 and B.2 (pp. 522 to 526). The matrix that takes $v_A$ to $v_B$ comes in Lesson A3: see the <a href="../attitude-parameter-explorer/">Attitude Parameter Explorer</a>.</p>
+</sec>

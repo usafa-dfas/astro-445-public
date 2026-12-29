@@ -58,6 +58,13 @@ footer { color: var(--muted); font-size: 14px; }
   <section aria-labelledby="block-a">
     <h2 class="block" id="block-a"><span>Block A</span> Rotational kinematics</h2>
     <div class="grid">
+    <a class="card" href="vector-frame-explorer/">
+      <span class="topic">Lesson A2 · Vectors and frames</span>
+      <h3>Vector and Frame Explorer</h3>
+      <p>One arrow, two sets of numbers. Turn a frame around vectors that stand still, and compare components, dot products and cross products, worked out properly or with the frames mixed up.</p>
+      <span class="eqn">v = F<sub>A</sub>ᵀ v<sub>A</sub> = F<sub>B</sub>ᵀ v<sub>B</sub></span>
+      <span class="go">Open →</span>
+    </a>
     <a class="card" href="attitude-parameter-explorer/">
       <span class="topic">Lessons A3–A5 · Attitude parameters</span>
       <h3>Attitude Parameter Explorer</h3>
@@ -72,14 +79,77 @@ footer { color: var(--muted); font-size: 14px; }
       <span class="eqn">ω = S(θ, φ) ȧ, &nbsp;det S = sin θ</span>
       <span class="go">Open →</span>
     </a>
+    <a class="card" href="rotating-frame-explorer/">
+      <span class="topic">Lesson A6 · Rotating frames</span>
+      <h3>Rotating Frame Explorer</h3>
+      <p>One moving point on a turning spacecraft, seen from inertial space and from the body at the same time. Watch the Coriolis equation used once for the velocity and twice for the acceleration, with all four terms drawn as arrows.</p>
+      <span class="eqn">d(u)<sub>A</sub>/dt = d(u)<sub>B</sub>/dt + ω × u</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="attitude-propagation-explorer/">
+      <span class="topic">Lesson A7 · Attitude rates</span>
+      <h3>Attitude Propagation Explorer</h3>
+      <p>One rate gyro feeds a DCM, a set of Euler angles and a quaternion side by side. Work a single update by hand, watch the lengths drift and get repaired, pass close to the Euler-angle singularity, and see how the error falls as the step gets smaller.</p>
+      <span class="eqn">X(t + Δt) ≈ X(t) + Ẋ(t) Δt</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="rigid-body-motion-explorer/">
+      <span class="topic">Lesson A8 · Rigid body motion</span>
+      <h3>Rigid Body Motion Explorer</h3>
+      <p>Push a spacecraft through its mass center, off center or from the inside. The mass center does not care where you push. Then write the equations about another point and see what that costs.</p>
+      <span class="eqn">m d²R<sub>c</sub>/dt² = f, &nbsp;dh<sub>c</sub>/dt = g<sub>c</sub></span>
+      <span class="go">Open →</span>
+    </a>
     </div>
   </section>
 
   <section aria-labelledby="block-b">
     <h2 class="block" id="block-b"><span>Block B</span> Satellite attitude dynamics</h2>
     <div class="grid">
+    <a class="card" href="angular-momentum-explorer/">
+      <span class="topic">Lesson B1 · Angular momentum</span>
+      <h3>Angular Momentum Explorer</h3>
+      <p>Move the spin axis of a body and watch its angular momentum point somewhere else. Add it up mass by mass, let the body go, and test whether a real body could have a given inertia matrix.</p>
+      <span class="eqn">h<sub>B</sub> = I<sub>B</sub> ω<sub>B</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="spacecraft-inertia-builder/">
+      <span class="topic">Lesson B2 · Inertia matrix</span>
+      <h3>Spacecraft Inertia Builder</h3>
+      <p>Build a spacecraft from boxes, cylinders, rods and point masses. Watch each part turn into the body axes, move to its place and join the total, or run the steps in the wrong order and see what goes wrong.</p>
+      <span class="eqn">I<sub>B</sub> = CᵀI<sub>C</sub> C + m<sub>c</sub>((r<sub>c</sub>ᵀr<sub>c</sub>)1 − r<sub>c</sub> r<sub>c</sub>ᵀ)</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="principal-axes-explorer/">
+      <span class="topic">Lesson B3 · Principal axes</span>
+      <h3>Principal Axes Explorer</h3>
+      <p>Turn a trial frame until the products of inertia are gone, by hand or one product at a time. Then choose among the 24 valid principal frames, and see why the angular momentum lines up with a spin only there.</p>
+      <span class="eqn">I<sub>B</sub> v<sub>i</sub> = λ<sub>i</sub> v<sub>i</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="euler-equation-explorer/">
+      <span class="topic">Lesson B4 · Euler’s moment equation</span>
+      <h3>Euler Equation Explorer</h3>
+      <p>Push on a spacecraft about one axis, or not at all, and see how much of each angular acceleration comes from the torque and how much from the gyroscopic coupling between the axes.</p>
+      <span class="eqn">I<sub>1</sub> dω<sub>1</sub>/dt = (I<sub>2</sub> − I<sub>3</sub>) ω<sub>2</sub>ω<sub>3</sub> + g<sub>1</sub></span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="constants-of-motion-explorer/">
+      <span class="topic">Lesson B6 · Constants of motion</span>
+      <h3>Constants of Motion Explorer</h3>
+      <p>Without a torque, energy and momentum never change. Aim a torque in different directions and change one, the other, both or neither, and see the two ellipsoids that hold the motion to a curve.</p>
+      <span class="eqn">dT/dt = ω · g, &nbsp;dh/dt = h · g / |h|</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="coning-motion-explorer/">
+      <span class="topic">Lessons B7–B8 · Axisymmetric torque-free motion</span>
+      <h3>Coning Motion Explorer</h3>
+      <p>A spinning satellite or a tumbling stage with no torque on it, seen from inertial space and from the body at once. The body cone rolls on the space cone, and the shape alone decides between prograde and retrograde.</p>
+      <span class="eqn">tan θ / tan β = I<sub>t</sub> / I<sub>a</sub>, &nbsp;Ω = ω<sub>3</sub>(I<sub>t</sub> − I<sub>a</sub>) / I<sub>t</sub></span>
+      <span class="go">Open →</span>
+    </a>
     <a class="card" href="polhode-explorer/">
-      <span class="topic">Lessons B10–B11 · Torque-free motion</span>
+      <span class="topic">Lessons B9–B10 · Torque-free motion</span>
       <h3>Polhode Explorer</h3>
       <p>Torque-free rigid body in the principal-axis frame: energy and momentum ellipsoids, the animated angular velocity vector, and the polhode, beside an inertial view of a box with the same inertias turning about a fixed H. Includes inertia and spin presets.</p>
       <span class="eqn">I₁ω₁² + I₂ω₂² + I₃ω₃² = 2T</span>
@@ -168,42 +238,42 @@ footer { color: var(--muted); font-size: 14px; }
     <h2 class="block" id="block-d"><span>Block D</span> Satellite attitude control, part 2</h2>
     <div class="grid">
     <a class="card" href="reaction-wheel-dynamics-explorer/">
-      <span class="topic">Lesson D2 · Active control</span>
+      <span class="topic">Lesson D1 · Active control</span>
       <h3>Reaction Wheel Dynamics Explorer</h3>
       <p>The plant model for an Earth-pointing satellite with three reaction wheels. See every term of the torque balance, watch roll-wheel momentum migrate to the yaw wheel, fill the wheels to saturation and dump them, and catch the classic simulation mistakes by their symptoms.</p>
       <span class="eqn">I<sub>T</sub>ω̇ = … − ω<sub>B</sub> × (I<sub>T</sub>ω<sub>B</sub> + h<sub>w</sub>) + g<sub>c</sub> …, &nbsp;ḣ<sub>w</sub> = −g<sub>c</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="linearization-explorer/">
-      <span class="topic">Lesson D3 · Active control</span>
+      <span class="topic">Lesson D2 · Active control</span>
       <h3>Linearization Explorer</h3>
       <p>How good is the linear model? Fly the nonlinear satellite beside its linear shadow, read the nine-state A matrix and its pitch / roll–yaw split, and name every eigenvalue: pitch libration, wheel nutation and the orbit-rate mode.</p>
       <span class="eqn">ẋ = Ax + Bu, &nbsp;A = ∂f/∂x at ω = 0, q = [1 0 0 0], h = h<sub>nom</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-design-explorer/">
-      <span class="topic">Lesson D4 · Active control</span>
+      <span class="topic">Lesson D3 · Active control</span>
       <h3>LQR Design Explorer</h3>
       <p>What do Q and R do? Design three pitch controllers by Bryson's rule or by hand, see the gain come out of the Riccati equation, follow the poles as the weights change, and watch the response cost exactly x₀ᵀPx₀.</p>
       <span class="eqn">J = ∫(xᵀQx + uᵀRu) dt, &nbsp;K = R⁻¹BᵀP</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-tuning-lab/">
-      <span class="topic">Lesson D5 · Active control</span>
+      <span class="topic">Lesson D4 · Active control</span>
       <h3>LQR Tuning Lab</h3>
       <p>Can you tune an LQR that meets all four requirements on the real satellite? Three designs slew 30° and hold against a disturbance with a torque-limited wheel, scored PASS or FAIL, with integral action, windup, momentum weighting and the error quaternion.</p>
       <span class="eqn">u = sat(−K[z, δq, ω]), &nbsp;ż = δq</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="thruster-phase-plane/">
-      <span class="topic">Lesson D7 · Nonlinear control</span>
+      <span class="topic">Lesson D5 · Nonlinear control</span>
       <h3>Thruster Phase Plane Explorer</h3>
       <p>Can an on-off thruster stop a tumble? Detumble three satellites with P or PD switching laws on the phase plane, watch P conserve energy while PD captures the satellite on its switching line, trade the slope of the line against its sliding region, and race PD against a coast-then-brake parabolic law.</p>
       <span class="eqn">u = T sgn(−k<sub>p</sub>θ − k<sub>d</sub>θ̇), &nbsp;θ̇ = −λθ</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="limit-cycle-explorer/">
-      <span class="topic">Lessons D8–D9 · Nonlinear control</span>
+      <span class="topic">Lessons D6–D7 · Nonlinear control</span>
       <h3>Limit Cycle &amp; Deadband Explorer</h3>
       <p>Why does a thruster delay make an on-off controller fire for ever? Predict the limit cycle with describing functions and the gain margin, compare it with the simulation, then size a deadband that removes it.</p>
       <span class="eqn">N(A) = 4T/πA = g.m., &nbsp;d &gt; 2T/(π g.m.)</span>

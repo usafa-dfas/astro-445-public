@@ -1,4 +1,4 @@
-<!-- Lesson D7 | Nonlinear control (1) | A thruster is either on or off. How do you use one to stop a tumble? -->
+<!-- Lesson D5 | Nonlinear control (1) | A thruster is either on or off. How do you use one to stop a tumble? -->
 <sec id="question" nav="The question" title="The question">
 <p>The LQR lessons assumed smooth torques of any size and small errors. Right after deployment a satellite may be tumbling, far outside any linear model, and the only actuators strong enough to stop it may be thrusters, which are either <b>on or off</b>. <b>When should each thruster fire to bring the satellite to rest at the right attitude?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>On the phase plane, a firing thruster moves the satellite along a <b>parabola</b>. The control law only decides which family of parabolas it rides, by drawing a <b>switching line</b>. If the line ignores the rate, the satellite swings forever. If it tilts to include the rate, the satellite is caught and slides in to rest.</div>
@@ -30,7 +30,7 @@ $$\dot\theta_2 = -\lambda\,\theta_2, \qquad \lambda \equiv \frac{k_p}{k_d}$$
 <p>To stay on the line the satellite needs $\ddot\theta_2 = -\lambda\dot\theta_2$, and the thruster can supply at most $\alpha$. So sliding is possible only where</p>
 $$|\dot\theta_2| < \frac{\alpha}{\lambda}, \qquad |\theta_2| < \frac{\alpha}{\lambda^2}$$
 <p>A steeper line slides faster but has a shorter sliding segment, so the satellite can miss it and overshoot. The best slope is the one that reaches the line near the end of its sliding segment.</p>
-<p>While it slides, the thruster switches back and forth as fast as it can. This is called <b>chattering</b>. A real thruster cannot switch infinitely fast, and Lesson D8 shows what happens then.</p>
+<p>While it slides, the thruster switches back and forth as fast as it can. This is called <b>chattering</b>. A real thruster cannot switch infinitely fast, and Lesson D6 shows what happens then.</p>
 </sec>
 <sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>Phase plane</b><span>Trajectories for thruster off, +T and −T, each run's path, and its switching line with the sliding segment marked.</span></li><li><b>Slope trade pane</b><span>Time to settle against λ.</span></li><li><b>log |θ| tab</b><span>A slide shows as a straight line with slope −λ.</span></li><li><b>Energy E and Firing time tabs</b><span>What the law removes, and what it costs.</span></li></ul></sec>
 <sec id="try" nav="Try this" title="Try this, in order">

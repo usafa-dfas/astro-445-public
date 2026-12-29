@@ -1,0 +1,79 @@
+<!-- Lessons B7 and B8 | Axisymmetric torque-free motion | A spinning satellite is never spinning perfectly. What does the leftover wobble look like, and what decides which way it goes? -->
+<sec id="question" nav="The question" title="The question">
+<p>Many spacecraft and rocket stages have two equal principal moments of inertia. That one bit of symmetry lets us solve Euler's equations exactly. <b>With no torque acting, how does such a body move, as seen by someone riding on it and as seen from inertial space?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>The symmetry axis, the angular velocity and the angular momentum always share one plane, and that plane turns at a steady rate. The whole motion is one cone rolling on another without slipping. The shape of the body alone, long like a rod or flat like a disk, decides which way the precession runs.</div>
+<h4>After these lessons you should be able to</h4>
+<ul><li>solve Euler's equations for an axisymmetric body with no torque;</li><li>find the nutation angle, the two cone angles, the relative spin rate and the precession rate;</li><li>describe the motion with the body cone and the space cone;</li><li>tell prograde from retrograde precession from the moments of inertia.</li></ul>
+</sec>
+<sec id="body" nav="From the body (B7)" title="Riding on the body (Lesson B7)">
+<p>Call the equal pair $I_t$ (transverse) and the odd one $I_a$ (axial), with $\hat p_3$ along the symmetry axis. A <b>prolate</b> body is long, $I_a < I_t$. An <b>oblate</b> body is flat, $I_a > I_t$. With no torque, Euler's equations become</p>
+$$I_t\dot\omega_1 = (I_t - I_a)\,\omega_2\omega_3 \qquad I_t\dot\omega_2 = (I_a - I_t)\,\omega_1\omega_3 \qquad I_a\dot\omega_3 = 0$$
+<p>The third one says $\omega_3$ never changes. That makes the other two linear, so they have an exact solution at the rate</p>
+$$\Omega = \omega_3\,\frac{I_t - I_a}{I_t}$$
+<p>The transverse part of $\bar\omega_{P/A}$ keeps its size $\omega_t$ and goes round a circle, once every $2\pi/|\Omega|$. The angular momentum goes round with it, always at the same clock angle. So $\hat p_3$, $\bar\omega_{P/A}$ and $\bar h_c$ stay in one plane, and the two angles from $\hat p_3$ are constant:</p>
+$$\cos\beta = \frac{\omega_a}{\omega} \qquad \cos\theta = \frac{h_a}{h} \qquad \frac{\tan\theta}{\tan\beta} = \frac{I_t}{I_a}$$
+<p>The last one is the key to everything that follows. For a prolate body $\theta > \beta$, so $\bar\omega$ lies between $\hat p_3$ and $\bar h$. For an oblate body $\theta < \beta$, so $\bar h$ lies between $\hat p_3$ and $\bar\omega$.</p>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="The order of the three vectors in their plane. Prolate: symmetry axis, then omega, then h. Oblate: symmetry axis, then h, then omega"><arrow/>
+<line class="la" x1="110" y1="165" x2="110" y2="42" marker-end="url(#ah)" style="stroke:var(--ink)"/><line class="lb" x1="110" y1="165" x2="148" y2="48" marker-end="url(#ah)"/><line class="la" x1="110" y1="165" x2="212" y2="72" marker-end="url(#ah)" style="stroke:var(--accent);stroke-width:2"/>
+<text x="106" y="32" text-anchor="middle" class="sy">p̂₃</text><text x="154" y="38" text-anchor="middle" class="sy fb">ω</text><text x="224" y="66" text-anchor="middle" class="sy">h</text><text x="150" y="185" text-anchor="middle">prolate: ω in the middle</text>
+<line class="la" x1="400" y1="165" x2="400" y2="42" marker-end="url(#ah)" style="stroke:var(--ink)"/><line x1="400" y1="165" x2="438" y2="48" marker-end="url(#ah)" style="stroke:var(--accent);stroke-width:2"/><line class="lb" x1="400" y1="165" x2="502" y2="72" marker-end="url(#ah)"/>
+<text x="396" y="32" text-anchor="middle" class="sy">p̂₃</text><text x="444" y="38" text-anchor="middle" class="sy">h</text><text x="514" y="66" text-anchor="middle" class="sy fb">ω</text><text x="440" y="185" text-anchor="middle">oblate: h in the middle</text></svg>
+<figcaption>All three vectors lie in one plane. The shape of the body sets their order.</figcaption></figure>
+</sec>
+<sec id="space" nav="From space (B8)" title="Watching from inertial space (Lesson B8)">
+<p>With no torque, $\bar h_c$ is the vector that stands still. Point $\hat a_3$ along it and use a 3-1-3 sequence. The nutation angle $\theta$ stays constant, and the other two angles grow at steady rates:</p>
+$$\dot\phi = \Omega \;\text{ (relative spin)} \qquad \dot\psi = \frac{h}{I_t} = \frac{\omega_t}{\sin\theta} = \frac{\omega_a - \dot\phi}{\cos\theta} = \dot\phi\,\frac{I_a}{I_t - I_a}\,\frac{1}{\cos\theta} \;\text{ (precession)}$$
+<p>In the last form only $I_t - I_a$ can be negative. So a prolate body precesses the same way it spins, <b>prograde</b>, and an oblate body the opposite way, <b>retrograde</b>. The starting rates have no say in it.</p>
+<div class="caution"><b>One symbol, two meanings.</b> In Lesson B7 φ is the clock angle of ω as seen from the body, and it changes at −Ω. In Lesson B8 φ is the third Euler angle, and it changes at +Ω. It is the same motion, measured in opposite senses.</div>
+<h4>Two cones</h4>
+<p>The <b>space cone</b> is fixed around $\bar h_c$ with half angle $\alpha$. The <b>body cone</b> is carried by the body around $\hat p_3$ with half angle $\beta$. They touch along $\bar\omega$, the one line of the body that is momentarily at rest, so the body cone rolls without slipping.</p>
+<div class="scroll"><table class="lo"><tr><th>Shape</th><th>Order in the plane</th><th>Angles</th><th>Rolling</th><th>Precession</th></tr>
+<tr><td><b>Prolate</b>, I<sub>a</sub> &lt; I<sub>t</sub></td><td>ω in the middle</td><td>α + β = θ</td><td>on the outside of the space cone</td><td>prograde</td></tr><tr><td><b>Oblate</b>, I<sub>a</sub> &gt; I<sub>t</sub></td><td>h in the middle</td><td>β − α = θ</td><td>around the space cone, which sits inside it</td><td>retrograde</td></tr></table></div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body, its three vectors and both cones. h̄ stands still and points up. The stripes on the cones let you see the rolling.</span></li>
+<li><b>Body frame</b><span>The same motion for someone riding on the body. Now p̂₃ stands still, and ω̄ and h̄ go round it.</span></li>
+<li><b>Vector plane</b><span>The plane that holds all three vectors, with θ, β and α marked.</span></li>
+<li><b>Angles: Magnified or True size</b><span>Real wobble angles are often too small to see, so the pictures can enlarge them. The numbers and plots are always true.</span></li>
+<li><b>Precession rate, four ways</b><span>The four formulas, and the rate measured in the simulation. They should all agree.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>Steps 1 and 3 use the worked examples in the notes, so you can compare the numbers.</p>
+<ol class="steps">
+<step title="A spinning drum" do="[data-preset=drum];[data-pane=plane]">
+<p>The satellite of Lesson B7, Appendix A: $I_t$ = 60, $I_a$ = 90 kg·m², spinning at 0.30 rad/s with 0.02 rad/s of leftover transverse rate.</p>
+<predict>Is this body prolate or oblate? Which vector lies closer to the symmetry axis, ω̄ or h̄?</predict>
+<watch>It is oblate, so h̄ is closer: θ = 2.545° and β = 3.814°. The relative spin rate is −0.15 rad/s, one lap in 41.9 s. The angles are magnified in the picture, because at true size you would hardly see them.</watch></step>
+<step title="A bigger wobble" do="[data-preset=drum];[data-pane=plane];#wtN=0.2">
+<p>The same drum with ten times the transverse rate.</p>
+<predict>Which of these change: θ, β, the ratio of their tangents, the relative spin rate Ω?</predict>
+<watch>Both angles grow, to 24.0° and 33.7°. The ratio stays at 0.667 and Ω stays at −0.15 rad/s, because neither one depends on the transverse rate.</watch></step>
+<step title="A tumbling rocket stage" do="[data-preset=stage];[data-pane=body]">
+<p>The spent stage of Lesson B8, Appendix A: long and thin, with $I_t$ = 450 and $I_a$ = 120 kg·m².</p>
+<predict>Will the body cone roll on the outside of the space cone, or around it with the space cone inside?</predict>
+<watch>On the outside, because ω̄ lies between p̂₃ and h̄. The angles add up: 31.3° + 16.3° = 47.6°. Spin and precession go the same way, so it is prograde.</watch></step>
+<step title="Same rates, different shape" do="[data-preset=stage];[data-pane=body];#ItN=80;#IaN=120">
+<p>Now make the body flat, $I_t$ = 80 and $I_a$ = 120 kg·m², and leave the starting rates alone.</p>
+<predict>β depends only on the rates, so it stays at 16.3°. What happens to θ, and which way will the precession run?</predict>
+<watch>θ drops to 11.0°, less than β, so now h̄ is in the middle and the space cone sits inside the body cone. The relative spin is now negative while the precession is not: retrograde. Only the mass distribution changed.</watch></step>
+<step title="Ride along" do="[data-preset=stage];[data-pane=body];[data-q=wb]">
+<p>Go back to the stage and watch the two pictures together.</p>
+<predict>From the body, ω̄ laps the symmetry axis in 7.14 s. From inertial space, does the symmetry axis lap h̄ in the same time?</predict>
+<watch>No. That lap takes 13.25 s. The first is the relative spin rate Ω and the second is the precession rate h/I<sub>t</sub>. They are two different rates that describe one motion.</watch></step>
+<step title="A thrown plate" do="[data-preset=plate];[data-pane=body]" tag="Going further">
+<p>A thin disk has $I_a = 2I_t$, the flattest a real body can be. Think of a dinner plate tossed spinning across a room.</p>
+<predict>Does the plate wobble faster or slower than it spins?</predict>
+<watch>Faster, by nearly a factor of two when the wobble is small, because ψ̇ = I<sub>a</sub>ω<sub>a</sub>/(I<sub>t</sub> cos θ). No body can do better than two at small angles, because no body is flatter than a thin plate.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>Why does ω₃ stay constant for an axisymmetric body with no torque?</q><o>Because energy is constant.</o><o>Because the two transverse moments are equal, so the coupling term in the third equation is zero.</o><o>Because the body spins fastest about axis 3.</o><why>The third of Euler's equations has the factor $I_1 - I_2$. Symmetry makes it zero. Energy is constant for every torque-free rigid body, but ω₃ generally is not.</why></quiz>
+<quiz ans="0"><q>Two spinning satellites have the same transverse moment I<sub>t</sub> and the same angular momentum h, but different axial moments. Which one precesses faster?</q><o>Neither. The precession rates are equal.</o><o>The one with the larger I<sub>a</sub>.</o><o>The one with the smaller I<sub>a</sub>.</o><why>ψ̇ = h/I<sub>t</sub>. Once h is known, the axial moment does not enter. It does change the relative spin rate, and with it the direction of the precession compared with the spin.</why></quiz>
+<quiz ans="2"><q>A colleague's simulation of an axisymmetric body with no torque shows the nutation angle slowly growing. What should you suspect first?</q><o>The body is prolate.</o><o>The precession is retrograde.</o><o>The integration has an error, such as a step that is too large.</o><why>For a rigid body with no torque, h<sub>a</sub> and h are both constant, so θ is too. A real satellite can do this if it loses energy inside, but Euler's equations for a rigid body have no such loss.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Checks worth running</h4><ul><li>ω, ω<sub>t</sub>, ω<sub>a</sub> and h must all be constant.</li><li>tan θ/tan β must equal I<sub>t</sub>/I<sub>a</sub>.</li><li>α + β = θ for a prolate body, and β − α = θ for an oblate one.</li><li>All four expressions for the precession rate must agree.</li></ul>
+<h4>Reading</h4><p>Hughes pp. 96 to 103. Lesson B4 supplies Euler's equation and Lesson B6 the constants of motion. Next: the <a href="../polhode-explorer/">Polhode Explorer</a> takes on three different moments.</p>
+</sec>

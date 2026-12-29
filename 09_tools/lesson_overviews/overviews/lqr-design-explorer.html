@@ -1,6 +1,6 @@
-<!-- Lesson D4 | Linear quadratic regulator (2) | A controller for nine states and three torques has 27 gains. How do you choose them all at once? -->
+<!-- Lesson D3 | Linear quadratic regulator (2) | A controller for nine states and three torques has 27 gains. How do you choose them all at once? -->
 <sec id="question" nav="The question" title="The question">
-<p>Lesson D3 gave you a linear model, $\dot x = Ax + Bu$. The simplest controller feeds the state back, $u = -Kx$. With nine states and three wheel torques, $K$ has 27 entries, far too many to pick one at a time. <b>How can one design method choose them all, and how do you tell it what you want?</b></p>
+<p>Lesson D2 gave you a linear model, $\dot x = Ax + Bu$. The simplest controller feeds the state back, $u = -Kx$. With nine states and three wheel torques, $K$ has 27 entries, far too many to pick one at a time. <b>How can one design method choose them all, and how do you tell it what you want?</b></p>
 <div class="big"><span class="lo-lbl">The big idea</span>Write down a <b>cost</b> that adds up state error and control effort over time, and let the mathematics find the gain that makes it smallest. You no longer choose gains. You choose <b>what matters</b>, through two weighting matrices, Q and R.</div>
 <h4>After this lesson you should be able to</h4><ul><li>write the LQR cost and explain what Q and R do;</li><li>compute the gain from the Riccati equation, and with MATLAB's <code>lqr</code>;</li><li>choose starting weights with Bryson's rule, and predict what changing them will do.</li></ul>
 </sec>
