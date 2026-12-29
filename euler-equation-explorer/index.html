@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Euler Equation Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console, like the other lesson apps. Control rail | the body in the inertial frame beside the three scalar equations, over a history strip | analysis rail */
+:root {
+  --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --good: #1b8655; --warn: #b86e00; --bad: #cc2b26; --hull: #c5ccd4; --hull-alt: #2c3540; --metal: #39424d; --axis: #6a7582; --accent: #c97a00; --on-accent: #1a1305; --omega: #2257c2; --hvec: #c97a00; --torque: #cc2b26; --coup: #7340c2; --run1: #cc2b26; --run2: #1b8655;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --torque: #ff5d51; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --omega: #5b96ff; --hvec: #ffb01f; --torque: #ff5d51; --coup: #ac8dff; --run1: #ff5d51; --run2: #45c58c; color-scheme: dark; }
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nt { text-transform: none; letter-spacing: 0; }
+h2 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+.ob { position: relative; display: inline-block; }
+.ob::after { content: ""; position: absolute; left: .1em; right: .02em; top: .2em; border-top: .07em solid currentColor; pointer-events: none; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: ""; position: absolute; left: 52%; top: .06em; width: .18em; height: .18em; border-radius: 50%; transform: translateX(-50%); background: currentColor; pointer-events: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 44px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.pill[data-s="good"] { color: var(--good); border-color: var(--good); }
+.pill[data-s="bad"] { color: var(--bad); border-color: var(--bad); }
+.pill[data-s="warn"] { color: var(--warn); border-color: var(--warn); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+.view3d, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 64%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.phase-chip[data-p="good"] { color: var(--good); border-color: var(--good); }
+.phase-chip[data-p="bad"] { color: var(--bad); border-color: var(--bad); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c, var(--ink)); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.v { grid-column: 1 / -1; margin-top: -3px; }
+.kv .em { color: var(--good); font-weight: 500; }
+.kv .warnv { color: var(--bad); font-weight: 500; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+
+table.runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.runs th { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 5px 6px; line-height: 1.15; }
+table.runs th:first-child { text-align: left; padding-left: 0; }
+table.runs td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 4px 0 4px 6px; border-top: 1px solid var(--rule); }
+table.runs td:first-child { font-family: var(--f-ui); font-size: 13.5px; font-weight: 600; text-align: left; padding-left: 0; color: var(--c); }
+table.runs td.bad { color: var(--bad); }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 340px; }
+  .tclock { margin-left: 0; }
+  .stage, .history, .hist-head { min-width: 0; } #histTabs { max-width: 100%; overflow-x: auto; }
+  .legend { flex-direction: row; flex-wrap: wrap; top: 48px; right: 10px; gap: 4px; }
+  .viewport:has(.legend) .view3d, .viewport:has(.legend) .labels { top: var(--leg, 82px); height: calc(100% - var(--leg, 82px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.analysis .group { align-content: start; } .analysis .group > * { align-self: start; }
+@media (max-width: 760px) { .views { grid-template-rows: 420px 560px; } .viewport { --leg: 112px; } }
+.mats { position: absolute; inset: 44px 0 0; overflow: auto; padding: 4px 14px 14px; display: grid; align-content: start; gap: 9px; scrollbar-width: thin; }
+.mats .pt { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.bstep { border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px 8px; background: var(--panel); display: grid; gap: 4px; }
+.beq { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; font-size: 16px; } .beq b { font-weight: 400; } .beq .acc { font-size: 14px; color: var(--muted); }
+.bnum { font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.brow { display: grid; grid-template-columns: 54px minmax(0, 1fr) 66px; align-items: center; gap: 8px; font-size: 13px; line-height: 1.25; } .brow .bv { font-family: var(--f-num); font-size: 12px; text-align: right; white-space: pre; }
+.track { position: relative; height: 9px; background: linear-gradient(var(--muted), var(--muted)) 50% 0 / 1px 100% no-repeat, var(--view); border-radius: 2px; overflow: hidden; } .track i { position: absolute; top: 0; bottom: 0; }
+.bt { font-size: 14px; } .bf { font-size: 13.5px; color: var(--muted); line-height: 1.4; } .be { display: flex; justify-content: center; padding: 3px 0; }
+.mx { display: inline-grid; grid-template-columns: repeat(3, minmax(62px, auto)); gap: 2px 10px; padding: 3px 9px; border-left: 1.6px solid var(--ink); border-right: 1.6px solid var(--ink); border-radius: 7px; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; } .mx .z { color: var(--muted); }
+.stack { display: grid; gap: 10px; } .stack[hidden] { display: none; } .chip.key { cursor: default; }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson B4 · Euler's moment equation</div>
+      <h1>Euler Equation Explorer</h1>
+    </div>
+    <p class="lede">Turn a spacecraft about three axes at once, push it with a thruster or leave it alone, and see each angular acceleration split into two parts: the <b>applied torque</b> and the <b>gyroscopic coupling</b> that no device provides.</p>
+    <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>E</kbd></dt><dd>Equations or frames</dd>
+            <dt>3D view</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="appA">No torque<small>App. A, part 1</small></button>
+        <button class="btn" type="button" data-preset="thr">Thruster burn<small>App. A, part 2</small></button>
+        <button class="btn" type="button" data-preset="pure">One principal axis<small>nothing couples</small></button>
+        <button class="btn" type="button" data-preset="fast">Push a fast spinner<small>torque and spin</small></button>
+        <button class="btn" type="button" data-preset="axi">Two equal moments<small>one axis alone</small></button>
+        <button class="btn" type="button" data-preset="iso">Three equal<small>no coupling</small></button>
+        <button class="btn" type="button" data-preset="hold">Hold the spin<small>cancel the coupling</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Principal moments <span class="unit">kg·m²</span></h2>
+      <div class="slider">
+        <label for="I1R"><span class="sym">I</span><sub class="n">1</sub></label>
+        <input type="range" id="I1R" min="10" max="300" step="1" aria-label="Principal moment 1 slider">
+        <input type="number" id="I1N" min="0.01" step="any" aria-label="Principal moment 1">
+      </div>
+      <div class="slider">
+        <label for="I2R"><span class="sym">I</span><sub class="n">2</sub></label>
+        <input type="range" id="I2R" min="10" max="300" step="1" aria-label="Principal moment 2 slider">
+        <input type="number" id="I2N" min="0.01" step="any" aria-label="Principal moment 2">
+      </div>
+      <div class="slider">
+        <label for="I3R"><span class="sym">I</span><sub class="n">3</sub></label>
+        <input type="range" id="I3R" min="10" max="300" step="1" aria-label="Principal moment 3 slider">
+        <input type="number" id="I3N" min="0.01" step="any" aria-label="Principal moment 3">
+      </div>
+      <p class="note">No moment can be larger than the sum of the other two, so the other sliders follow at that limit.</p>
+    </section>
+
+    <section class="group">
+      <h2>Starting rates <span class="unit">rad/s</span></h2>
+      <div class="slider">
+        <label for="w1R"><span class="sym">ω</span><sub class="n">1</sub></label>
+        <input type="range" id="w1R" min="-0.5" max="0.5" step="0.01" aria-label="Starting rate 1 slider">
+        <input type="number" id="w1N" step="any" aria-label="Starting rate 1">
+      </div>
+      <div class="slider">
+        <label for="w2R"><span class="sym">ω</span><sub class="n">2</sub></label>
+        <input type="range" id="w2R" min="-0.5" max="0.5" step="0.01" aria-label="Starting rate 2 slider">
+        <input type="number" id="w2N" step="any" aria-label="Starting rate 2">
+      </div>
+      <div class="slider">
+        <label for="w3R"><span class="sym">ω</span><sub class="n">3</sub></label>
+        <input type="range" id="w3R" min="-0.5" max="0.5" step="0.01" aria-label="Starting rate 3 slider">
+        <input type="number" id="w3N" step="any" aria-label="Starting rate 3">
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Applied torque <span class="unit"><span class="sym">ḡ<sub>c</sub></span>, N·m</span></h2>
+      <div class="row"><div class="seg" role="group" aria-label="Torque mode" id="modeSeg"><button class="btn" type="button" data-mode="burn">Thruster burn</button><button class="btn" type="button" data-mode="hold">Cancel the coupling</button></div></div>
+      <div id="burnBox" class="stack">
+      <div class="slider">
+        <label for="g1R"><span class="sym">g</span><sub class="n">1</sub></label>
+        <input type="range" id="g1R" min="-2" max="2" step="0.05" aria-label="Torque 1 slider">
+        <input type="number" id="g1N" step="any" aria-label="Torque 1">
+      </div>
+      <div class="slider">
+        <label for="g2R"><span class="sym">g</span><sub class="n">2</sub></label>
+        <input type="range" id="g2R" min="-2" max="2" step="0.05" aria-label="Torque 2 slider">
+        <input type="number" id="g2N" step="any" aria-label="Torque 2">
+      </div>
+      <div class="slider">
+        <label for="g3R"><span class="sym">g</span><sub class="n">3</sub></label>
+        <input type="range" id="g3R" min="-2" max="2" step="0.05" aria-label="Torque 3 slider">
+        <input type="number" id="g3N" step="any" aria-label="Torque 3">
+      </div>
+      <div class="slider">
+        <label for="tbR">Off at<span class="u">s</span></label>
+        <input type="range" id="tbR" min="0" max="120" step="1" aria-label="Burn time slider">
+        <input type="number" id="tbN" min="0" step="any" aria-label="Burn time">
+      </div>
+      <p class="note">The torque is fixed to the body, like a thruster's.</p>
+      </div>
+      <p class="note" id="holdNote" hidden>The torque is <span class="sym"><span class="ob">ω</span></span> × <span class="sym">h̄</span> at every instant.</p>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-chk="body"> The body, as a solid box with these moments</label>
+        <label class="check"><input type="checkbox" data-chk="trace"> <span>Path of <span class="sym"><span class="ob">ω</span></span></span></label>
+        <label class="check"><input type="checkbox" data-chk="labels"> Labels</label>
+      </div>
+      <p class="note">Rates, momentum and torques each have their own scale in the picture.</p>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
+        <canvas id="gl" class="view3d" aria-label="The body, its angular velocity, angular momentum and torques, seen from the inertial frame"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Inertial frame</div>
+        <div class="overlay legend" role="group" aria-label="What to show">
+          <span class="chip key" style="--sw:var(--omega)"><span class="sw"></span><span><span class="sym"><span class="ob">ω</span></span> angular velocity</span></span>
+          <button class="chip" type="button" data-show="h" style="--sw:var(--hvec)" aria-pressed="true"><span class="sw"></span><span><span class="sym">h̄</span> angular momentum</span></button>
+          <button class="chip" type="button" data-show="g" style="--sw:var(--torque)" aria-pressed="true"><span class="sw"></span><span>Torque and coupling</span></button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction"><button class="btn" type="button" data-view="iso">Iso</button><button class="btn" type="button" data-view="top">Top</button><button class="btn" type="button" data-view="side">Side</button></div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <div class="mats" id="mats"></div>
+        <div class="overlay vtitle" id="paneTitle">The three equations</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg"><button class="btn" type="button" data-pane="sum">Equations</button><button class="btn" type="button" data-pane="frames">Two frames</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-0.3" max="1.8" step="0.01" aria-label="Speed relative to real time">
+        <input type="number" id="speedN" step="any" aria-label="Speed, times real time" title="Type a speed, times real time"><span class="speedX" aria-hidden="true">×</span>
+      </div>
+      <span class="phase-chip" id="phaseChip">No torque</span>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0.0</span> s</div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="w">Rates</button>
+          <button class="btn" type="button" data-q="a">Accelerations</button>
+          <button class="btn" type="button" data-q="c">Coupling, N·m</button>
+          <button class="btn" type="button" data-q="hb"><span class="sym">h̄</span> in the body</button>
+          <button class="btn" type="button" data-q="h"><span class="sym">h̄</span> in the inertial frame</button>
+          <button class="btn" type="button" data-q="T">Energy</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="History plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Euler's moment equation</dt>
+          <dd>The rotational version of force equals mass times acceleration, written in a frame that turns with the body.</dd>
+          <dt>Gyroscopic coupling</dt>
+          <dd>The term <span class="sym"><span class="ob">ω</span></span> × <span class="sym">h̄</span>. In principal axes it becomes a product of two rates times a difference of two moments. It has the units of a torque, but nothing applies it.</dd>
+          <dt>Principal frame</dt>
+          <dd>Body axes for which every product of inertia is zero.</dd>
+          <dt>Angular acceleration</dt>
+          <dd>The rate of change of <span class="sym"><span class="ob">ω</span></span>. It is the same vector whether you take the derivative in the body or in the inertial frame.</dd>
+          <dt>Applied torque</dt>
+          <dd><span class="sym">ḡ<sub>c</sub></span>, the moment of all outside forces about the center of mass. Thrusters, gravity gradient and air drag can make one.</dd>
+          <dt>Nonlinear</dt>
+          <dd>The unknown rates multiply each other, so doubling the rates makes the coupling four times as large.</dd>
+          <dt>Kinetic energy of rotation</dt>
+          <dd><span class="sym">T</span><sub class="n">rot</sub> = ½(<span class="sym">I</span><sub class="n">1</sub><span class="sym">ω</span><sub class="n">1</sub>² + <span class="sym">I</span><sub class="n">2</sub><span class="sym">ω</span><sub class="n">2</sub>² + <span class="sym">I</span><sub class="n">3</sub><span class="sym">ω</span><sub class="n">3</sub>²).</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Right now</h2>
+      <dl class="kv">
+        <dt>Rates <span class="sym"><span class="ob">ω</span></span> in <span class="sym">F<sub>P</sub></span></dt><dd class="v"><span id="oW"></span><span class="u">rad/s</span></dd>
+        <dt>Accelerations <span class="sym"><span class="ac">ω</span></span></dt><dd class="v"><span id="oA"></span><span class="u">10⁻³ rad/s²</span></dd>
+        <dt>|<span class="sym"><span class="ob">ω</span></span>|</dt><dd><span id="oWm"></span><span class="u">rad/s</span></dd>
+        <dt>Size of the coupling</dt><dd><span id="oC"></span><span class="u">N·m</span></dd>
+        <dt>Size of the applied torque</dt><dd><span id="oG"></span><span class="u">N·m</span></dd>
+        <dt><span class="sym"><span class="ob">ω</span></span> to <span class="sym">h̄</span></dt><dd><span id="oAng"></span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Momentum and energy</h2>
+      <dl class="kv">
+        <dt>|<span class="sym">h̄</span>|</dt><dd><span id="oH"></span><span class="u">kg·m²/s</span></dd>
+        <dt><span class="sym">h̄</span> in <span class="sym">F<sub>A</sub></span></dt><dd class="v"><span id="oHA"></span><span class="u">kg·m²/s</span></dd>
+        <dt><span class="sym">T</span><sub class="n">rot</sub></dt><dd><span id="oT"></span><span class="u">J</span></dd>
+        <dt>2<span class="sym">T</span><sub class="n">rot</sub></dt><dd><span id="o2T"></span><span class="u">J</span></dd>
+        <dt>Work done by the torque</dt><dd><span id="oWk"></span><span class="u">J</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Checks worth running</h2>
+      <ul class="checklist" id="checks"></ul>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div><div class="lab">Vector form</div><div class="box"><i>J̄</i> · <i><span class="ac">ω</span></i> + <i><span class="ob">ω</span></i> × <i>h̄<sub>c</sub></i> = <i>ḡ<sub>c</sub></i></div></div>
+        <div><div class="lab">In principal axes</div>
+          <div><i>I</i><sub>1</sub><i><span class="ac">ω</span></i><sub>1</sub> = (<i>I</i><sub>2</sub> − <i>I</i><sub>3</sub>)<i>ω</i><sub>2</sub><i>ω</i><sub>3</sub> + <i>g</i><sub>1</sub></div>
+          <div><i>I</i><sub>2</sub><i><span class="ac">ω</span></i><sub>2</sub> = (<i>I</i><sub>3</sub> − <i>I</i><sub>1</sub>)<i>ω</i><sub>1</sub><i>ω</i><sub>3</sub> + <i>g</i><sub>2</sub></div>
+          <div><i>I</i><sub>3</sub><i><span class="ac">ω</span></i><sub>3</sub> = (<i>I</i><sub>1</sub> − <i>I</i><sub>2</sub>)<i>ω</i><sub>1</sub><i>ω</i><sub>2</sub> + <i>g</i><sub>3</sub></div></div>
+        <p class="note" style="font-family:var(--f-ui)">A rigid body, with torques about its center of mass, integrated with fixed-step RK4 together with its attitude quaternion. The checks compare the result with the laws the equation came from: in the inertial frame, momentum changes only by the impulse of the torque.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-4) return sci(x, 2);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+const SYM = (s) => `<span class="sym">${s}</span>`;
+const OB = (s) => `<span class="sym"><span class="ob">${s}</span></span>`;
+const DOT = (s) => `<span class="sym"><span class="ac">${s}</span></span>`;
+const fcx = (z, d = 3) => `${fx(z.re, d)} ${z.im < 0 ? '−' : '+'} ${fx(Math.abs(z.im), d)}j`;
+const fpm = (z, d = 3) => `${fx(z.re, d)} ± ${fx(Math.abs(z.im), d)}j`;
+
+/* quaternion helpers, [w, x, y, z], active rotation body -> inertial */
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (a) => [a[0], -a[1], -a[2], -a[3]];
+const qaa = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax * s, ay * s, az * s]; };
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+/* =========================================================
+   Physics: Euler's moment equation in principal axes, Lesson B4
+   ========================================================= */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = (a) => Math.sqrt(dot(a, a));
+/* the coupling terms (I2 - I3) w2 w3, (I3 - I1) w1 w3, (I1 - I2) w1 w2: together they are -w x h */
+const couple = (I, w) => [(I[1] - I[2]) * w[1] * w[2], (I[2] - I[0]) * w[0] * w[2], (I[0] - I[1]) * w[0] * w[1]];
+const momentum = (I, w) => [I[0] * w[0], I[1] * w[1], I[2] * w[2]];
+const energy = (I, w) => 0.5 * dot(momentum(I, w), w);
+/* a matrix from its principal frame into F_A: J_A = C I C^T, with C from the attitude quaternion */
+function inertiaInA(I, q) {
+  const c = [qrot(q, [1, 0, 0]), qrot(q, [0, 1, 0]), qrot(q, [0, 0, 1])];
+  return [0, 1, 2].map((i) => [0, 1, 2].map((j) => I[0] * c[0][i] * c[0][j] + I[1] * c[1][i] * c[1][j] + I[2] * c[2][i] * c[2][j]));
+}
+
+/* =========================================================
+   State
+   ========================================================= */
+const S = { I1: 120, I2: 80, I3: 150, w1: 0.05, w2: -0.03, w3: 0.1, g1: 0, g2: 0, g3: 0, tb: 20, mode: 'burn', speed: 10, tEnd: 240, playing: false, pane: 'sum',
+  show: { body: true, h: true, g: true, trace: true, labels: true } };
+/* Y: body rates (3), attitude quaternion body -> F_A (4), work done by the torque (1), its impulse in F_A (3) */
+const NY = 11;
+let Y = new Float64Array(NY), simT = 0, hStep = 0.01, D = {};
+const Iv = () => [S.I1, S.I2, S.I3];
+const rates = () => [Y[0], Y[1], Y[2]], att = () => [Y[3], Y[4], Y[5], Y[6]];
+/* the applied torque in body axes: a burn that ends at tb, or exactly the torque that cancels the coupling */
+function torque(t, w) {
+  if (S.mode === 'hold') return couple(Iv(), w).map((v) => -v);
+  return t < S.tb - 1e-9 ? [S.g1, S.g2, S.g3] : [0, 0, 0];
+}
+function deriv(y, tq) {
+  const I = Iv(), w = [y[0], y[1], y[2]], q = [y[3], y[4], y[5], y[6]], c = couple(I, w), g = tq || torque(0, w), r = qmul(q, [0, w[0], w[1], w[2]]), gA = qrot(q, g);
+  return [(c[0] + g[0]) / I[0], (c[1] + g[1]) / I[1], (c[2] + g[2]) / I[2], 0.5 * r[0], 0.5 * r[1], 0.5 * r[2], 0.5 * r[3], dot(g, w), gA[0], gA[1], gA[2]];
+}
+function rk4(h) {
+  /* the burn is on or off for the whole step, because advance() ends a step at the cutoff */
+  const tq = S.mode === 'hold' ? null : torque(simT, null), add = (k, f) => Y.map((v, i) => v + f * k[i]);
+  const k1 = deriv(Y, tq), k2 = deriv(add(k1, h / 2), tq), k3 = deriv(add(k2, h / 2), tq), k4 = deriv(add(k3, h), tq);
+  for (let i = 0; i < NY; i++) Y[i] += h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+  const n = Math.hypot(Y[3], Y[4], Y[5], Y[6]); for (let i = 3; i < 7; i++) Y[i] /= n;
+  simT += h;
+}
+let budget = 0;
+function advance(dt) {
+  const end = simT + dt;
+  while (simT < end - 1e-9) {
+    let h = Math.min(hStep, end - simT);
+    if (S.mode === 'burn' && simT < S.tb - 1e-9 && simT + h > S.tb) h = S.tb - simT;
+    rk4(h); sample(false);
+  }
+  now();
+}
+/* everything the pictures and numbers need at this instant */
+function now() {
+  const I = Iv(), w = rates(), q = att(), c = couple(I, w), g = torque(simT, w), h = momentum(I, w);
+  D = { I, w, q, c, g, h, sum: c.map((v, i) => v + g[i]), T: energy(I, w), hm: len(h), hA: qrot(q, h), wA: qrot(q, w) };
+  D.acc = D.sum.map((v, i) => v / I[i]);
+  budget = Math.max(budget, ...c.map(Math.abs), ...g.map(Math.abs), ...D.sum.map(Math.abs));
+}
+
+/* =========================================================
+   History
+   ========================================================= */
+/* history: one time column and named value columns; when full, every other sample is dropped */
+const HCAP = 16000;
+const HI = { n: 0, dt: 0.05, last: -Infinity, t: new Float64Array(HCAP), q: {} };
+function histReset(dt) { HI.n = 0; HI.last = -Infinity; HI.dt = dt; }
+function histPush(t, vals, force) {
+  if (!force && t - HI.last < HI.dt - 1e-9) return;
+  if (HI.n >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < HI.n; i += 2, j++) { HI.t[j] = HI.t[i]; for (const k in HI.q) HI.q[k][j] = HI.q[k][i]; }
+    HI.n = j; HI.dt *= 2;
+  }
+  const i = HI.n++; HI.t[i] = t; HI.last = t;
+  for (const k in vals) { if (!HI.q[k]) HI.q[k] = new Float32Array(HCAP); HI.q[k][i] = vals[k]; }
+}
+function histIndex(t) { let lo = 0, hi = HI.n; while (lo < hi) { const m = (lo + hi) >> 1; if (HI.t[m] < t) lo = m + 1; else hi = m; } const i = Math.min(lo, HI.n - 1); return i > 0 && Math.abs(HI.t[i - 1] - t) < Math.abs(HI.t[i] - t) ? i - 1 : i; }
+const plotCv = el('plot'), PL = { q: '', hoverX: null };
+plotCv.addEventListener('pointermove', (e) => { PL.hoverX = e.offsetX; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; });
+/* TABS[q] = { unit, d, y0?, y1?, log?, series: [[column, color name, legend html, tip name, dash?]] } */
+function drawHistory(tEnd) {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel), info = TABS[PL.q];
+  if (!COL.ink || !info || W < 120 || H < 70) return;
+  const ser = info.series.filter((s) => HI.q[s[0]]);
+  let mn = Infinity, mx = -Infinity;
+  ser.forEach((s) => { const a = HI.q[s[0]]; for (let i = 0; i < HI.n; i++) { const v = a[i]; if (!isFinite(v) || (info.log && !(v > 0))) continue; if (v < mn) mn = v; if (v > mx) mx = v; } });
+  (info.lines ? info.lines() : []).forEach((q) => { if (isFinite(q[0])) { mn = Math.min(mn, q[0]); mx = Math.max(mx, q[0]); } });
+  if (!isFinite(mn)) { mn = info.log ? 1e-3 : 0; mx = 1; }
+  let y0, y1;
+  if (info.log) { y0 = Math.max(info.floor || 1e-9, Math.pow(10, Math.floor(Math.log10(mn)))); y1 = Math.pow(10, Math.ceil(Math.log10(mx) + 0.02)); if (y1 / y0 < 100) y0 = y1 / 100; }
+  else { let sp = mx - mn; if (sp < 1e-9) sp = Math.max(Math.abs(mx) * 0.2, 1e-3); y0 = info.y0 !== undefined ? info.y0 : mn - 0.1 * sp; y1 = info.y1 !== undefined ? info.y1 : mx + 0.12 * sp; }
+  const A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: 0, x1: Math.max(simT, tEnd, 1e-3), y0, y1, xlab: 't, s', ylab: info.unit, log: info.log ? 'y' : '' });
+  ctx.save(); ctx.beginPath(); ctx.rect(A.l, A.t, A.pw, A.ph); ctx.clip();
+  (info.lines ? info.lines() : []).forEach((q) => { const y = Math.round(A.Y(q[0])) + 0.5; ctx.strokeStyle = COL[q[1]]; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(A.l, y); ctx.lineTo(A.l + A.pw, y); ctx.stroke(); ctx.setLineDash([]); });
+  ser.forEach((s) => drawCurve(ctx, A, HI.t, HI.q[s[0]], HI.n, COL[s[1]], 1.8, s[4]));
+  const xc = Math.round(A.X(simT)) + 0.5;
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xc, A.t); ctx.lineTo(xc, A.t + A.ph); ctx.stroke(); ctx.setLineDash([]);
+  if (PL.hoverX !== null && PL.hoverX >= A.l && PL.hoverX <= A.l + A.pw && HI.n) {
+    const i = histIndex((PL.hoverX - A.l) / A.pw * Math.max(simT, tEnd, 1e-3)), x = A.X(HI.t[i]);
+    ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, A.t); ctx.lineTo(Math.round(x) + 0.5, A.t + A.ph); ctx.stroke();
+    drawTip(ctx, A, x, [[`t ${fx(HI.t[i], 2)} s`, COL.ink]].concat(ser.map((s) => [`${s[3]} ${info.log ? fg(HI.q[s[0]][i], 3) : fs(HI.q[s[0]][i], info.d)}`, COL[s[1]]])));
+  }
+  ctx.restore();
+}
+function setLegend() { el('hlegs').innerHTML = TABS[PL.q].series.map((s) => `<span class="hleg"><span class="ln${s[4] ? ' dash' : ''}" style="--c:var(--${s[1]})"></span>${s[2]}</span>`).join('') + (TABS[PL.q].extra || ''); }
+const n3 = (s) => [1, 2, 3].map((n) => `<span>${SYM(s)}<sub class="n">${n}</sub></span>`);
+const trio = (k, s, u, tip, d, extra = {}) => ({ unit: u, d, series: [1, 2, 3].map((n) => [k + n, ['run1', 'run2', 'ink'][n - 1], n3(s)[n - 1], tip + n]), ...extra });
+const TABS = {
+  w: trio('w', 'ω', 'rad/s', 'ω', 4),
+  a: { unit: 'rad/s²', d: 5, series: [1, 2, 3].map((n) => ['a' + n, ['run1', 'run2', 'ink'][n - 1], `<span>${DOT('ω')}<sub class="n">${n}</sub></span>`, 'ω̇' + n]) },
+  c: { unit: 'N·m', d: 4, series: [1, 2, 3].map((n) => ['c' + n, ['run1', 'run2', 'ink'][n - 1], `<span>axis ${n}</span>`, 'axis ' + n]) },
+  h: { unit: 'kg·m²/s', d: 3, series: [...[1, 2, 3].map((n) => ['hA' + n, ['run1', 'run2', 'ink'][n - 1], `<span>${SYM('h')}<sub class="n">${n}</sub></span>`, 'h' + n]), ['hm', 'hvec', `<span>|${SYM('h̄')}|</span>`, '|h|', [6, 4]]] },
+  hb: { unit: 'kg·m²/s', d: 3, series: [...[1, 2, 3].map((n) => ['hB' + n, ['run1', 'run2', 'ink'][n - 1], `<span>${SYM('h')}<sub class="n">${n}</sub></span>`, 'h' + n]), ['hm', 'hvec', `<span>|${SYM('h̄')}|</span>`, '|h|', [6, 4]]] },
+  T: { unit: 'J', d: 4, series: [['T', 'hvec', `<span>${SYM('T')}<sub class="n">rot</sub></span>`, 'T'], ['W', 'torque', '<span>starting energy + work done by the torque</span>', 'T₀ + W', [6, 4]]] },
+};
+let T0 = 0, hA0 = [0, 0, 0], drift = { h: 0, T: 0, w: 0 }, w0 = [0, 0, 0];
+function sample(force) {
+  const I = Iv(), w = rates(), q = att(), h = momentum(I, w), hA = qrot(q, h), c = couple(I, w), g = torque(simT, w), T = energy(I, w), hm = len(h);
+  histPush(simT, { w1: w[0], w2: w[1], w3: w[2], a1: (c[0] + g[0]) / I[0], a2: (c[1] + g[1]) / I[1], a3: (c[2] + g[2]) / I[2], c1: c[0], c2: c[1], c3: c[2],
+    hA1: hA[0], hA2: hA[1], hA3: hA[2], hB1: h[0], hB2: h[1], hB3: h[2], hm, T, W: T0 + Y[7] }, force);
+  const want = hA0.map((v, i) => v + Y[8 + i]);
+  drift.h = Math.max(drift.h, len(hA.map((v, i) => v - want[i])) / Math.max(1e-9, hm)); drift.T = Math.max(drift.T, Math.abs(T - T0 - Y[7]) / Math.max(1e-12, T)); drift.w = Math.max(drift.w, len(w.map((v, i) => v - w0[i])));
+  if (simT - lastTrail >= trailDt - 1e-9 || force) { lastTrail = simT; trail.push(qrot(q, w)); if (trail.length > TRAIL_MAX) trail.shift(); }
+}
+const TRAIL_MAX = 900; let trail = [], lastTrail = -Infinity, trailDt = 0.2;
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+/* theme: the colors are CSS variables, read here for the canvases and the 3D materials */
+let COL = {};
+function readColors() {
+  const o = {}; ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'good', 'warn', 'bad', 'hull', 'hull-alt', 'metal', 'axis', 'accent', 'on-accent', 'omega', 'hvec', 'torque', 'coup', 'run1', 'run2'].forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+/* one 3D view: renderer, camera, lights, orbit controls, and HTML labels over the canvas */
+const Y_AXIS = HAS3D ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS3D ? new THREE.Vector3() : null, tmpQ = HAS3D ? new THREE.Quaternion() : null;
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const UNIT_CYL = HAS3D ? new THREE.CylinderGeometry(1, 1, 1, 18, 1).translate(0, 0.5, 0) : null;
+const UNIT_CONE = HAS3D ? new THREE.ConeGeometry(1, 1, 28, 1).translate(0, -0.5, 0) : null;
+function makeArrow(mat, parent) {
+  const shaft = new THREE.Mesh(UNIT_CYL, mat), head = new THREE.Mesh(UNIT_CONE, mat), g = new THREE.Group();
+  g.add(shaft, head); parent.add(g);
+  return { g, shaft, head };
+}
+function setArrow(A, from, vec, shaftR, headR, headL) {
+  const o = V3(from), v = V3(vec), len = v.length();
+  A.g.visible = len > 1e-9;
+  if (!A.g.visible) return;
+  tmpQ.setFromUnitVectors(Y_AXIS, tmpV.copy(v).divideScalar(len));
+  const hl = Math.min(headL, 0.5 * len);
+  A.shaft.quaternion.copy(tmpQ); A.shaft.position.copy(o); A.shaft.scale.set(shaftR, Math.max(len - hl, 1e-9), shaftR);
+  A.head.quaternion.copy(tmpQ); A.head.position.copy(o).add(v); A.head.scale.set(headR, hl, headR);
+}
+function makeView(canvas, host, labelHost, fov) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62), sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const v = { renderer, scene, cam, controls, W: 1, H: 1 };
+  v.resize = () => {
+    const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+    v.W = Math.max(1, Math.round(r.width)); v.H = Math.max(1, Math.round(r.height));
+    renderer.setSize(v.W, v.H, false); cam.aspect = v.W / v.H; cam.updateProjectionMatrix();
+  };
+  /* look along dir at a sphere of radius rho around c; with no dir, keep the current direction */
+  v.fit = (dir, c, rho) => {
+    const d0 = dir ? V3(dir).normalize() : new THREE.Vector3().subVectors(cam.position, controls.target).normalize();
+    const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect), d = rho / Math.sin(Math.min(vf, hf) / 2);
+    controls.minDistance = d * 0.08; controls.maxDistance = d * 8;
+    controls.target.copy(V3(c)); cam.position.copy(controls.target).addScaledVector(d0, d);
+    cam.near = d * 0.01; cam.far = d * 30; cam.updateProjectionMatrix(); controls.update();
+  };
+  v.label = (html, color, cls) => {
+    const d = document.createElement('div');
+    d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color);
+    d.innerHTML = html; d.hidden = true; labelHost.appendChild(d); return d;
+  };
+  v.place = (lab, p, dx = 0, dy = 0) => {
+    if (!p) { lab.hidden = true; return; }
+    tmpV.set(p[0], p[1], p[2]).project(cam);
+    lab.hidden = tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1;
+    if (!lab.hidden) lab.style.transform = `translate(${((tmpV.x + 1) * 0.5 * v.W + dx).toFixed(1)}px, ${((1 - tmpV.y) * 0.5 * v.H + dy).toFixed(1)}px) translate(-50%, -50%)`;
+  };
+  v.theme = () => {
+    renderer.setClearColor(new THREE.Color(COL.view), 1);
+    hemi.intensity = COL.dark ? 0.5 : 0.62; sun.intensity = COL.dark ? 0.78 : 0.68;
+    hemi.groundColor = new THREE.Color(COL.dark ? 0x30363e : 0x9098a0);
+  };
+  v.render = () => { sun.position.copy(cam.position); sun.target.position.copy(controls.target); controls.update(); renderer.render(scene, cam); };
+  new ResizeObserver(v.resize).observe(canvas); v.resize();
+  return v;
+}
+let G = null;
+function initGL() {
+  const v = makeView(el('gl'), el('viewport'), el('labels'), 28), g = { v }, M = g.M = {};
+  M.hull = new THREE.MeshPhongMaterial({ shininess: 30, transparent: true, opacity: 0.9 }); M.edge = new THREE.LineBasicMaterial(); M.p = new THREE.MeshBasicMaterial(); M.a = new THREE.MeshBasicMaterial();
+  ['omega', 'hvec', 'torque', 'coup'].forEach((k) => { M[k] = new THREE.MeshPhongMaterial({ shininess: 50 }); });
+  M.trail = new THREE.LineBasicMaterial();
+  g.body = new THREE.Group(); v.scene.add(g.body);
+  g.box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.hull); g.edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), M.edge); g.body.add(g.box, g.edges);
+  g.paxes = [0, 1, 2].map(() => makeArrow(M.p, g.body)); g.aaxes = [0, 1, 2].map(() => makeArrow(M.a, v.scene));
+  g.w = makeArrow(M.omega, v.scene); g.h = makeArrow(M.hvec, v.scene); g.g = makeArrow(M.torque, v.scene); g.c = makeArrow(M.coup, v.scene);
+  g.tgeo = new THREE.BufferGeometry(); g.tgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * TRAIL_MAX), 3)); g.line = new THREE.Line(g.tgeo, M.trail); g.line.frustumCulled = false; v.scene.add(g.line);
+  g.lab = { p: [1, 2, 3].map((n) => v.label(SYM('p̂') + `<sub class="n">${n}</sub>`, 'var(--ink)', 'small')), a: [1, 2, 3].map((n) => v.label(SYM('â') + `<sub class="n">${n}</sub>`, 'var(--axis)', 'small')), w: v.label(OB('ω'), 'var(--omega)'), h: v.label(SYM('h̄<sub>c</sub>'), 'var(--hvec)'), g: v.label(SYM('ḡ<sub>c</sub>'), 'var(--torque)'), c: v.label('−' + OB('ω') + '×' + SYM('h̄'), 'var(--coup)') };
+  return g;
+}
+/* a solid box with these moments, scaled so that its longest side is 1.5 */
+function boxDims() {
+  const I = Iv(), s = [I[1] + I[2] - I[0], I[0] + I[2] - I[1], I[0] + I[1] - I[2]].map((v) => Math.sqrt(Math.max(v, 0))), k = 1.5 / Math.max(...s, 1e-9);
+  return s.map((v) => Math.max(0.03, v * k));
+}
+let wRef = 0.1, hRef = 1;
+function updateDynamic() {
+  const v = G.v, sh = S.show, lab = G.lab, L = 1.45, big = budget || 1, d = boxDims();
+  G.body.quaternion.set(D.q[1], D.q[2], D.q[3], D.q[0]); G.box.visible = G.edges.visible = sh.body;
+  G.box.scale.set(d[0], d[1], d[2]); G.edges.scale.copy(G.box.scale);
+  for (let i = 0; i < 3; i++) {
+    const e = [0, 0, 0]; e[i] = 1.15; setArrow(G.paxes[i], [0, 0, 0], e, 0.007, 0.028, 0.09); v.place(lab.p[i], sh.labels ? qrot(D.q, e.map((c) => c * 1.08)) : null);
+    const f = [0, 0, 0]; f[i] = 0.4; const o = [-1.25, -1.25, -1.15]; setArrow(G.aaxes[i], o, f, 0.006, 0.022, 0.07); v.place(lab.a[i], sh.labels ? o.map((c, k) => c + 1.25 * f[k]) : null);
+  }
+  const put = (A, vec, l, on) => { const n = len(vec), u = n > 1e-12 && on ? vec : [0, 0, 0]; setArrow(A, [0, 0, 0], u, 0.017, 0.055, 0.15); v.place(l, sh.labels && len(u) > 0.12 ? u.map((c) => c * (1 + 0.13 / Math.max(len(u), 0.2))) : null); };
+  put(G.w, D.wA.map((c) => c * L / wRef), lab.w, true); put(G.h, D.hA.map((c) => c * L / hRef), lab.h, sh.h);
+  put(G.g, qrot(D.q, D.g).map((c) => c * 1.1 / big), lab.g, sh.g); put(G.c, qrot(D.q, D.c).map((c) => c * 1.1 / big), lab.c, sh.g);
+  const a = G.tgeo.attributes.position.array, n = trail.length; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) a[3 * i + k] = trail[i][k] * L / wRef;
+  G.tgeo.setDrawRange(0, n); G.tgeo.attributes.position.needsUpdate = true; G.line.visible = sh.trace && n > 1;
+}
+const VIEWS = { iso: [1, 0.6, 0.45], top: [0.0001, 0, 1], side: [1, 0.0001, 0.05] };
+function fit(which) { if (G) G.v.fit(which ? VIEWS[which] : null, [0, 0, 0], 1.9); }
+
+/* =========================================================
+   Second pane: the three equations, term by term
+   ========================================================= */
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+/* size a canvas to its box, clear it, and return its context in CSS pixels */
+function canvas2d(cv, bg) {
+  const r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+/* axes, grid and tick labels. log: 'x', 'y' or 'xy'; returns the maps from values to pixels */
+function drawAxes(ctx, W, H, a) {
+  const { l, r, t, b } = a.m, pw = W - l - r, ph = H - t - b, lx = /x/.test(a.log || ''), ly = /y/.test(a.log || '');
+  const fr = (v, p, q, lg) => (lg ? (Math.log10(v) - Math.log10(p)) / (Math.log10(q) - Math.log10(p)) : (v - p) / (q - p));
+  const X = (v) => l + fr(v, a.x0, a.x1, lx) * pw, Y = (v) => t + (1 - fr(v, a.y0, a.y1, ly)) * ph;
+  const decades = (p, q, n) => { const o = [], e0 = Math.ceil(Math.log10(p) - 1e-9), e1 = Math.floor(Math.log10(q) + 1e-9), k = Math.max(1, Math.ceil((e1 - e0) / n)); for (let e = e0; e <= e1; e += k) o.push(Math.pow(10, e)); return o; };
+  const p10 = (v) => { const e = Math.round(Math.log10(v)); return e >= -2 && e <= 3 ? String(+v.toPrecision(1)) : '10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const xt = a.xticks ? { v: a.xticks.map((q) => q[0]) } : lx ? { v: decades(a.x0, a.x1, pw / 60) } : ticksOf(a.x0, a.x1, pw / 80);
+  const yt = ly ? { v: decades(a.y0, a.y1, ph / 26) } : ticksOf(a.y0, a.y1, ph / 30);
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  xt.v.forEach((v, i) => ctx.fillText(a.xticks ? a.xticks[i][1] : lx ? p10(v) : fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(ly ? p10(v) : fx(v, yt.d), l - 6, Y(v)));
+  if (!ly && a.y0 < 0 && a.y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(a.ylab || '', 6, 9);
+  if (a.xlab) { if (a.xlabBelow) { ctx.textAlign = 'center'; ctx.fillText(a.xlab, l + pw / 2, t + ph + 28); } else ctx.fillText(a.xlab, 6, t + ph + 12); }
+  return { X, Y, l, t, pw, ph };
+}
+/* a curve from arrays; long ones are thinned to the range within each pixel column */
+function drawCurve(ctx, A, xs, ys, n, color, width, dash) {
+  if (n < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  if (n <= A.pw * 2) for (let i = 0; i < n; i++) { const y = A.Y(ys[i]); if (!isFinite(y)) { pen = false; continue; } if (pen) ctx.lineTo(A.X(xs[i]), y); else { ctx.moveTo(A.X(xs[i]), y); pen = true; } }
+  else {
+    let px = null, lo = 0, hi = 0, ly = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(A.X(xs[i])), y = A.Y(ys[i]);
+      if (!isFinite(y)) { if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); } px = null; pen = false; continue; }
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); } px = x; lo = hi = y; } else { if (y < lo) lo = y; if (y > hi) hi = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* the readout box that follows the pointer: rows of [text, color] */
+function drawTip(ctx, A, x, rows) {
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const bw = Math.max(...rows.map((q) => ctx.measureText(q[0]).width)) + 16, bh = rows.length * 15 + 8;
+  let bx = x + 10; if (bx + bw > A.l + A.pw) bx = x - 10 - bw;
+  const by = A.t + 4;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; rows.forEach((q, j) => { ctx.fillStyle = q[1]; ctx.fillText(q[0], bx + 8, by + 12 + j * 15); });
+}
+const SUBN = (s, n) => `${SYM(s)}<sub class="n">${n}</sub>`;
+const num = (x) => { const a = Math.abs(x); return a < 1e-9 ? '0' : fx(x, a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : 4); };
+const par = (x) => (x < 0 ? `(${num(x)})` : num(x));
+const C3 = [[1, 2, 3], [2, 3, 1], [3, 1, 2]];
+function drawSum() {
+  const I = D.I, w = D.w, B = budget > 0 ? budget : 1, pc = (v) => clamp(50 * v / (1.05 * B), -50, 50);
+  const bar = (v, c, t) => { const p = pc(v); return `<div class="brow"><span class="bn">${t}</span><span class="track"><i style="left:${Math.min(50, 50 + p).toFixed(2)}%;width:${Math.abs(p).toFixed(2)}%;background:var(--${c})"></i></span><span class="bv">${fs(v, 4)}</span></div>`; };
+  let o = '<p class="pt">Each equation: what the inertia feels = coupling + applied torque, in N·m</p>';
+  C3.forEach(([a, b, c], i) => {
+    const j = b - 1, k = c - 1, [x, y] = b < c ? [b, c] : [c, b];
+    o += `<div class="bstep"><div class="beq"><span>${SUBN('I', a)}${DOT('ω')}<sub class="n">${a}</sub> = <b style="color:var(--coup)">(${SUBN('I', b)} − ${SUBN('I', c)}) ${SUBN('ω', x)}${SUBN('ω', y)}</b> + <b style="color:var(--torque)">${SUBN('g', a)}</b></span><span class="acc">${DOT('ω')}<sub class="n">${a}</sub> = ${Math.abs(D.acc[i]) < 1e-12 ? '0' : sci(D.acc[i], 3)} rad/s²</span></div>`
+      + `<div class="bnum">(${num(I[j])} − ${num(I[k])}) × ${par(w[x - 1])} × ${par(w[y - 1])} + ${par(D.g[i])}</div>`
+      + bar(D.c[i], 'coup', 'coupling') + bar(D.g[i], 'torque', 'applied') + bar(D.sum[i], 'ink', 'sum') + '</div>';
+  });
+  put(o);
+}
+const mat = (A, d = 2) => `<span class="mx">${A.map((r) => r.map((v) => `<span${Math.abs(v) < 0.5 * 10 ** -d ? ' class="z"' : ''}>${Math.abs(v) < 0.5 * 10 ** -d ? '0' : fx(v, d)}</span>`).join('')).join('')}</span>`;
+function drawFrames() {
+  const I = D.I, A = inertiaInA(I, D.q);
+  put(`<p class="pt">The same body, the same instant, in two frames (kg·m²)</p>
+    <div class="bstep"><div class="bt"><b>In the body frame ${SYM('F<sub>P</sub>')}</b></div><div class="be">${mat([[I[0], 0, 0], [0, I[1], 0], [0, 0, I[2]]])}</div><div class="bf">Constant. The axes turn with the mass, so the mass never moves relative to them. Its derivative is zero, and that term leaves the equation.</div></div>
+    <div class="bstep"><div class="bt"><b>In the inertial frame ${SYM('F<sub>A</sub>')}</b></div><div class="be">${mat(A)}</div><div class="bf">${len(D.w) > 1e-9 ? 'Changing all the time as the body turns.' : 'Constant only while the body does not turn.'} Working here would mean differentiating this matrix as well.</div></div>
+    <p class="pt">So the physics stays in ${SYM('F<sub>A</sub>')}, but the derivative is taken in the body frame, and the Coriolis equation pays for the switch with one extra term: ${OB('ω')} × ${SYM('h̄<sub>c</sub>')}.</p>`);
+}
+function put(h) { const b = el('mats'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } }
+const drawPane = () => (S.pane === 'sum' ? drawSum() : drawFrames());
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+const same = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(a, b);
+function verdict() {
+  const I = D.I, w = D.w, cm = len(D.c), gm = len(D.g), on = gm > 1e-12, iso = same(I[0], I[1]) && same(I[1], I[2]), pair2 = [[0, 1], [1, 2], [0, 2]].find(([a, b]) => same(I[a], I[b]));
+  const one = w.filter((v) => Math.abs(v) > 1e-9).length <= 1, k = D.c.map(Math.abs).indexOf(Math.max(...D.c.map(Math.abs)));
+  const list = [
+    runLine('coup', 'Coupling', cm < 1e-12 ? 'is zero on every axis right now.' : `is largest about axis ${k + 1}. No device makes it. It comes from ω̄ and h̄ pointing in different directions.`.replace('ω̄', OB('ω')).replace('h̄', SYM('h̄')), `${num(D.c[k])} N·m`),
+    runLine('torque', 'Applied torque', on ? (S.mode === 'hold' ? 'is set to cancel the coupling at every instant.' : `is on until t = ${fg(S.tb, 3)} s.`) : S.mode === 'burn' && (S.g1 || S.g2 || S.g3) ? 'is off. The burn is over.' : 'is zero.', on ? `${fg(gm, 3)} N·m` : ''),
+    runLine('hvec', 'Angular momentum', on ? 'changes in the inertial frame, because a torque acts.' : 'stands still in the inertial frame, though its body components may change.', `${fg(D.hm, 4)} kg·m²/s`),
+  ];
+  if (S.mode === 'hold') return { t: 'A torque that cancels the coupling', s: `Set ${SYM('ḡ')} equal to ${OB('ω')} × ${SYM('h̄')} and the right-hand sides are all zero, so the rates freeze. That is what it takes to hold a steady spin about an axis that is not a principal axis.`, list, watch: 'The size of the torque, and the fact that it never switches off.' };
+  if (on) return { t: 'Torque and coupling act together', s: `The burn adds to one equation at a time. As soon as a rate has grown, though, it feeds the coupling terms of the other two axes, so a torque about one axis ends up stirring all three.`, list, watch: 'The bars. The red one is constant during the burn, the purple ones are not.' };
+  if (len(w) < 1e-9) return { t: 'At rest', s: 'No rates, so no coupling. Only a torque can start this body moving.', list, watch: 'Set a torque or a rate.' };
+  if (iso) return { t: 'Three equal moments: no coupling at all', s: 'Every coupling term carries a difference of two moments, and all three differences are zero. A torque about one axis changes the rate about that axis and nothing else.', list, watch: 'Change one moment a little and restart.' };
+  if (one) return { t: 'Spin about one principal axis: nothing couples', s: 'Each coupling term is a product of two different rates. With only one rate in play, all three products are zero, and the spin carries on unchanged. That does not say it is stable: see Lesson B10.', list, watch: 'Give a second axis a small rate and restart.' };
+  if (pair2) return { t: `Two equal moments: axis ${3 - pair2[0] - pair2[1] + 1} has no coupling`, s: `The coupling about axis ${3 - pair2[0] - pair2[1] + 1} carries the factor ${SYM('I')}<sub class="n">${pair2[0] + 1}</sub> − ${SYM('I')}<sub class="n">${pair2[1] + 1}</sub> = 0. The other two do not.`, list, watch: 'Which rate stays flat, and what the other two do.' };
+  return { t: 'No torque, yet the rates keep changing', s: `Nothing pushes on this spacecraft. Its three moments differ and it is turning about more than one axis, so the coupling terms keep moving the rotation from axis to axis. Energy and angular momentum do not change.`, list, watch: 'Which bars change sign, and that they never all rest at zero together.' };
+}
+function updateReadouts() {
+  el('tOut').textContent = simT.toFixed(1);
+  const I = D.I, T = (id, v) => { el(id).innerHTML = v; }, on = len(D.g) > 1e-12, cm = len(D.c), gm = len(D.g), chip = el('phaseChip');
+  chip.textContent = S.mode === 'hold' ? 'Coupling cancelled' : on ? 'Burn on' : 'No torque'; chip.dataset.p = on ? 'warn' : 'good';
+  showVerdict(verdict());
+  T('oW', D.w.map((v) => fx(v, 4)).join(', ')); T('oA', D.acc.map((v) => fx(v * 1000, 3)).join(', ')); T('oWm', fx(len(D.w), 5));
+  T('oC', fg(cm < 1e-12 ? 0 : cm, 3)); T('oG', fg(gm < 1e-12 ? 0 : gm, 3)); T('oAng', `${fx(R2D * Math.acos(clamp(dot(D.h, D.w) / Math.max(1e-15, D.hm * len(D.w)), -1, 1)), 2)}°`);
+  T('oH', fg(D.hm, 5)); T('oHA', D.hA.map((v) => fx(v, 3)).join(', ')); T('oT', fg(D.T, 5)); T('o2T', fg(2 * D.T, 5)); T('oWk', fg(Math.abs(Y[7]) < 1e-12 ? 0 : Y[7], 4));
+  const C = [], s = I.slice().sort((a, b) => a - b), xh = cross(D.w, D.h), e = len(xh.map((v, i) => v + D.c[i]));
+  C.push([s[0] + s[1] >= s[2] * (1 - 1e-9) ? 'ok' : 'bad', 'The moments belong to a real body', `${num(s[0])} + ${num(s[1])} ≥ ${num(s[2])}`]);
+  C.push([e <= 1e-9 * (1 + cm) ? 'ok' : 'bad', `The three coupling terms are −${OB('ω')} × ${SYM('h̄')}`, 'worked out both ways']);
+  C.push([Math.abs(dot(D.c, D.w)) <= 1e-9 * (1 + cm) ? 'ok' : 'bad', 'The coupling does no work', `coupling · ω = ${Math.abs(dot(D.c, D.w)) < 1e-12 ? '0' : sci(dot(D.c, D.w))}`]);
+  C.push([drift.h < 1e-6 ? 'ok' : 'bad', `In ${SYM('F<sub>A</sub>')}, ${SYM('h̄')} changes only by the torque's impulse`, `largest error ${sci(drift.h * 100, 1)} %`]);
+  C.push([drift.T < 1e-6 ? 'ok' : 'bad', 'The energy changes only by the work done', `largest error ${sci(drift.T * 100, 1)} %`]);
+  showChecks(C);
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+function rebuild() {
+  Y = new Float64Array(NY); Y[0] = S.w1; Y[1] = S.w2; Y[2] = S.w3; Y[3] = 1; simT = 0; budget = 0;
+  const I = Iv(), g = len([S.g1, S.g2, S.g3]), wm = Math.max(len([S.w1, S.w2, S.w3]), S.mode === 'burn' ? g * S.tb / Math.min(...I) * 0.7 : 0, 1e-3);
+  hStep = clamp(0.02 / wm, 1e-4, 0.25); trailDt = S.tEnd / 700;
+  T0 = energy(I, [S.w1, S.w2, S.w3]); hA0 = momentum(I, [S.w1, S.w2, S.w3]); w0 = [S.w1, S.w2, S.w3]; drift = { h: 0, T: 0, w: 0 }; trail = []; lastTrail = -Infinity;
+  histReset(S.tEnd / 3000); sample(true); now();
+  /* arrow lengths: scaled to the largest rate and momentum this run reaches */
+  const save = [Y.slice(), simT], big = [len(D.w), D.hm]; const h = Math.max(hStep, S.tEnd / 4000);
+  for (let t = 0; t < S.tEnd; t += h) { rk4(h); const w = rates(); big[0] = Math.max(big[0], len(w)); big[1] = Math.max(big[1], len(momentum(I, w))); budget = Math.max(budget, ...couple(I, w).map(Math.abs)); }
+  Y = save[0]; simT = save[1]; wRef = big[0] || 1; hRef = big[1] || 1; now();
+  syncAll(); updateReadouts(); drawPane(); drawHistory(S.tEnd);
+}
+function syncAll() {
+  syncPairs(); speedShow();
+  press('#modeSeg [data-mode]', 'mode', S.mode); press('#paneSeg [data-pane]', 'pane', S.pane); press('#histTabs [data-q]', 'q', PL.q);
+  $$('.legend [data-show]').forEach((b) => b.setAttribute('aria-pressed', String(S.show[b.dataset.show]))); $$('[data-chk]').forEach((b) => { b.checked = S.show[b.dataset.chk]; });
+  el('burnBox').hidden = S.mode === 'hold'; el('holdNote').hidden = S.mode !== 'hold';
+  el('paneTitle').textContent = S.pane === 'sum' ? 'The three equations' : 'Why the body frame';
+  setLegend();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+/* playback, speed, theme, full screen */
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+/* the speed slider is logarithmic; a typed speed is held to its range */
+function speedShow() { el('speedR').value = Math.log10(S.speed); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+/* a slider and a number box for S[key]; the box may go past the slider's ends, down to min */
+const PAIRS = [];
+function pair(key, min, max, onChange) {
+  const r = el(key + 'R'), n = el(key + 'N');
+  const set = (v) => { if (!Number.isFinite(v)) { syncPairs(); return; } S[key] = clamp(v, min, max); onChange(key); };
+  r.addEventListener('input', () => set(+r.value)); n.addEventListener('change', () => set(parseFloat(n.value)));
+  PAIRS.push([r, n, key]);
+}
+function syncPairs() { PAIRS.forEach(([r, n, k]) => { r.value = S[k]; if (document.activeElement !== n || !n.matches(':focus-visible')) n.value = String(+(+S[k]).toFixed(5)); }); }
+const press = (sel, attr, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+/* the "What is happening" card: v = { t: title, s: text, list: [html], watch } */
+let lastV = '';
+function showVerdict(v) {
+  const key = JSON.stringify(v);
+  if (key === lastV) return;
+  lastV = key;
+  el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+  el('vRuns').innerHTML = (v.list || []).map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !(v.list || []).length;
+  el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+}
+const runLine = (color, name, text, now) => `<span class="sw" style="--sw:var(--${color})"></span><span><span class="nm" style="--c:var(--${color})">${name}</span> ${text}${now ? `<span class="now">${now}</span>` : ''}</span>`;
+/* checks: [state 'ok' | 'bad' | 'na', text, detail] */
+function showChecks(items) { el('checks').innerHTML = items.map((it) => `<li data-s="${it[0]}"><span class="mk">${it[0] === 'ok' ? '✓' : it[0] === 'bad' ? '✕' : '·'}</span><span>${it[1]}<span class="sub">${it[2]}</span></span></li>`).join(''); }
+/* a moment may not be larger than the sum of the other two, so the other sliders follow */
+function inertiaChanged(k) {
+  const o = ['I1', 'I2', 'I3'].filter((q) => q !== k), a = S[o[0]], b = S[o[1]];
+  if (S[k] > a + b) { const f = S[k] / (a + b); S[o[0]] = a * f; S[o[1]] = b * f; }
+  o.forEach((q, i) => { const r = S[o[1 - i]]; if (S[q] > S[k] + r) S[q] = S[k] + r; });
+  rebuild();
+}
+['I1', 'I2', 'I3'].forEach((k) => pair(k, 0.01, 1e5, inertiaChanged)); ['w1', 'w2', 'w3'].forEach((k) => pair(k, -10, 10, rebuild)); ['g1', 'g2', 'g3'].forEach((k) => pair(k, -1000, 1000, rebuild)); pair('tb', 0, 1e4, rebuild);
+/* appA, thr: Lesson B4, Appendix A */
+const PRESETS = {
+  appA: { I: [120, 80, 150], w: [0.05, -0.03, 0.1], g: [0, 0, 0], tb: 20, speed: 10, tEnd: 240, q: 'w' },
+  thr: { I: [120, 80, 150], w: [0.05, -0.03, 0.1], g: [0.6, 0, 0], tb: 20, speed: 5, tEnd: 100, q: 'w' },
+  pure: { I: [120, 80, 150], w: [0, 0, 0.1], g: [0, 0, 0], tb: 20, speed: 10, tEnd: 200, q: 'w' },
+  fast: { I: [120, 80, 150], w: [0, 0, 0.5], g: [0.6, 0, 0], tb: 20, speed: 3, tEnd: 60, q: 'w' },
+  axi: { I: [90, 90, 140], w: [0.05, 0, 0.2], g: [0, 0, 0], tb: 20, speed: 8, tEnd: 180, q: 'w' },
+  iso: { I: [100, 100, 100], w: [0.05, -0.03, 0.1], g: [0, 0.4, 0], tb: 15, speed: 5, tEnd: 80, q: 'w' },
+  hold: { I: [120, 80, 150], w: [0.05, -0.03, 0.1], g: [0, 0, 0], tb: 20, speed: 10, tEnd: 200, q: 'c', mode: 'hold' },
+};
+function applyPreset(name) {
+  const p = PRESETS[name]; [S.I1, S.I2, S.I3] = p.I; [S.w1, S.w2, S.w3] = p.w; [S.g1, S.g2, S.g3] = p.g; S.tb = p.tb; S.speed = p.speed; S.tEnd = p.tEnd; S.mode = p.mode || 'burn'; PL.q = p.q;
+  pastEnd = false; rebuild(); setPlaying(!reduceMotion);
+}
+$$('.controls [data-preset]').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$$('#modeSeg [data-mode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; rebuild(); }));
+const setPane = (p) => { S.pane = p; syncAll(); drawPane(); };
+$$('#paneSeg [data-pane]').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
+$$('#histTabs [data-q]').forEach((b) => b.addEventListener('click', () => { PL.q = b.dataset.q; syncAll(); }));
+$$('.legend [data-show]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.show; S.show[k] = !S.show[k]; syncAll(); }));
+$$('[data-chk]').forEach((b) => b.addEventListener('change', () => { S.show[b.dataset.chk] = b.checked; }));
+$$('.viewbar [data-view]').forEach((b) => b.addEventListener('click', () => fit(b.dataset.view)));
+el('fitBtn').addEventListener('click', () => fit());
+let pastEnd = false;
+el('playBtn').addEventListener('click', () => { if (!S.playing && simT >= S.tEnd - 1e-9) pastEnd = true; setPlaying(!S.playing); });
+el('resetBtn').addEventListener('click', () => { pastEnd = false; rebuild(); });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click(); else if (k === 'f') fit();
+  else if (k === '0') fit('iso'); else if (k === 't') fit('top'); else if (k === 's') fit('side');
+  else if (k === 'e') setPane(S.pane === 'sum' ? 'frames' : 'sum');
+});
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) {
+    const C = (n) => new THREE.Color(COL[n]), M = G.M;
+    G.v.theme(); M.hull.color = C('hull'); M.edge.color = C('muted'); M.p.color = C('ink'); M.a.color = C('axis'); M.trail.color = C('omega');
+    ['omega', 'hvec', 'torque', 'coup'].forEach((k) => { M[k].color = C(k); M[k].emissive = C(k).multiplyScalar(0.25); });
+  }
+  drawHistory(S.tEnd);
+}
+if (HAS3D) { try { G = initGL(); } catch (err) { G = null; } }
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The equations, the plots and the analysis still work.'; el('viewport').appendChild(d);
+}
+COL = readColors(); PL.q = 'w';
+applyPreset('appA'); applyTheme(); fit('iso');
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+let last = performance.now(), roAcc = 0;
+function frame(t) {
+  const dtReal = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  if (S.playing) {
+    let dt = dtReal * S.speed;
+    if (!pastEnd && simT + dt >= S.tEnd) { dt = Math.max(0, S.tEnd - simT); setPlaying(false); pastEnd = true; }
+    if (dt > 0) advance(dt);
+  }
+  if (G) { updateDynamic(); G.v.render(); }
+  drawHistory(S.tEnd);
+  roAcc += dtReal; if (roAcc > 0.1) { roAcc = 0; updateReadouts(); drawPane(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__euler = { S, Y: () => Y, D: () => D, advance, rebuild, applyPreset, couple, momentum, energy, t: () => simT, drift: () => drift, hist: () => HI, setPlaying, G: () => G };
+})();
+</script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="euler-equation-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson B4 · Euler's moment equation</div>
+      <h2 class="ovw-title" id="ovwTitle">Euler Equation Explorer</h2>
+      <div class="ovw-sub">Push on a spacecraft about one axis, and it starts to turn about all three. Leave it alone, and its rates still change. Where does that come from? Builds on Lessons A6, B1 and B3.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>For translation, force equals mass times acceleration, and with no force the velocity stays put. For rotation the same law reads <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math>. <b>What does it say about the body rates, the numbers a gyro measures and a controller has to control?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Angular velocity and angular momentum usually point in different directions. Written in body axes, that adds a <b>gyroscopic coupling</b> to the applied torque: a product of two rates times a difference of two moments of inertia. It makes the axes talk to each other, even when nothing pushes on the spacecraft.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>derive Euler's equation from the angular momentum and the Coriolis equation;</li><li>write its three scalar equations in principal axes;</li><li>say which assumption each form needs;</li><li>predict when the coupling vanishes;</li><li>find the angular acceleration from the inertia, the rates and the torque.</li></ul>
+</section>
+<section id="ov-derive" data-nav="Where it comes from"><h3>Where it comes from</h3>
+<p>Newton's law holds in the inertial frame. The inertia matrix is constant only in the body frame, because only there does the mass stand still. So keep the physics in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>A</mi></msub></math> and take the derivative in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>B</mi></msub></math>. The Coriolis equation from Lesson A6 allows it, at the price of one more term:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>A</mi></msub><mo>=</mo><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>B</mi></msub><mo>+</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>×</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math></div>
+<p>With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></math> and a rigid body, the derivative of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>J</mi><mo accent="true">‾</mo></mover></math> in the body frame is zero:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><msub><mover><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mo accent="true">̇</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>+</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>×</mo><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><msub><mover><mi>g</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></mrow></math></div>
+<p>The first term is the match for mass times acceleration. The second one has no match in translation. It is there because <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>ω</mi><mo accent="true">‾</mo></mover><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> are not parallel.</p>
+<h4>In principal axes</h4>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>I</mi><mn>1</mn></msub><msub><mover><mi>ω</mi><mo accent="true">̇</mo></mover><mn>1</mn></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mn>2</mn></msub><mo>−</mo><msub><mi>I</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>ω</mi><mn>2</mn></msub><msub><mi>ω</mi><mn>3</mn></msub><mo>+</mo><msub><mi>g</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>I</mi><mn>2</mn></msub><msub><mover><mi>ω</mi><mo accent="true">̇</mo></mover><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mn>3</mn></msub><mo>−</mo><msub><mi>I</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>ω</mi><mn>3</mn></msub><mo>+</mo><msub><mi>g</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>I</mi><mn>3</mn></msub><msub><mover><mi>ω</mi><mo accent="true">̇</mo></mover><mn>3</mn></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mn>1</mn></msub><mo>−</mo><msub><mi>I</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>ω</mi><mn>1</mn></msub><msub><mi>ω</mi><mn>2</mn></msub><mo>+</mo><msub><mi>g</mi><mn>3</mn></msub></mtd></mtr></mtable></math></div>
+<p>The subscripts go round 1, 2, 3, 1. If one of your equations breaks that pattern, look for a slip.</p>
+</section>
+<section id="ov-read" data-nav="Reading it"><h3>Reading the three equations</h3>
+<ul><li><b>The axes are coupled.</b> Rates about axes 2 and 3 speed up axis 1 with no torque anywhere.</li><li><b>The equations are nonlinear.</b> Double all the rates and the coupling grows by a factor of four. In general you have to integrate them numerically.</li><li><b>The coupling can vanish.</b> It does when the body spins about one principal axis only. It does for one axis when the other two moments are equal, and for every axis when all three are.</li></ul>
+<div class="scroll"><table class="lo"><tr><th>Assumption</th><th>What it buys</th><th>Which forms need it</th></tr>
+<tr><td>Rigid body</td><td>the inertia is constant in the body frame</td><td>all of them</td></tr><tr><td>Center of mass as the reference point</td><td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo>=</mo><mover><mi>J</mi><mo accent="true">‾</mo></mover><mo>⋅</mo><mover><mi>ω</mi><mo accent="true">‾</mo></mover></mrow></math> with nothing left over</td><td>all of them</td></tr><tr><td>Principal axes</td><td>a diagonal matrix, so three short equations</td><td>only the scalar form above</td></tr></table></div>
+<div class="caution"><b>Zero acceleration is not the same as stable.</b> A spin about any principal axis carries on if nothing disturbs it. Whether a small disturbance dies out or grows is the subject of Lesson B10.</div>
+<h4>Two free checks</h4>
+<p>With no torque, two numbers must not change, however much the rates do:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>=</mo><msqrt><mrow><msubsup><mi>I</mi><mn>1</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>I</mi><mn>2</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>I</mi><mn>3</mn><mn>2</mn></msubsup><msubsup><mi>ω</mi><mn>3</mn><mn>2</mn></msubsup></mrow></msqrt><mspace width="2.0em"></mspace><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub><mo>=</mo><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mn>1</mn></msub><msubsup><mi>ω</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub><msubsup><mi>ω</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>I</mi><mn>3</mn></msub><msubsup><mi>ω</mi><mn>3</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math></div>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body with ω̄ and h̄, and the two things that change ω̄: the applied torque in red and the coupling −ω̄ × h̄ in purple.</span></li>
+<li><b>Equations</b><span>The three scalar equations with live numbers. The bars show coupling, applied torque and their sum on one scale.</span></li>
+<li><b>Two frames</b><span>The inertia matrix in the body frame and in the inertial frame, side by side.</span></li>
+<li><b>Applied torque</b><span>A thruster burn that ends at a time you set, or a torque that cancels the coupling.</span></li>
+<li><b>History</b><span>Rates, accelerations, coupling, the momentum in either frame, and energy.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<p>Steps 1 and 2 use the imaging satellite of the notes, Appendix A: moments of 120, 80 and 150 kg·m², turning at (0.05, −0.03, 0.10) rad/s.</p>
+<ol class="steps">
+<li class="step" data-do="[data-preset=appA];[data-pane=sum];[data-q=w]"><h4>No torque at all</h4><p>Nothing pushes on the satellite.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will any of the three rates change? Work out ω̇₁ by hand before you press Play.</span></p>
+<div class="watch">All three change. At the start 120 ω̇₁ = (80 − 150)(−0.03)(0.10) = 0.21 N·m, so ω̇₁ = 0.00175 rad/s². That is as large as the torque of a small satellite's reaction wheels.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-pane=frames];[data-q=hb]"><h4>What does not change</h4><p>The same motion. Look at the angular momentum, first in the body, then with the <b>h̄ in the inertial frame</b> tab.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">In which of the two plots will the lines be flat?</span></p>
+<div class="watch">In the inertial frame. No torque acts, so h̄ stands still there, at 16.33 kg·m²/s. In the body its components change, because the body turns underneath it. Only the length is the same in both.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=thr];[data-pane=sum];[data-q=w]"><h4>Fire a thruster</h4><p>Now 0.6 N·m about axis 1, for 20 s.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">At the first instant, which of the three accelerations are different from step 1? What about 10 s later?</span></p>
+<div class="watch">At first only ω̇₁, which rises to 0.00675 rad/s². The other two do not contain g₁. But ω₁ feeds their coupling terms, so as it grows it drags the others along.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=fast];[data-pane=sum];[data-q=w]"><h4>Push a fast spinner</h4><p>The same burn, but the satellite now spins at 0.5 rad/s about axis 3.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">With no coupling, 0.6 N·m for 20 s would give 0.6 × 20/120 = 0.10 rad/s about axis 1. How much will you get?</span></p>
+<div class="watch">About 0.03 rad/s at most, and just as much about axis 2, which nobody pushed. The coupling turns the push sideways before it can build up. This is why a fast spin makes a satellite hard to tip, the idea behind spin stabilization in Block C.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=pure];[data-pane=sum];[data-q=w]"><h4>Spin about one axis</h4><p>Only ω₃ is not zero.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Which coupling terms are left?</span></p>
+<div class="watch">None. Each is a product of two rates and at least one is zero. ω̄ and h̄ lie along the same line, and the spin goes on unchanged. Set ω₂ to 0.01 rad/s and the coupling comes back.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=hold];[data-pane=sum];[data-q=c]"><h4>Hold the rates <span class="tag">Going further</span></h4><p>The rates of step 1 again, but now a controller applies exactly the torque that cancels the coupling.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">The rates will stay constant. Will the energy change? Will the angular momentum?</span></p>
+<div class="watch">The energy stays the same, because this torque is at right angles to ω̄ and does no work. The angular momentum keeps its length but swings around in the inertial frame. It takes 0.265 N·m, for as long as you want to hold the spin.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="2"><p class="qq">A tumbling satellite has no torque on it. You double all three of its rates. What happens to its angular accelerations at that instant?</p><div class="opts"><button class="btn opt" type="button"><span>They stay the same.</span></button><button class="btn opt" type="button"><span>They double.</span></button><button class="btn opt" type="button"><span>They become four times as large.</span></button></div><p class="why" hidden><b class="verdict"></b>Each coupling term is a product of two rates. That is what makes the equations nonlinear.</p></div>
+<div class="quiz" data-ans="1"><p class="qq">A spacecraft is slowly unfolding a long boom while it turns. Why does the equation in this lesson not describe it correctly?</p><div class="opts"><button class="btn opt" type="button"><span>The boom applies an outside torque.</span></button><button class="btn opt" type="button"><span>The inertia is changing in the body frame, so a term that was dropped comes back.</span></button><button class="btn opt" type="button"><span>The body frame is no longer right-handed.</span></button></div><p class="why" hidden><b class="verdict"></b>The derivative of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>J</mi><mo accent="true">‾</mo></mover></math> in the body frame was set to zero because the body is rigid. While mass moves relative to the body axes it is not zero.</p></div>
+<div class="quiz" data-ans="0"><p class="qq">Your simulation has no torque. The three body components of h̄ wander, but their root sum square stays constant. What does that mean?</p><div class="opts"><button class="btn opt" type="button"><span>It is what should happen.</span></button><button class="btn opt" type="button"><span>The integration step is too large.</span></button><button class="btn opt" type="button"><span>A torque has been left on by mistake.</span></button></div><p class="why" hidden><b class="verdict"></b>The momentum vector stands still in the inertial frame while the body turns under it. Its components in the body change, and its length does not. Check the energy too, since some errors keep one and not the other.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>Checks worth running</h4><ul><li>Kilogram meters squared times radians per second squared gives newton meters.</li><li>Set all three moments equal and every coupling term must vanish. If one does not, there is a sign error in it.</li><li>With no torque, both |h̄| and the energy must hold.</li></ul>
+<h4>Reading</h4><p>Hughes §3.3 (pp. 55 to 59). Lesson A6 supplies the Coriolis equation, Lesson B1 the angular momentum and Lesson B3 the principal frame. Next: the <a href="../coning-motion-explorer/">Coning Motion Explorer</a> and the <a href="../polhode-explorer/">Polhode Explorer</a> show what this equation does when no torque acts.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
+</body>
+</html>

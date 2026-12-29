@@ -1,0 +1,73 @@
+<!-- Lesson B4 | Euler's moment equation | Push on a spacecraft about one axis, and it starts to turn about all three. Leave it alone, and its rates still change. Where does that come from? Builds on Lessons A6, B1 and B3. -->
+<sec id="question" nav="The question" title="The question">
+<p>For translation, force equals mass times acceleration, and with no force the velocity stays put. For rotation the same law reads $\frac{d}{dt}(\bar h_c)_A = \bar g_c$. <b>What does it say about the body rates, the numbers a gyro measures and a controller has to control?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Angular velocity and angular momentum usually point in different directions. Written in body axes, that adds a <b>gyroscopic coupling</b> to the applied torque: a product of two rates times a difference of two moments of inertia. It makes the axes talk to each other, even when nothing pushes on the spacecraft.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>derive Euler's equation from the angular momentum and the Coriolis equation;</li><li>write its three scalar equations in principal axes;</li><li>say which assumption each form needs;</li><li>predict when the coupling vanishes;</li><li>find the angular acceleration from the inertia, the rates and the torque.</li></ul>
+</sec>
+<sec id="derive" nav="Where it comes from" title="Where it comes from">
+<p>Newton's law holds in the inertial frame. The inertia matrix is constant only in the body frame, because only there does the mass stand still. So keep the physics in $\mathbf{F}_A$ and take the derivative in $\mathbf{F}_B$. The Coriolis equation from Lesson A6 allows it, at the price of one more term:</p>
+$$\frac{d}{dt}(\bar h_c)_A = \frac{d}{dt}(\bar h_c)_B + \bar\omega_{B/A}\times\bar h_c = \bar g_c$$
+<p>With $\bar h_c = \bar J\cdot\bar\omega_{B/A}$ and a rigid body, the derivative of $\bar J$ in the body frame is zero:</p>
+$$\bar J\cdot\dot{\bar\omega}_{B/A} + \bar\omega_{B/A}\times\bar J\cdot\bar\omega_{B/A} = \bar g_c$$
+<p>The first term is the match for mass times acceleration. The second one has no match in translation. It is there because $\bar h_c$ and $\bar\omega_{B/A}$ are not parallel.</p>
+<h4>In principal axes</h4>
+$$\begin{aligned} I_1\dot\omega_1 &= (I_2 - I_3)\,\omega_2\omega_3 + g_1 \\ I_2\dot\omega_2 &= (I_3 - I_1)\,\omega_1\omega_3 + g_2 \\ I_3\dot\omega_3 &= (I_1 - I_2)\,\omega_1\omega_2 + g_3 \end{aligned}$$
+<p>The subscripts go round 1, 2, 3, 1. If one of your equations breaks that pattern, look for a slip.</p>
+</sec>
+<sec id="read" nav="Reading it" title="Reading the three equations">
+<ul><li><b>The axes are coupled.</b> Rates about axes 2 and 3 speed up axis 1 with no torque anywhere.</li><li><b>The equations are nonlinear.</b> Double all the rates and the coupling grows by a factor of four. In general you have to integrate them numerically.</li><li><b>The coupling can vanish.</b> It does when the body spins about one principal axis only. It does for one axis when the other two moments are equal, and for every axis when all three are.</li></ul>
+<div class="scroll"><table class="lo"><tr><th>Assumption</th><th>What it buys</th><th>Which forms need it</th></tr>
+<tr><td>Rigid body</td><td>the inertia is constant in the body frame</td><td>all of them</td></tr><tr><td>Center of mass as the reference point</td><td>$\bar h_c = \bar J\cdot\bar\omega$ with nothing left over</td><td>all of them</td></tr><tr><td>Principal axes</td><td>a diagonal matrix, so three short equations</td><td>only the scalar form above</td></tr></table></div>
+<div class="caution"><b>Zero acceleration is not the same as stable.</b> A spin about any principal axis carries on if nothing disturbs it. Whether a small disturbance dies out or grows is the subject of Lesson B10.</div>
+<h4>Two free checks</h4>
+<p>With no torque, two numbers must not change, however much the rates do:</p>
+$$|\bar h_c| = \sqrt{I_1^2\omega_1^2 + I_2^2\omega_2^2 + I_3^2\omega_3^2} \qquad T_{rot} = \tfrac12\left(I_1\omega_1^2 + I_2\omega_2^2 + I_3\omega_3^2\right)$$
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Inertial frame</b><span>The body with ω̄ and h̄, and the two things that change ω̄: the applied torque in red and the coupling −ω̄ × h̄ in purple.</span></li>
+<li><b>Equations</b><span>The three scalar equations with live numbers. The bars show coupling, applied torque and their sum on one scale.</span></li>
+<li><b>Two frames</b><span>The inertia matrix in the body frame and in the inertial frame, side by side.</span></li>
+<li><b>Applied torque</b><span>A thruster burn that ends at a time you set, or a torque that cancels the coupling.</span></li>
+<li><b>History</b><span>Rates, accelerations, coupling, the momentum in either frame, and energy.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>Steps 1 and 2 use the imaging satellite of the notes, Appendix A: moments of 120, 80 and 150 kg·m², turning at (0.05, −0.03, 0.10) rad/s.</p>
+<ol class="steps">
+<step title="No torque at all" do="[data-preset=appA];[data-pane=sum];[data-q=w]">
+<p>Nothing pushes on the satellite.</p>
+<predict>Will any of the three rates change? Work out ω̇₁ by hand before you press Play.</predict>
+<watch>All three change. At the start 120 ω̇₁ = (80 − 150)(−0.03)(0.10) = 0.21 N·m, so ω̇₁ = 0.00175 rad/s². That is as large as the torque of a small satellite's reaction wheels.</watch></step>
+<step title="What does not change" do="[data-preset=appA];[data-pane=frames];[data-q=hb]">
+<p>The same motion. Look at the angular momentum, first in the body, then with the <b>h̄ in the inertial frame</b> tab.</p>
+<predict>In which of the two plots will the lines be flat?</predict>
+<watch>In the inertial frame. No torque acts, so h̄ stands still there, at 16.33 kg·m²/s. In the body its components change, because the body turns underneath it. Only the length is the same in both.</watch></step>
+<step title="Fire a thruster" do="[data-preset=thr];[data-pane=sum];[data-q=w]">
+<p>Now 0.6 N·m about axis 1, for 20 s.</p>
+<predict>At the first instant, which of the three accelerations are different from step 1? What about 10 s later?</predict>
+<watch>At first only ω̇₁, which rises to 0.00675 rad/s². The other two do not contain g₁. But ω₁ feeds their coupling terms, so as it grows it drags the others along.</watch></step>
+<step title="Push a fast spinner" do="[data-preset=fast];[data-pane=sum];[data-q=w]">
+<p>The same burn, but the satellite now spins at 0.5 rad/s about axis 3.</p>
+<predict>With no coupling, 0.6 N·m for 20 s would give 0.6 × 20/120 = 0.10 rad/s about axis 1. How much will you get?</predict>
+<watch>About 0.03 rad/s at most, and just as much about axis 2, which nobody pushed. The coupling turns the push sideways before it can build up. This is why a fast spin makes a satellite hard to tip, the idea behind spin stabilization in Block C.</watch></step>
+<step title="Spin about one axis" do="[data-preset=pure];[data-pane=sum];[data-q=w]">
+<p>Only ω₃ is not zero.</p>
+<predict>Which coupling terms are left?</predict>
+<watch>None. Each is a product of two rates and at least one is zero. ω̄ and h̄ lie along the same line, and the spin goes on unchanged. Set ω₂ to 0.01 rad/s and the coupling comes back.</watch></step>
+<step title="Hold the rates" do="[data-preset=hold];[data-pane=sum];[data-q=c]" tag="Going further">
+<p>The rates of step 1 again, but now a controller applies exactly the torque that cancels the coupling.</p>
+<predict>The rates will stay constant. Will the energy change? Will the angular momentum?</predict>
+<watch>The energy stays the same, because this torque is at right angles to ω̄ and does no work. The angular momentum keeps its length but swings around in the inertial frame. It takes 0.265 N·m, for as long as you want to hold the spin.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="2"><q>A tumbling satellite has no torque on it. You double all three of its rates. What happens to its angular accelerations at that instant?</q><o>They stay the same.</o><o>They double.</o><o>They become four times as large.</o><why>Each coupling term is a product of two rates. That is what makes the equations nonlinear.</why></quiz>
+<quiz ans="1"><q>A spacecraft is slowly unfolding a long boom while it turns. Why does the equation in this lesson not describe it correctly?</q><o>The boom applies an outside torque.</o><o>The inertia is changing in the body frame, so a term that was dropped comes back.</o><o>The body frame is no longer right-handed.</o><why>The derivative of $\bar J$ in the body frame was set to zero because the body is rigid. While mass moves relative to the body axes it is not zero.</why></quiz>
+<quiz ans="0"><q>Your simulation has no torque. The three body components of h̄ wander, but their root sum square stays constant. What does that mean?</q><o>It is what should happen.</o><o>The integration step is too large.</o><o>A torque has been left on by mistake.</o><why>The momentum vector stands still in the inertial frame while the body turns under it. Its components in the body change, and its length does not. Check the energy too, since some errors keep one and not the other.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Checks worth running</h4><ul><li>Kilogram meters squared times radians per second squared gives newton meters.</li><li>Set all three moments equal and every coupling term must vanish. If one does not, there is a sign error in it.</li><li>With no torque, both |h̄| and the energy must hold.</li></ul>
+<h4>Reading</h4><p>Hughes §3.3 (pp. 55 to 59). Lesson A6 supplies the Coriolis equation, Lesson B1 the angular momentum and Lesson B3 the principal frame. Next: the <a href="../coning-motion-explorer/">Coning Motion Explorer</a> and the <a href="../polhode-explorer/">Polhode Explorer</a> show what this equation does when no torque acts.</p>
+</sec>

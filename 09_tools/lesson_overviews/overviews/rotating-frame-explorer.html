@@ -1,0 +1,72 @@
+<!-- Lesson A6 | Rotating reference frames | You know where everything is on the spacecraft, but Newton's law holds only in a frame that does not turn. How do you take a derivative in one frame of something you know in another? -->
+<sec id="question" nav="The question" title="The question">
+<p>A camera is bolted to a turning spacecraft. Ask someone riding along, and the camera is not moving. Ask someone watching from inertial space, and it goes round in a circle. Both are right. <b>How do you get from one answer to the other, and which one does Newton's second law want?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>A vector has one length and one direction, but its <b>derivative</b> depends on who is watching. The <b>Coriolis equation</b> connects the two: the derivative in the inertial frame is the derivative in the turning frame plus ω̄ crossed with the vector. Use it once for velocity and twice for acceleration.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>derive the Coriolis equation from the derivative of a frame;</li><li>use it to relate derivatives taken in two frames;</li><li>use it twice to get the inertial acceleration, and name its four terms;</li><li>find the acceleration of a point on a spacecraft and the force that takes.</li></ul>
+</sec>
+<sec id="once" nav="Once: velocity" title="Once, for the velocity">
+<p>Write a vector in body components, $\bar u = \mathbf{F}_B^T u_B$. The components are plain functions of time, so anyone can differentiate them. The body axes turn, so in the inertial frame they have a derivative too, $\bar\omega_{B/A}\times$ each of them. Together:</p>
+$$\frac{d}{dt}(\bar u)_A = \frac{d}{dt}(\bar u)_B + \bar\omega_{B/A}\times\bar u$$
+<p>This holds for <b>any</b> vector: a position, a velocity, an angular momentum. For a point that is bolted down the first term is zero, and its inertial velocity is $\bar\omega_{B/A}\times\bar r$.</p>
+<div class="caution"><b>One vector where it makes no difference.</b> Put $\bar\omega_{B/A}$ itself into the equation and the last term is $\bar\omega\times\bar\omega = 0$. The angular acceleration is the same in both frames. Lesson B4 relies on that.</div>
+</sec>
+<sec id="twice" nav="Twice: acceleration" title="Twice, for the acceleration">
+<p>Newton's law needs the second derivative in the inertial frame. Apply the equation again to its own result:</p>
+$$\frac{d^2}{dt^2}(\bar r)_A = \frac{d^2}{dt^2}(\bar r)_B + 2\bar\omega\times\frac{d}{dt}(\bar r)_B + \dot{\bar\omega}\times\bar r + \bar\omega\times(\bar\omega\times\bar r)$$
+<div class="scroll"><table class="lo"><tr><th>Term</th><th>Name</th><th>When it is zero</th></tr>
+<tr><td>second derivative in B</td><td><b>relative</b></td><td>the point is fixed in the body, or moves through it at constant velocity</td></tr><tr><td>2ω̄ × velocity in B</td><td><b>Coriolis</b></td><td>the point is fixed in the body, or the body does not turn</td></tr><tr><td>ω̇ × r̄</td><td><b>Euler</b></td><td>the rate is steady</td></tr><tr><td>ω̄ × (ω̄ × r̄)</td><td><b>centripetal</b></td><td>the body does not turn. Otherwise it points in, toward the axis, with size ω²d</td></tr></table></div>
+<p>The 2 is not a slip. One Coriolis term comes from differentiating the components and an identical one from differentiating the frame. Using the equation only once and losing that 2 is the most common mistake in this lesson.</p>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="A point moving outward on a turning body. The centripetal term points in toward the axis, the Coriolis term points sideways, and their sum is the inertial acceleration"><arrow/>
+<circle class="soft" cx="150" cy="125" r="9"/><line class="la" x1="150" y1="125" x2="400" y2="125" style="stroke:var(--rule)"/><path d="M 175 88 A 45 45 0 0 0 128 86" class="la" style="fill:none;stroke:var(--ink)" marker-end="url(#ah)"/><text x="150" y="66" text-anchor="middle" class="sy">ω</text><text x="150" y="156" text-anchor="middle" class="tm">spin axis</text>
+<circle class="fb" cx="400" cy="125" r="7"/><line class="lb" x1="408" y1="125" x2="500" y2="125" marker-end="url(#ah)" stroke-dasharray="6 4"/><text x="506" y="122" class="fb">velocity</text><text x="506" y="140" class="fb">in the body</text>
+<line class="lv" x1="392" y1="125" x2="262" y2="125" marker-end="url(#ah)"/><text x="300" y="148" text-anchor="middle" class="fv">centripetal</text><line class="lr" x1="400" y1="117" x2="400" y2="50" marker-end="url(#ah)"/><text x="410" y="62" class="fr">Coriolis</text><line class="la" x1="395" y1="119" x2="268" y2="52" marker-end="url(#ah)" style="stroke:var(--ink)"/><text x="258" y="44" text-anchor="middle">sum</text></svg>
+<figcaption>A point that moves outward on a turning body. The body sees no acceleration at all, but two terms are on.</figcaption></figure>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>From the inertial frame</b><span>The body turns, and the orange line is the path of the point through space.</span></li>
+<li><b>From the body frame</b><span>The same instant. The body stands still, the stars turn, and the orange line is the path the body sees.</span></li>
+<li><b>Arrows</b><span>The four acceleration terms and their sum in black. Switch to <b>Velocity</b> for the two velocity terms, or draw them <b>head to tail</b> to see them add up.</span></li>
+<li><b>The four terms</b><span>Their components along b̂₁ and b̂₂, right now.</span></li>
+<li><b>Checks</b><span>The app also differentiates the path through space directly, without the Coriolis equation, and compares.</span></li>
+</ul>
+<p>Both frames share their origin and third axis, and the third axis points at you.</p>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Bolted down" do="[data-preset=bolt];[data-what=acc];[data-q=size]">
+<p>A 5 kg part sits 1.2 m from the axis of a body that turns at a steady 0.5 rad/s.</p>
+<predict>Which of the four terms are on? Which way does the black arrow point?</predict>
+<watch>Only the centripetal one: 0.5² × 1.2 = 0.30 m/s², straight in. The bolts have to pull inward with 1.5 N. On the right the part does not move at all.</watch></step>
+<step title="Apply the brakes" do="[data-preset=spin];[data-what=acc];[data-q=size]">
+<p>The same part, but now thrusters slow the body from 0.8 rad/s to a stop in 20 s.</p>
+<predict>Which way does the Euler term point? What is left at the moment the body comes to rest?</predict>
+<watch>The Euler term points backward, against the motion, and keeps the same 0.048 m/s² all the way. The centripetal term starts 16 times as large, falls with the square of the rate, and is gone at the end. The body stands still at that moment, but the part still has an acceleration.</watch></step>
+<step title="Walk outward: the velocity" do="[data-preset=walk];[data-what=vel];[data-q=v]">
+<p>The body turns at a steady 0.4 rad/s, and a cart rolls straight out at 0.12 m/s.</p>
+<predict>What does its path look like from the body, and from inertial space?</predict>
+<watch>It is a straight line from the body and a spiral from space. The inertial velocity is the cart's own velocity plus ω̄ × r̄, which grows as it moves out. That is the Coriolis equation used once.</watch></step>
+<step title="Walk outward: the acceleration" do="[data-preset=walk];[data-what=acc];[data-q=b2]">
+<p>The same cart. Its velocity relative to the body is constant.</p>
+<predict>The body turns steadily and the cart does not speed up. Will there be any acceleration along b̂₂, sideways?</predict>
+<watch>Yes, a constant 2 × 0.4 × 0.12 = 0.096 m/s². The cart gets carried round faster the farther out it is, so the rail has to push it sideways. That is the Coriolis term.</watch></step>
+<step title="Let go" do="[data-preset=free];[data-what=acc];[data-q=v]">
+<p>A tool floats 1 m from the axis, turning with the body. At t = 0 someone lets go of it.</p>
+<predict>Which way will it move, seen from space? And seen from the body?</predict>
+<watch>From space it goes straight at a constant 0.4 m/s, along the way it was already going. From the body it curves off and speeds up, though nothing touches it. The three terms that are on add up to zero, because there is no force.</watch></step>
+<step title="Standing still in space" do="[data-preset=against];[data-what=acc];[data-chain=chain]" tag="Going further">
+<p>A crawler drives around the body against the spin, at exactly the same rate.</p>
+<predict>Its inertial acceleration is zero, because it does not go anywhere. Which terms have to cancel?</predict>
+<watch>The Coriolis term points out with 0.384 m/s². The relative and the centripetal term each point in with 0.192. Without the 2 in the Coriolis term the sum would come out wrong.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>A robot arm slides a sensor along a straight rail at constant speed, away from the axis of a spacecraft that turns at a steady rate. Which terms are on?</q><o>Centripetal only.</o><o>Coriolis and centripetal.</o><o>All four.</o><why>The velocity in the body is constant, so the relative term is zero. The rate is steady, so the Euler term is zero. The body turns and the sensor moves in it, so the other two are on.</why></quiz>
+<quiz ans="0"><q>You need the force on a bolted-down instrument, and you know its position in the body frame. Which derivative goes into Newton's second law?</q><o>The second derivative of its position taken in the inertial frame.</o><o>The second derivative of its position taken in the body frame.</o><o>Either one. The vector is the same.</o><why>Newton's law holds only for derivatives in an inertial frame. In the body frame the second derivative is zero, but the bolts still carry a load. You may write the answer in body components, because that is only a way of describing the same vector.</why></quiz>
+<quiz ans="2"><q>Someone riding on a turning spacecraft sees a loose screw curve away and speed up. What force acts on it?</q><o>A Coriolis force.</o><o>A centrifugal force.</o><o>None.</o><why>Seen from inertial space the screw moves in a straight line at constant speed. The curve comes from the turning frame of the person who watches.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Checks worth running</h4><ul><li>Radians per second squared times meters gives meters per second squared. Radians drop out.</li><li>The centripetal term must point inward. If it does not, a cross product is the wrong way round.</li><li>At a steady rate the Euler term must vanish.</li><li>Both vectors in a cross product must be in the same frame before you multiply components.</li></ul>
+<h4>Reading</h4><p>Hughes, App. B.4 (pp. 530 to 531). Lesson A7 uses this equation to update the attitude, and Lesson B4 uses it to derive Euler's equation. The Coriolis term is also how a MEMS gyro senses rotation: see the <a href="../attitude-sensor-tour/">Attitude Sensor Tour</a>.</p>
+</sec>

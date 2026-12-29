@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Principal Axes Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console, like the other lesson apps. Control rail | the body and the trial frame beside the matrix or the list of frames, over the products against turns | analysis rail */
+:root {
+  --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --good: #1b8655; --warn: #b86e00; --bad: #cc2b26; --hull: #c5ccd4; --hull-alt: #2c3540; --metal: #39424d; --axis: #6a7582; --accent: #c97a00; --on-accent: #1a1305; --run1: #cc2b26; --run2: #1b8655; --run3: #2257c2; --omega: #08808f; --hvec: #c97a00;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --run1: #ff5d51; --run2: #45c58c; --run3: #5b96ff; --omega: #35c3cc; --hvec: #ffb01f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --scheme: dark; --paper: #0b0e12; --panel: #13181e; --view: #080b0e; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --good: #45c58c; --warn: #ffb01f; --bad: #ff5d51; --hull: #4a5561; --hull-alt: #d5dbe2; --metal: #aab4bf; --axis: #7f8a97; --accent: #ffb01f; --on-accent: #1a1305; --run1: #ff5d51; --run2: #45c58c; --run3: #5b96ff; --omega: #35c3cc; --hvec: #ffb01f; color-scheme: dark; }
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 316px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 84ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+.group[hidden] { display: none !important; }
+h2 {
+  margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.nt { text-transform: none; letter-spacing: 0; }
+h2 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 6px; vertical-align: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+sub sub { font-size: .8em; }
+.ob { position: relative; display: inline-block; }
+.ob::after { content: ""; position: absolute; left: .1em; right: .02em; top: .2em; border-top: .07em solid currentColor; pointer-events: none; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: ""; position: absolute; left: 52%; top: .06em; width: .18em; height: .18em; border-radius: 50%; transform: translateX(-50%); background: currentColor; pointer-events: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; }
+.slider .u { font-family: var(--f-num); font-size: 10.5px; color: var(--muted); display: block; line-height: 1; margin-top: 2px; letter-spacing: 0; font-style: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); }
+input[type=number] {
+  width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px;
+  background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+
+/* buttons */
+.btn {
+  font-size: 13.5px; font-weight: 500; line-height: 1.15;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--rule); color: var(--ink);
+}
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pgrid .btn { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.pgrid .btn small { font-family: var(--f-num); font-size: 11px; opacity: .75; font-weight: 400; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row .lbl { font-size: 13px; color: var(--muted); min-width: 44px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.pill[data-s="good"] { color: var(--good); border-color: var(--good); }
+.pill[data-s="bad"] { color: var(--bad); border-color: var(--bad); }
+.pill[data-s="warn"] { color: var(--warn); border-color: var(--warn); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  grid-area: stage; min-height: 0; min-width: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto 220px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+}
+.views { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.viewport, .pane { position: relative; min-height: 0; background: var(--view); overflow: hidden; }
+.view3d, #pp { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  font-size: 15px; font-weight: 600; color: var(--c, var(--ink));
+  text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view);
+}
+.vlabel .sym { font-size: 17px; }
+.vlabel.small { font-size: 13.5px; }
+.vlabel.small .sym { font-size: 15px; }
+.vlabel.lane { font-size: 14px; font-weight: 700; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; font-weight: 500; padding: 3px 9px 3px 6px; border-radius: 999px;
+  border: 1px solid var(--rule); color: var(--ink);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip .sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 64%; }
+.viewbar .seg .btn { padding: 4px 8px; background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .seg .btn[aria-pressed="true"] { background: var(--ink); }
+.viewbar > .btn { padding: 4px 8px; }
+.exag { display: block; left: 10px; bottom: 10px; font-family: var(--f-num); font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.panecap { display: block; left: 10px; right: 10px; bottom: 9px; font-size: 12.5px; color: var(--muted); }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+.transport .speed { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.transport .speed input[type=range] { width: 150px; flex: 0 1 150px; min-width: 80px; }
+.transport .speed input[type=number] { width: 64px; flex: none; }
+.transport .speedX { margin-left: -5px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport .speed > label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-chip { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--muted); }
+.phase-chip[data-p="good"] { color: var(--good); border-color: var(--good); }
+.phase-chip[data-p="bad"] { color: var(--bad); border-color: var(--bad); }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hist-head .seg .btn { padding: 3px 8px; }
+.hlegs { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.hleg { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.hleg .ln { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.hleg .ln.dash { border-top-style: dashed; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.verdict { display: grid; gap: 5px; }
+.verdict .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.verdict .rs { font-size: 14px; color: var(--muted); }
+.verdict .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+ul.vruns[hidden], .vwatch[hidden] { display: none; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+ul.vruns .nm { font-weight: 700; color: var(--c, var(--ink)); }
+ul.vruns .now { display: block; margin-top: 1px; font-family: var(--f-num); font-size: 12px; color: var(--muted); }
+.vwatch { margin: 4px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dt .sym { color: var(--ink); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.v { grid-column: 1 / -1; margin-top: -3px; }
+.kv .em { color: var(--good); font-weight: 500; }
+.kv .warnv { color: var(--bad); font-weight: 500; }
+.st { display: inline-block; font-family: var(--f-ui); font-size: 11.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.st[data-s="ok"] { color: var(--good); }
+.st[data-s="warn"] { color: var(--warn); }
+.st[data-s="bad"] { color: var(--bad); }
+
+table.runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.runs th { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 5px 6px; line-height: 1.15; }
+table.runs th:first-child { text-align: left; padding-left: 0; }
+table.runs td { font-family: var(--f-num); font-size: 12.5px; text-align: right; padding: 4px 0 4px 6px; border-top: 1px solid var(--rule); }
+table.runs td:first-child { font-family: var(--f-ui); font-size: 13.5px; font-weight: 600; text-align: left; padding-left: 0; color: var(--c); }
+table.runs td.bad { color: var(--bad); }
+
+ul.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 14px; align-items: start; }
+ul.checklist .mk { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 1px; border: 1.5px solid var(--muted); color: var(--muted); }
+ul.checklist li[data-s="ok"] .mk { border-color: var(--good); color: var(--good); }
+ul.checklist li[data-s="bad"] .mk { border-color: var(--bad); color: var(--bad); }
+ul.checklist .sub { display: block; font-family: var(--f-num); font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.eqs { display: grid; gap: 9px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+.eqs .box { border: 1px solid var(--rule); border-radius: 5px; padding: 4px 8px; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.35);
+}
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1239px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 560px) auto 230px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 240px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 340px; }
+  .tclock { margin-left: 0; }
+  .stage, .history, .hist-head { min-width: 0; } #histTabs { max-width: 100%; overflow-x: auto; }
+  .legend { flex-direction: row; flex-wrap: wrap; top: 48px; right: 10px; gap: 4px; }
+  .viewport:has(.legend) .view3d, .viewport:has(.legend) .labels { top: var(--leg, 82px); height: calc(100% - var(--leg, 82px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.analysis .group { align-content: start; } .analysis .group > * { align-self: start; }
+@media (max-width: 760px) { .views { grid-template-rows: 380px 540px; } }
+.mats { position: absolute; inset: 44px 0 0; overflow: auto; padding: 4px 14px 14px; display: grid; align-content: start; gap: 9px; scrollbar-width: thin; }
+.mats .pt { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.bstep { border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px 8px; background: var(--panel); display: grid; gap: 5px; } .bstep.ok { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+.bt { font-size: 14px; } .bf { font-size: 13.5px; color: var(--muted); line-height: 1.4; } .be { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mx { display: inline-grid; grid-template-columns: repeat(3, minmax(62px, auto)); gap: 2px 4px; padding: 3px 7px; border-left: 1.6px solid var(--ink); border-right: 1.6px solid var(--ink); border-radius: 7px; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; } .mx > span { padding: 1px 5px; border-radius: 3px; } .mx .z { color: var(--muted); }
+.totm { display: flex; justify-content: center; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 5px; }
+.fr { font: inherit; color: inherit; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; padding: 4px 9px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); cursor: pointer; text-align: left; }
+.fr .cols { font-family: var(--f-math); font-size: 14.5px; display: flex; gap: 6px; } .fr sub { font-size: 10.5px; } .fr .tr, .fr .an { font-family: var(--f-num); font-size: 12px; } .fr .an { color: var(--muted); min-width: 44px; text-align: right; }
+.fr:hover { border-color: var(--muted); } .fr.best { border-color: var(--good); } .fr[aria-pressed="true"] { background: var(--ink); color: var(--panel); } .fr[aria-pressed="true"] .an { color: inherit; } .fr.refl { opacity: .5; cursor: default; } .fr.refl .an { color: var(--bad); }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">AstroEngr 445 · Lesson B3 · Principal axes</div>
+      <h1>Principal Axes Explorer</h1>
+    </div>
+    <p class="lede">Every body has axes for which the products of inertia vanish. <b>Turn a trial frame</b> until you find them, by hand or one product at a time, and then <b>choose</b> among the 24 frames that all do the job.</p>
+    <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart</dd>
+            <dt><kbd>N</kbd></dt><dd>One turn</dd>
+            <dt><kbd>B</kbd></dt><dd>Closest principal frame</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the view</dd>
+            <dt><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></dt><dd>Iso, top or side view</dd>
+            <dt><kbd>E</kbd></dt><dd>Matrix or list of frames</dd>
+            <dt>3D view</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="pgrid">
+        <button class="btn" type="button" data-preset="appA">Small satellite<small>B3 App. A</small></button>
+        <button class="btn" type="button" data-preset="one">One product<small>one turn does it</small></button>
+        <button class="btn" type="button" data-preset="tilt">Badly tilted<small>large products</small></button>
+        <button class="btn" type="button" data-preset="swap">Other order<small>not sorted by size</small></button>
+        <button class="btn" type="button" data-preset="axi">Hidden symmetry<small>two equal moments</small></button>
+        <button class="btn" type="button" data-preset="done">Already principal<small>still 24 choices</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Inertia in the body frame <span class="unit"><span class="sym">I<sub>B</sub></span>, kg·m²</span></h2>
+      <div class="slider">
+        <label for="m1R"><span class="sym">I</span><sub class="n">11</sub></label>
+        <input type="range" id="m1R" min="5" max="120" step="0.5" aria-label="Moment 11 slider">
+        <input type="number" id="m1N" min="0.001" step="any" aria-label="Moment 11">
+      </div>
+      <div class="slider">
+        <label for="m2R"><span class="sym">I</span><sub class="n">22</sub></label>
+        <input type="range" id="m2R" min="5" max="120" step="0.5" aria-label="Moment 22 slider">
+        <input type="number" id="m2N" min="0.001" step="any" aria-label="Moment 22">
+      </div>
+      <div class="slider">
+        <label for="m3R"><span class="sym">I</span><sub class="n">33</sub></label>
+        <input type="range" id="m3R" min="5" max="120" step="0.5" aria-label="Moment 33 slider">
+        <input type="number" id="m3N" min="0.001" step="any" aria-label="Moment 33">
+      </div>
+      <div class="slider">
+        <label for="p12R"><span class="sym">I</span><sub class="n">12</sub></label>
+        <input type="range" id="p12R" min="-15" max="15" step="0.1" aria-label="Product 12 slider">
+        <input type="number" id="p12N" step="any" aria-label="Product 12">
+      </div>
+      <div class="slider">
+        <label for="p13R"><span class="sym">I</span><sub class="n">13</sub></label>
+        <input type="range" id="p13R" min="-15" max="15" step="0.1" aria-label="Product 13 slider">
+        <input type="number" id="p13N" step="any" aria-label="Product 13">
+      </div>
+      <div class="slider">
+        <label for="p23R"><span class="sym">I</span><sub class="n">23</sub></label>
+        <input type="range" id="p23R" min="-15" max="15" step="0.1" aria-label="Product 23 slider">
+        <input type="number" id="p23N" step="any" aria-label="Product 23">
+      </div>
+      <p class="note">Products are entered as positive quantities. The matrix shows them with a minus sign, as in the notes.</p>
+    </section>
+
+    <section class="group">
+      <h2>Turn the trial frame by hand <span class="unit">deg</span></h2>
+      <div class="slider">
+        <label for="j1R">about <span class="sym">t̂</span><sub class="n">1</sub></label>
+        <input type="range" id="j1R" min="-90" max="90" step="0.5" aria-label="Turn about trial axis 1 slider">
+        <input type="number" id="j1N" step="any" aria-label="Turn about trial axis 1">
+      </div>
+      <div class="slider">
+        <label for="j2R">about <span class="sym">t̂</span><sub class="n">2</sub></label>
+        <input type="range" id="j2R" min="-90" max="90" step="0.5" aria-label="Turn about trial axis 2 slider">
+        <input type="number" id="j2N" step="any" aria-label="Turn about trial axis 2">
+      </div>
+      <div class="slider">
+        <label for="j3R">about <span class="sym">t̂</span><sub class="n">3</sub></label>
+        <input type="range" id="j3R" min="-90" max="90" step="0.5" aria-label="Turn about trial axis 3 slider">
+        <input type="number" id="j3N" step="any" aria-label="Turn about trial axis 3">
+      </div>
+      <div class="row"><button class="btn" type="button" id="bestBtn">Go to the closest principal frame</button></div>
+    </section>
+
+    <section class="group">
+      <h2>Spin test</h2>
+      <div class="row"><span class="lbl">Spin about</span><div class="seg" role="group" aria-label="Axis of the spin test" id="spinSeg"><button class="btn" type="button" data-spin="1"><span class="sym">t̂</span><sub class="n">1</sub></button><button class="btn" type="button" data-spin="2"><span class="sym">t̂</span><sub class="n">2</sub></button><button class="btn" type="button" data-spin="3"><span class="sym">t̂</span><sub class="n">3</sub></button></div></div>
+      <p class="note">Shows <span class="sym"><span class="ob">ω</span></span> along that axis and the angular momentum <span class="sym">h̄</span> that goes with it.</p>
+    </section>
+
+    <section class="group">
+      <h2>Display</h2>
+      <div class="row"><span class="lbl">Frames</span><div class="seg" role="group" aria-label="Which frames to list" id="reflSeg"><button class="btn" type="button" data-refl="0">24 proper</button><button class="btn" type="button" data-refl="1">All 48</button></div></div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-chk="body"> A solid box with this inertia</label>
+        <label class="check"><input type="checkbox" data-chk="ell"> Energy ellipsoid shape</label>
+        <label class="check"><input type="checkbox" data-chk="solved"> Show the principal axes</label>
+        <label class="check"><input type="checkbox" data-chk="h"> <span>Spin test arrows</span></label>
+        <label class="check"><input type="checkbox" data-chk="labels"> Labels</label>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views">
+      <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
+        <canvas id="gl" class="view3d" aria-label="A body, its body axes and a trial frame that can be turned"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="overlay vtitle">Trial frame <span class="sym">F<sub>T</sub></span></div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="View direction"><button class="btn" type="button" data-view="iso">Iso</button><button class="btn" type="button" data-view="top">Top</button><button class="btn" type="button" data-view="side">Side</button></div>
+          <button class="btn" type="button" id="fitBtn">Fit</button>
+        </div>
+      </div>
+      <div class="pane" id="paneWrap">
+        <div class="mats" id="mats"></div>
+        <div class="overlay vtitle" id="paneTitle">The matrix</div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Second pane" id="paneSeg"><button class="btn" type="button" data-pane="mat">Matrix</button><button class="btn" type="button" data-pane="all">24 frames</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="-0.7" max="0.7" step="0.01" aria-label="Speed relative to real time">
+        <input type="number" id="speedN" step="any" aria-label="Speed, times real time" title="Type a speed, times real time"><span class="speedX" aria-hidden="true">×</span>
+      </div>
+      <button class="btn" type="button" id="stepBtn">One turn</button>
+      <span class="phase-chip" id="phaseChip">Products left</span>
+      <div class="tclock"><span id="nOut"></span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">The search</span>
+        <div class="seg" role="group" aria-label="Quantity to plot" id="histTabs">
+          <button class="btn" type="button" data-q="pro">Products</button>
+          <button class="btn" type="button" data-q="mom">Moments</button>
+        </div>
+        <span class="hlegs" id="hlegs"></span>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="The search plot"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group verdict">
+      <h2>What is happening</h2>
+      <div class="rt" id="vTitle">—</div>
+      <div class="rs" id="vSub"></div>
+      <ul class="vruns" id="vRuns"></ul>
+      <p class="vwatch" id="vWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Principal frame</dt>
+          <dd>Body axes for which every product of inertia is zero. Every rigid body has one.</dd>
+          <dt>Principal moments</dt>
+          <dd>The three moments of inertia in that frame. They are the eigenvalues of the inertia matrix.</dd>
+          <dt>Eigencolumn</dt>
+          <dd>A direction that the matrix only stretches: <span class="sym">I<sub>B</sub> v</span> = <span class="sym">λ v</span>. Here it is a principal axis written in body components.</dd>
+          <dt>Trial frame</dt>
+          <dd>The frame <span class="sym">F<sub>T</sub></span> that you turn in this app. When its products are zero, it is a principal frame.</dd>
+          <dt>Proper rotation</dt>
+          <dd>A matrix with orthonormal columns and determinant +1. With determinant −1 it is a reflection, which would turn a right-handed frame into a left-handed one.</dd>
+          <dt>Trace of a DCM</dt>
+          <dd>The sum of its diagonal entries, 1 + 2 cos φ. The closer it is to 3, the smaller the angle φ between the two frames.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Eigenvalues and eigencolumns</h2>
+      <dl class="kv">
+        <dt>Eigenvalues, smallest first</dt><dd class="v"><span id="oE"></span><span class="u">kg·m²</span></dd>
+      </dl>
+      <div class="totm" id="vecs"></div>
+      <p class="note">The columns are <span class="sym">v</span><sub class="n">1</sub>, <span class="sym">v</span><sub class="n">2</sub>, <span class="sym">v</span><sub class="n">3</sub>, in the same order. Their signs are arbitrary, and other software may choose others.</p>
+    </section>
+
+    <section class="group">
+      <h2>How close to the body frame?</h2>
+      <dl class="kv">
+        <dt>Trace of <span class="sym">C</span><sub class="n">B/T</sub> now</dt><dd><span id="oTr"></span></dd>
+        <dt>Angle now</dt><dd><span id="oAng"></span></dd>
+        <dt>Best angle among the 24</dt><dd><span id="oBA"></span></dd>
+        <dt>Two best traces</dt><dd><span id="oBest"></span></dd>
+        <dt>Products left, root sum square</dt><dd><span id="oOff"></span><span class="u">kg·m²</span></dd>
+      </dl>
+    </section>
+
+    <section class="group">
+      <h2>Checks worth running</h2>
+      <ul class="checklist" id="checks"></ul>
+    </section>
+
+    <section class="group">
+      <h2>Model</h2>
+      <div class="eqs">
+        <div><div class="lab">Principal axes</div><div class="box"><i>I<sub>B</sub> v<sub>i</sub></i> = <i>λ<sub>i</sub> v<sub>i</sub></i></div></div>
+        <div><div class="lab">Similarity transform</div><div class="box"><i>I<sub>P</sub></i> = <i>C</i><sub>B/P</sub><sup>T</sup> <i>I<sub>B</sub></i> <i>C</i><sub>B/P</sub></div></div>
+        <div><div class="lab">One turn, to remove the product <i>I<sub>ij</sub></i></div><div>tan 2<i>a</i> = 2(<i>I<sub>T</sub></i>)<sub>ij</sub> / ((<i>I<sub>T</sub></i>)<sub>ii</sub> − (<i>I<sub>T</sub></i>)<sub>jj</sub>)</div></div>
+        <p class="note" style="font-family:var(--f-ui)">Repeating such turns is Jacobi's method, one of the ways to compute eigenvalues. In MATLAB you would call <code>eig</code>. The box is the solid box that has these principal moments, not the real shape of the satellite.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const HAS3D = !!(window.THREE && THREE.OrbitControls);
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 4) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-4) return sci(x, 2);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 7));
+}
+const SYM = (s) => `<span class="sym">${s}</span>`;
+const OB = (s) => `<span class="sym"><span class="ob">${s}</span></span>`;
+const DOT = (s) => `<span class="sym"><span class="ac">${s}</span></span>`;
+const fcx = (z, d = 3) => `${fx(z.re, d)} ${z.im < 0 ? '−' : '+'} ${fx(Math.abs(z.im), d)}j`;
+const fpm = (z, d = 3) => `${fx(z.re, d)} ± ${fx(Math.abs(z.im), d)}j`;
+
+/* quaternion helpers, [w, x, y, z], active rotation body -> inertial */
+const qmul = (a, b) => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qconj = (a) => [a[0], -a[1], -a[2], -a[3]];
+const qaa = (ax, ay, az, ang) => { const s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax * s, ay * s, az * s]; };
+function qrot(q, v) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+/* =========================================================
+   Physics: principal axes, Lesson B3
+   ========================================================= */
+/* 3 x 3 matrices as arrays of rows */
+const mMul = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const mT = (A) => [0, 1, 2].map((i) => [A[0][i], A[1][i], A[2][i]]);
+const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+const fromCols = (a, b, c) => mT([a, b, c]);
+const trace = (A) => A[0][0] + A[1][1] + A[2][2];
+const det = (C) => C[0][0] * (C[1][1] * C[2][2] - C[1][2] * C[2][1]) - C[0][1] * (C[1][0] * C[2][2] - C[1][2] * C[2][0]) + C[0][2] * (C[1][0] * C[2][1] - C[1][1] * C[2][0]);
+const mul = (A, v) => A.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const ONE = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/* turn the trial frame by angle a about its own axis n (1, 2, 3): post-multiplies C_{B/T} by ROTn(a)^T */
+function turnOwn(C, n, a) {
+  const c = Math.cos(a), s = Math.sin(a), R = n === 1 ? [[1, 0, 0], [0, c, -s], [0, s, c]] : n === 2 ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+  return mMul(C, R);
+}
+/* I_T = C_{B/T}^T I_B C_{B/T} */
+const inTrial = (I, C) => mMul(mMul(mT(C), I), C);
+const offSize = (A) => Math.sqrt(2 * (A[0][1] ** 2 + A[0][2] ** 2 + A[1][2] ** 2));
+/* one turn that makes the largest product zero: about the third axis n, by tan(2a) = 2 A_ij / (A_ii - A_jj), the smaller of the two angles */
+function bestTurn(A, tol = 1e-7) {
+  const P = [[1, 2, 0], [2, 0, 1], [0, 1, 2]].map(([i, j, k]) => [Math.abs(A[i][j]), i, j, k]).sort((a, b) => b[0] - a[0])[0], [m, i, j, k] = P;
+  if (m <= tol * trace(A)) return null;
+  let a = 0.5 * Math.atan2(2 * A[i][j], A[i][i] - A[j][j]); if (a > Math.PI / 4) a -= Math.PI / 2; if (a < -Math.PI / 4) a += Math.PI / 2;
+  return { axis: k + 1, a, i, j };
+}
+/* eigenvalues (ascending) and eigencolumns, by repeating that turn; the first large entry of each column is made positive */
+function eig(I) {
+  let C = ONE(); for (let k = 0; k < 60; k++) { const t = bestTurn(inTrial(I, C), 1e-14); if (!t) break; C = turnOwn(C, t.axis, t.a); }
+  const D = inTrial(I, C), v = [0, 1, 2].map((j) => [D[j][j], col(C, j)]).sort((a, b) => a[0] - b[0]);
+  return { val: v.map((q) => q[0]), vec: v.map((q) => { const f = q[1].find((x) => Math.abs(x) > 1e-6), g = f < 0 ? -1 : 1; return q[1].map((x) => x * g); }) };
+}
+const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+/* all 48 ways to place the eigencolumns, with either sign */
+function candidates(E) {
+  const out = [];
+  ORDERS.forEach((o) => { for (let b = 0; b < 8; b++) { const s = [0, 1, 2].map((k) => (b >> k & 1 ? -1 : 1)), C = fromCols(...o.map((q, k) => E.vec[q].map((x) => x * s[k]))); out.push({ o, s, C, tr: trace(C), det: det(C) > 0 ? 1 : -1 }); } });
+  return out.sort((a, b) => b.det - a.det || b.tr - a.tr);
+}
+const angleOf = (C) => Math.acos(clamp((trace(C) - 1) / 2, -1, 1));
+/* quaternion [w, x, y, z] of a proper rotation matrix whose columns are the turned axes */
+function quatOf(C) {
+  const t = trace(C); let q;
+  if (t > 0) { const s = 2 * Math.sqrt(1 + t); q = [s / 4, (C[2][1] - C[1][2]) / s, (C[0][2] - C[2][0]) / s, (C[1][0] - C[0][1]) / s]; }
+  else { const i = C[0][0] > C[1][1] && C[0][0] > C[2][2] ? 0 : C[1][1] > C[2][2] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, s = 2 * Math.sqrt(Math.max(1e-12, 1 + C[i][i] - C[j][j] - C[k][k])); q = [(C[k][j] - C[j][k]) / s, 0, 0, 0]; q[1 + i] = s / 4; q[1 + j] = (C[j][i] + C[i][j]) / s; q[1 + k] = (C[k][i] + C[i][k]) / s; }
+  return q;
+}
+const matOf = (q) => fromCols(qrot(q, [1, 0, 0]), qrot(q, [0, 1, 0]), qrot(q, [0, 0, 1]));
+function slerp(a, b, u) {
+  let d = a.reduce((s, v, i) => s + v * b[i], 0), e = b; if (d < 0) { d = -d; e = b.map((v) => -v); }
+  if (d > 0.99999) return a.map((v, i) => v + u * (e[i] - v));
+  const w = Math.acos(d), s = Math.sin(w); return a.map((v, i) => (Math.sin((1 - u) * w) * v + Math.sin(u * w) * e[i]) / s);
+}
+
+/* =========================================================
+   State
+   ========================================================= */
+/* the products are positive quantities, as in the notes: the matrix carries the minus signs */
+const S = { m1: 30, m2: 24, m3: 14, p12: 1.2, p13: -0.6, p23: 0.8, C: ONE(), spin: 1, pane: 'mat', refl: false, speed: 1, playing: false, j1: 0, j2: 0, j3: 0,
+  show: { body: true, solved: false, ell: false, h: true, labels: true } };
+const inertia = () => [[S.m1, -S.p12, -S.p13], [-S.p12, S.m2, -S.p23], [-S.p13, -S.p23, S.m3]];
+let P = {}, move = null, stepNo = 0, jog = null;
+/* the record of the search: products and off-diagonal size after each turn */
+let REC = [];
+function derive() {
+  const I = inertia(), E = eig(I), all = candidates(E), T = inTrial(I, S.C), I0 = P.key === JSON.stringify(I) ? P : null;
+  P = { key: JSON.stringify(I), I, E, all, best: all[0], next: all[1], T, off: offSize(T), off0: I0 ? I0.off0 : offSize(I), proper: det(S.C) > 0 };
+}
+/* which candidate the trial frame sits on, if any */
+const at = () => P.all.findIndex((c) => c.C.every((r, i) => r.every((v, j) => Math.abs(v - S.C[i][j]) < 1e-4)));
+const isDiag = () => !bestTurn(P.T);
+
+/* =========================================================
+   Moves: a turn about one trial axis, or a jump to another valid frame
+   ========================================================= */
+function begin(kind, data) { jog = null; move = { kind, u: 0, from: S.C, q0: quatOf(S.C), ...data }; }
+function nextTurn() { const t = bestTurn(P.T); if (!t) return false; begin('turn', t); return true; }
+function goTo(C) { begin('go', { q1: quatOf(C), to: C }); setPlaying(false); }
+const ease = (x) => x * x * (3 - 2 * x);
+function advance(dt) {
+  if (!move) { if (!S.playing) return; if (!nextTurn()) { setPlaying(false); return; } }
+  move.u = Math.min(1, move.u + dt / (move.kind === 'turn' ? clamp(Math.abs(move.a) * R2D / 6, 0.4, 1.8) : 1.2));
+  const e = ease(move.u);
+  S.C = move.kind === 'turn' ? turnOwn(move.from, move.axis, move.a * e) : move.u >= 1 ? move.to : matOf(slerp(move.q0, quatOf(move.to), e));
+  derive(); record(stepNo + (move.kind === 'turn' ? e : 0), move.u >= 1);
+  if (move.u >= 1) { if (move.kind === 'turn') stepNo += 1; move = null; if (S.playing && !bestTurn(P.T)) setPlaying(false); }
+}
+function record(x, end) {
+  while (REC.length && REC[REC.length - 1].x > x - 1e-9) REC.pop();
+  REC.push({ x, p: [-P.T[0][1], -P.T[0][2], -P.T[1][2]], d: [P.T[0][0], P.T[1][1], P.T[2][2]], off: P.off, end }); if (REC.length > 3000) REC.shift();
+}
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+/* theme: the colors are CSS variables, read here for the canvases and the 3D materials */
+let COL = {};
+function readColors() {
+  const o = {}; ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'good', 'warn', 'bad', 'hull', 'hull-alt', 'metal', 'axis', 'accent', 'on-accent', 'run1', 'run2', 'run3', 'omega', 'hvec'].forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+/* one 3D view: renderer, camera, lights, orbit controls, and HTML labels over the canvas */
+const Y_AXIS = HAS3D ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS3D ? new THREE.Vector3() : null, tmpQ = HAS3D ? new THREE.Quaternion() : null;
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+const UNIT_CYL = HAS3D ? new THREE.CylinderGeometry(1, 1, 1, 18, 1).translate(0, 0.5, 0) : null;
+const UNIT_CONE = HAS3D ? new THREE.ConeGeometry(1, 1, 28, 1).translate(0, -0.5, 0) : null;
+function makeArrow(mat, parent) {
+  const shaft = new THREE.Mesh(UNIT_CYL, mat), head = new THREE.Mesh(UNIT_CONE, mat), g = new THREE.Group();
+  g.add(shaft, head); parent.add(g);
+  return { g, shaft, head };
+}
+function setArrow(A, from, vec, shaftR, headR, headL) {
+  const o = V3(from), v = V3(vec), len = v.length();
+  A.g.visible = len > 1e-9;
+  if (!A.g.visible) return;
+  tmpQ.setFromUnitVectors(Y_AXIS, tmpV.copy(v).divideScalar(len));
+  const hl = Math.min(headL, 0.5 * len);
+  A.shaft.quaternion.copy(tmpQ); A.shaft.position.copy(o); A.shaft.scale.set(shaftR, Math.max(len - hl, 1e-9), shaftR);
+  A.head.quaternion.copy(tmpQ); A.head.position.copy(o).add(v); A.head.scale.set(headR, hl, headR);
+}
+function makeView(canvas, host, labelHost, fov) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.62), sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  scene.add(hemi, sun, sun.target);
+  const v = { renderer, scene, cam, controls, W: 1, H: 1 };
+  v.resize = () => {
+    const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
+    v.W = Math.max(1, Math.round(r.width)); v.H = Math.max(1, Math.round(r.height));
+    renderer.setSize(v.W, v.H, false); cam.aspect = v.W / v.H; cam.updateProjectionMatrix();
+  };
+  /* look along dir at a sphere of radius rho around c; with no dir, keep the current direction */
+  v.fit = (dir, c, rho) => {
+    const d0 = dir ? V3(dir).normalize() : new THREE.Vector3().subVectors(cam.position, controls.target).normalize();
+    const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect), d = rho / Math.sin(Math.min(vf, hf) / 2);
+    controls.minDistance = d * 0.08; controls.maxDistance = d * 8;
+    controls.target.copy(V3(c)); cam.position.copy(controls.target).addScaledVector(d0, d);
+    cam.near = d * 0.01; cam.far = d * 30; cam.updateProjectionMatrix(); controls.update();
+  };
+  v.label = (html, color, cls) => {
+    const d = document.createElement('div');
+    d.className = 'vlabel' + (cls ? ' ' + cls : ''); if (color) d.style.setProperty('--c', color);
+    d.innerHTML = html; d.hidden = true; labelHost.appendChild(d); return d;
+  };
+  v.place = (lab, p, dx = 0, dy = 0) => {
+    if (!p) { lab.hidden = true; return; }
+    tmpV.set(p[0], p[1], p[2]).project(cam);
+    lab.hidden = tmpV.z > 1 || tmpV.z < -1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1;
+    if (!lab.hidden) lab.style.transform = `translate(${((tmpV.x + 1) * 0.5 * v.W + dx).toFixed(1)}px, ${((1 - tmpV.y) * 0.5 * v.H + dy).toFixed(1)}px) translate(-50%, -50%)`;
+  };
+  v.theme = () => {
+    renderer.setClearColor(new THREE.Color(COL.view), 1);
+    hemi.intensity = COL.dark ? 0.5 : 0.62; sun.intensity = COL.dark ? 0.78 : 0.68;
+    hemi.groundColor = new THREE.Color(COL.dark ? 0x30363e : 0x9098a0);
+  };
+  v.render = () => { sun.position.copy(cam.position); sun.target.position.copy(controls.target); controls.update(); renderer.render(scene, cam); };
+  new ResizeObserver(v.resize).observe(canvas); v.resize();
+  return v;
+}
+let G = null;
+function initGL() {
+  const v = makeView(el('gl'), el('viewport'), el('labels'), 28), g = { v }, M = g.M = {};
+  M.hull = new THREE.MeshPhongMaterial({ shininess: 30, transparent: true, opacity: 0.55, depthWrite: false }); M.edge = new THREE.LineBasicMaterial(); M.ell = new THREE.MeshPhongMaterial({ shininess: 40, transparent: true, opacity: 0.3, depthWrite: false });
+  ['axis', 'run1', 'run2', 'run3', 'omega', 'hvec', 'good'].forEach((k) => { M[k] = new THREE.MeshPhongMaterial({ shininess: 40 }); });
+  g.box = new THREE.Group(); v.scene.add(g.box); const geo = new THREE.BoxGeometry(1, 1, 1); g.solid = new THREE.Mesh(geo, M.hull); g.wire = new THREE.LineSegments(new THREE.EdgesGeometry(geo), M.edge); g.box.add(g.solid, g.wire);
+  g.ell = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), M.ell); g.box.add(g.ell);
+  g.pax = [0, 1, 2].map(() => makeArrow(M.good, g.box)); g.pback = [0, 1, 2].map(() => makeArrow(M.good, g.box));
+  g.b = [0, 1, 2].map(() => makeArrow(M.axis, v.scene)); g.t = [0, 1, 2].map((i) => makeArrow(M['run' + (i + 1)], v.scene)); g.w = makeArrow(M.omega, v.scene); g.h = makeArrow(M.hvec, v.scene);
+  g.lab = { b: [1, 2, 3].map((n) => v.label(SYM('b̂') + `<sub class="n">${n}</sub>`, 'var(--axis)', 'small')), t: [1, 2, 3].map((n) => v.label(SYM('t̂') + `<sub class="n">${n}</sub>`, `var(--run${n})`)), w: v.label(OB('ω'), 'var(--omega)'), h: v.label(SYM('h̄'), 'var(--hvec)') };
+  return g;
+}
+function updateDynamic() {
+  const v = G.v, sh = S.show, lab = G.lab, E = P.E, L = E.val, good = isDiag(), Cb = P.best.C, q = quatOf(Cb);
+  /* a box with these moments, lying along the principal axes */
+  const order = P.best.o.map((k) => L[k]), s = [order[1] + order[2] - order[0], order[0] + order[2] - order[1], order[0] + order[1] - order[2]].map((x) => Math.sqrt(Math.max(x, 0))), k = 1.7 / Math.max(...s, 1e-9);
+  G.box.quaternion.set(q[1], q[2], q[3], q[0]); G.solid.visible = G.wire.visible = sh.body; G.solid.scale.set(...s.map((x) => Math.max(0.04, x * k))); G.wire.scale.copy(G.solid.scale);
+  const e = order.map((x) => 1 / Math.sqrt(Math.max(x, 1e-9))), m = Math.max(...e); G.ell.visible = sh.ell; G.ell.scale.set(...e.map((x) => 1.15 * x / m));
+  for (let i = 0; i < 3; i++) {
+    const u = [0, 0, 0]; u[i] = 1; const lp = sh.solved || good ? 1.55 : 0;
+    setArrow(G.pax[i], [0, 0, 0], u.map((c) => c * lp), 0.006, 0.02, 0.06); setArrow(G.pback[i], [0, 0, 0], u.map((c) => -c * lp), 0.006, 0.006, 0.01);
+    setArrow(G.b[i], [0, 0, 0], u.map((c) => c * 1.45), 0.008, 0.028, 0.09); v.place(lab.b[i], sh.labels ? u.map((c) => c * 1.56) : null);
+    const t = col(S.C, i); setArrow(G.t[i], [0, 0, 0], t.map((c) => c * 1.3), 0.017, 0.05, 0.14); v.place(lab.t[i], sh.labels ? t.map((c) => c * 1.43) : null);
+  }
+  const w = col(S.C, S.spin - 1), h = mul(P.I, w), n = len(h) || 1, on = sh.h;
+  setArrow(G.w, [0, 0, 0], on ? w.map((c) => c * 1.75) : [0, 0, 0], 0.009, 0.04, 0.12); setArrow(G.h, [0, 0, 0], on ? h.map((c) => c * 1.75 / n) : [0, 0, 0], 0.012, 0.046, 0.13);
+  v.place(lab.w, on && sh.labels ? w.map((c) => c * 1.88) : null, 12, 0); v.place(lab.h, on && sh.labels ? h.map((c) => c * 1.88 / n) : null, -12, 0);
+}
+const VIEWS = { iso: [1, 0.55, 0.45], top: [0.0001, 0, 1], side: [1, 0.0001, 0.05] };
+function fit(which) { if (G) G.v.fit(which ? VIEWS[which] : null, [0, 0, 0], 1.95); }
+
+/* =========================================================
+   Second pane: the matrix in the trial frame, or the 24 frames
+   ========================================================= */
+const num = (x) => { const a = Math.abs(x); return a < 5e-5 ? '0' : fx(x, a >= 1000 ? 1 : a >= 100 ? 2 : a >= 10 ? 3 : 4); };
+/* off-diagonal entries are tinted by their size */
+function matHtml(A, ref) {
+  return `<span class="mx">${A.map((r, i) => r.map((v, j) => { const z = Math.abs(v) < 5e-5; return `<span class="${z ? 'z' : ''}"${i !== j && !z ? ` style="background:color-mix(in srgb, var(--bad) ${Math.round(clamp(55 * Math.abs(v) / ref, 6, 55))}%, transparent)"` : ''}>${num(v)}</span>`; }).join('')).join('')}</span>`;
+}
+const F = (s) => SYM(`F<sub>${s}</sub>`), IM = (s) => SYM(`I<sub>${s}</sub>`);
+function drawMat() {
+  const ref = Math.max(1e-9, Math.abs(S.p12), Math.abs(S.p13), Math.abs(S.p23), 0.05 * trace(P.I)), t = bestTurn(P.T), g = isDiag();
+  return `<p class="pt">Turn the trial frame ${F('T')} until the shaded products are gone (kg·m²)</p>
+    <div class="bstep"><div class="bt"><b>Body frame</b>, as given</div><div class="be">${IM('B')} = ${matHtml(P.I, ref)}</div></div>
+    <div class="bstep${g ? ' ok' : ''}"><div class="bt"><b>Trial frame</b>, ${IM('T')} = ${SYM('C')}<sub class="n">B/T</sub>ᵀ ${IM('B')} ${SYM('C')}<sub class="n">B/T</sub></div><div class="be">${IM('T')} = ${matHtml(P.T, ref)}</div><div class="bf">${g ? 'Diagonal: the trial frame is a principal frame, and these are the principal moments.' : `Largest product: ${SYM('I')}<sub class="n">${Math.min(t.i, t.j) + 1}${Math.max(t.i, t.j) + 1}</sub>. A turn of ${fx(t.a * R2D, 2)}° about ${SYM('t̂')}<sub class="n">${t.axis}</sub> makes it zero.`}</div></div>
+    <div class="bstep"><div class="bt"><b>The trial axes in body components</b>, the columns of ${SYM('C')}<sub class="n">B/T</sub></div><div class="be"><span class="mx">${S.C.map((r) => r.map((v, j) => `<span style="color:var(--run${j + 1})">${fx(v, 4)}</span>`).join('')).join('')}</span></div><div class="bf">trace ${fx(trace(S.C), 3)}, so the trial frame is ${fx(angleOf(S.C) * R2D, 2)}° away from the body frame.</div></div>`;
+}
+function drawFrames() {
+  const here = at(), L = P.all.filter((c) => S.refl || c.det > 0), name = (c) => c.o.map((q, k) => `<span>${c.s[k] < 0 ? '−' : '+'}<i>v</i><sub>${q + 1}</sub></span>`).join('');
+  return `<p class="pt">${S.refl ? 'All 48 ways to fill the columns. Half of them are reflections.' : 'The 24 proper frames, best match to the body frame first. Pick one.'} Columns of ${SYM('C')}<sub class="n">B/P</sub>, trace, angle.</p><div class="fgrid">${L.map((c) => { const k = P.all.indexOf(c); return `<button type="button" class="fr${c.det < 0 ? ' refl' : ''}${k === 0 ? ' best' : ''}" data-cand="${k}" aria-pressed="${k === here}"${c.det < 0 ? ' disabled' : ''}><span class="cols">${name(c)}</span><span class="tr">${fx(c.tr, 3)}</span><span class="an">${c.det < 0 ? 'det −1' : fx(angleOf(c.C) * R2D, 1) + '°'}</span></button>`; }).join('')}</div>`;
+}
+function drawPane() { const h = S.pane === 'mat' ? drawMat() : drawFrames(), b = el('mats'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } }
+
+/* =========================================================
+   Plot: the products against the turns made so far
+   ========================================================= */
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+/* size a canvas to its box, clear it, and return its context in CSS pixels */
+function canvas2d(cv, bg) {
+  const r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), ctx = cv.getContext('2d');
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = bg || '#fff'; ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+/* axes, grid and tick labels. log: 'x', 'y' or 'xy'; returns the maps from values to pixels */
+function drawAxes(ctx, W, H, a) {
+  const { l, r, t, b } = a.m, pw = W - l - r, ph = H - t - b, lx = /x/.test(a.log || ''), ly = /y/.test(a.log || '');
+  const fr = (v, p, q, lg) => (lg ? (Math.log10(v) - Math.log10(p)) / (Math.log10(q) - Math.log10(p)) : (v - p) / (q - p));
+  const X = (v) => l + fr(v, a.x0, a.x1, lx) * pw, Y = (v) => t + (1 - fr(v, a.y0, a.y1, ly)) * ph;
+  const decades = (p, q, n) => { const o = [], e0 = Math.ceil(Math.log10(p) - 1e-9), e1 = Math.floor(Math.log10(q) + 1e-9), k = Math.max(1, Math.ceil((e1 - e0) / n)); for (let e = e0; e <= e1; e += k) o.push(Math.pow(10, e)); return o; };
+  const p10 = (v) => { const e = Math.round(Math.log10(v)); return e >= -2 && e <= 3 ? String(+v.toPrecision(1)) : '10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const xt = a.xticks ? { v: a.xticks.map((q) => q[0]) } : lx ? { v: decades(a.x0, a.x1, pw / 60) } : ticksOf(a.x0, a.x1, pw / 80);
+  const yt = ly ? { v: decades(a.y0, a.y1, ph / 26) } : ticksOf(a.y0, a.y1, ph / 30);
+  ctx.font = MONO; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  ctx.strokeStyle = COL.rule; ctx.beginPath();
+  xt.v.forEach((v) => { const x = Math.round(X(v)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); });
+  yt.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+  ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+  xt.v.forEach((v, i) => ctx.fillText(a.xticks ? a.xticks[i][1] : lx ? p10(v) : fx(v, xt.d), X(v), t + ph + 12));
+  ctx.textAlign = 'right'; yt.v.forEach((v) => ctx.fillText(ly ? p10(v) : fx(v, yt.d), l - 6, Y(v)));
+  if (!ly && a.y0 < 0 && a.y1 > 0) { ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(l, Math.round(Y(0)) + 0.5); ctx.lineTo(l + pw, Math.round(Y(0)) + 0.5); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+  ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(a.ylab || '', 6, 9);
+  if (a.xlab) { if (a.xlabBelow) { ctx.textAlign = 'center'; ctx.fillText(a.xlab, l + pw / 2, t + ph + 28); } else ctx.fillText(a.xlab, 6, t + ph + 12); }
+  return { X, Y, l, t, pw, ph };
+}
+/* a curve from arrays; long ones are thinned to the range within each pixel column */
+function drawCurve(ctx, A, xs, ys, n, color, width, dash) {
+  if (n < 2) return;
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  if (n <= A.pw * 2) for (let i = 0; i < n; i++) { const y = A.Y(ys[i]); if (!isFinite(y)) { pen = false; continue; } if (pen) ctx.lineTo(A.X(xs[i]), y); else { ctx.moveTo(A.X(xs[i]), y); pen = true; } }
+  else {
+    let px = null, lo = 0, hi = 0, ly = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(A.X(xs[i])), y = A.Y(ys[i]);
+      if (!isFinite(y)) { if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); } px = null; pen = false; continue; }
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); } px = x; lo = hi = y; } else { if (y < lo) lo = y; if (y > hi) hi = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, lo); ctx.lineTo(px, hi); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* the readout box that follows the pointer: rows of [text, color] */
+function drawTip(ctx, A, x, rows) {
+  ctx.font = MONO; ctx.textBaseline = 'middle';
+  const bw = Math.max(...rows.map((q) => ctx.measureText(q[0]).width)) + 16, bh = rows.length * 15 + 8;
+  let bx = x + 10; if (bx + bw > A.l + A.pw) bx = x - 10 - bw;
+  const by = A.t + 4;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; rows.forEach((q, j) => { ctx.fillStyle = q[1]; ctx.fillText(q[0], bx + 8, by + 12 + j * 15); });
+}
+const plotCv = el('plot'), PL = { q: 'pro' };
+const TABS = { pro: [['p', 0, 'run1', '12'], ['p', 1, 'run2', '13'], ['p', 2, 'run3', '23']], mom: [['d', 0, 'run1', '11'], ['d', 1, 'run2', '22'], ['d', 2, 'run3', '33']] };
+function setLegend() { el('hlegs').innerHTML = TABS[PL.q].map((c) => `<span class="hleg"><span class="ln" style="--c:var(--${c[2]})"></span>${SYM(`I<sub>${c[3]}</sub>`)}</span>`).join(''); }
+function drawPlot() {
+  const { ctx, W, H } = canvas2d(plotCv, COL.panel); if (!COL.ink || W < 120 || H < 70 || !REC.length) return;
+  const T = TABS[PL.q], xm = Math.max(6, Math.ceil(REC[REC.length - 1].x)), ys = T.map((c) => REC.map((r) => r[c[0]][c[1]])), xs = REC.map((r) => r.x);
+  let mn = Infinity, mx = -Infinity; ys.forEach((a) => a.forEach((v) => { mn = Math.min(mn, v); mx = Math.max(mx, v); })); if (PL.q === 'pro') { mn = Math.min(mn, 0); mx = Math.max(mx, 0); }
+  const sp = Math.max(mx - mn, 1e-3), A = drawAxes(ctx, W, H, { m: { l: 58, r: 16, t: 20, b: 24 }, x0: 0, x1: xm, y0: mn - 0.12 * sp, y1: mx + 0.12 * sp, ylab: 'kg·m²', xlab: 'turn', xticks: Array.from({ length: xm + 1 }, (_, i) => [i, String(i)]) });
+  T.forEach((c, i) => { drawCurve(ctx, A, xs, ys[i], xs.length, COL[c[2]], 2); ctx.fillStyle = COL[c[2]]; REC.forEach((r, k) => { if (k === 0 || r.end || k === REC.length - 1) { ctx.beginPath(); ctx.arc(A.X(r.x), A.Y(ys[i][k]), 3, 0, TAU); ctx.fill(); } }); });
+}
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+const rep = () => { const L = P.E.val, t = 1e-6 * trace(P.I); return [Math.abs(L[0] - L[1]) < t, Math.abs(L[1] - L[2]) < t]; };
+function verdict() {
+  const g = isDiag(), k = at(), w = col(S.C, S.spin - 1), h = mul(P.I, w), mis = Math.acos(clamp((w[0] * h[0] + w[1] * h[1] + w[2] * h[2]) / (len(h) || 1), -1, 1)) * R2D, r = rep(), two = r[0] || r[1], real = P.E.val[0] > 0 && P.E.val[0] + P.E.val[1] >= P.E.val[2] * (1 - 1e-9);
+  const list = [runLine('omega', `Spin about ${SYM('t̂')}<sub class="n">${S.spin}</sub>.`, mis < 0.005 ? `The angular momentum lies along the same line. This axis is a principal axis.` : `The angular momentum points somewhere else, so the body could not hold this spin without a torque.`, `${fx(mis, 2)}° apart`)];
+  if (g) list.push(runLine('good', 'Principal moments', `in the order of the trial axes.`, `${num(P.T[0][0])}, ${num(P.T[1][1])}, ${num(P.T[2][2])} kg·m²`));
+  if (!real) return { t: 'No real body has this inertia matrix', s: 'One principal moment is negative, or larger than the sum of the other two. The arithmetic still works, but check the numbers.', list, watch: 'The checks below.' };
+  if (!g) return { t: stepNo || move ? 'Closing in on a principal frame' : 'The body frame is not a principal frame', s: `${IM('T')} is the same inertia, written in the trial axes. Its products show that the mass is not balanced about these axes. Each turn below picks the largest product and turns about the third axis until it is zero. That can bring back a little of the others, but the total always falls.`, list, watch: 'The products in the plot, and the angle between ω̄ and h̄.'.replace('ω̄', OB('ω')).replace('h̄', SYM('h̄')) };
+  if (k > 0) return { t: 'Also a principal frame, but not the closest', s: `The axes lie along the same three lines, with other names or directions. The matrix is just as diagonal${JSON.stringify(P.T.map((q, i) => q[i].toFixed(3))) === JSON.stringify(P.best.o.map((q) => P.E.val[q].toFixed(3))) ? '' : ', with the moments in another order'}. Its trace is ${fx(P.all[k].tr, 3)}, against ${fx(P.best.tr, 3)} for the best one.`, list, watch: 'The 24 frames pane. The best match has the trace closest to 3.' };
+  return { t: k === 0 ? 'The closest principal frame' : 'A principal frame', s: two ? `Two of the moments are equal, so any pair of axes at right angles in that plane works equally well. There are many more than 24 principal frames here.` : k === 0 ? `Every product is zero. Of the 24 frames that do this, this one is nearest to the body frame: a single turn of ${fx(angleOf(S.C) * R2D, 2)}°.` : 'Every product is zero.', list, watch: `The 24 frames pane${two ? '' : `. The next best trace is ${fx(P.next.tr, 3)}`}.` };
+}
+function updateReadouts() {
+  const T = (id, v) => { el(id).innerHTML = v; }, g = isDiag(), chip = el('phaseChip');
+  T('nOut', `turn ${stepNo}`); chip.textContent = g ? 'Principal frame' : 'Products left'; chip.dataset.p = g ? 'good' : 'warn'; showVerdict(verdict());
+  T('oE', P.E.val.map(num).join(', ')); T('oOff', num(P.off)); T('oAng', `${fx(angleOf(S.C) * R2D, 2)}°`); T('oTr', fx(trace(S.C), 4)); T('oBest', `${fx(P.best.tr, 3)} and ${fx(P.next.tr, 3)}`); T('oBA', `${fx(angleOf(P.best.C) * R2D, 2)}°`);
+  T('vecs', `<span class="mx">${[0, 1, 2].map((i) => P.E.vec.map((v) => `<span>${fx(v[i], 4)}</span>`).join('')).join('')}</span>`);
+  const C = [], L = P.E.val, raw = det(fromCols(...P.E.vec));
+  C.push([Math.abs(det(S.C) - 1) < 1e-6 ? 'ok' : 'bad', 'The trial frame is a proper rotation', `det ${SYM('C')}<sub class="n">B/T</sub> = ${fx(det(S.C), 6)}`]);
+  C.push([Math.abs(trace(P.T) - trace(P.I)) < 1e-9 * trace(P.I) ? 'ok' : 'bad', 'Turning keeps the trace', `${num(trace(P.I))} and ${num(trace(P.T))} kg·m²`]);
+  C.push([g ? 'ok' : 'na', 'Every product of inertia is zero', `largest: ${num(Math.max(Math.abs(P.T[0][1]), Math.abs(P.T[0][2]), Math.abs(P.T[1][2])))} kg·m²`]);
+  C.push([L[0] > 0 && L[0] + L[1] >= L[2] * (1 - 1e-9) ? 'ok' : 'bad', 'The moments belong to a real body', `${num(L[0])} + ${num(L[1])} ≥ ${num(L[2])}, all positive`]);
+  C.push([raw > 0 ? 'ok' : 'na', 'Eigencolumns as listed above', raw > 0 ? 'det = +1, so they happen to form a rotation' : 'det = −1: a reflection. Negate one column before using them']);
+  showChecks(C);
+}
+
+/* =========================================================
+   Rebuild pipeline
+   ========================================================= */
+/* a new inertia matrix, or a restart: the trial frame goes back to the body frame */
+function rebuild() { S.C = ONE(); move = null; jog = null; stepNo = 0; S.j1 = S.j2 = S.j3 = 0; REC = []; derive(); record(0, true); refresh(); }
+function refresh() { syncAll(); updateReadouts(); drawPane(); drawPlot(); }
+function syncAll() {
+  syncPairs(); speedShow();
+  press('#spinSeg [data-spin]', 'spin', S.spin); press('#paneSeg [data-pane]', 'pane', S.pane); press('#reflSeg [data-refl]', 'refl', S.refl ? '1' : '0'); press('#histTabs [data-q]', 'q', PL.q);
+  $$('[data-chk]').forEach((b) => { b.checked = S.show[b.dataset.chk]; }); el('paneTitle').textContent = S.pane === 'mat' ? 'The matrix' : 'The valid frames'; setLegend();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+/* playback, speed, theme, full screen */
+function setPlaying(on) {
+  S.playing = on;
+  el('playBtn').innerHTML = on ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+/* the speed slider is logarithmic; a typed speed is held to its range */
+function speedShow() { el('speedR').value = Math.log10(S.speed); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
+el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speedR').value); speedShow(); });
+el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); b.value = String(+S.speed.toPrecision(3)); speedShow(); });
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'));
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { const pr = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (pr && pr.catch) pr.catch(() => { fsBtn.hidden = true; }); });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+/* a slider and a number box for S[key]; the box may go past the slider's ends, down to min */
+const PAIRS = [];
+function pair(key, min, max, onChange) {
+  const r = el(key + 'R'), n = el(key + 'N');
+  const set = (v) => { if (!Number.isFinite(v)) { syncPairs(); return; } S[key] = clamp(v, min, max); onChange(key); };
+  r.addEventListener('input', () => set(+r.value)); n.addEventListener('change', () => set(parseFloat(n.value)));
+  PAIRS.push([r, n, key]);
+}
+function syncPairs() { PAIRS.forEach(([r, n, k]) => { r.value = S[k]; if (document.activeElement !== n || !n.matches(':focus-visible')) n.value = String(+(+S[k]).toFixed(5)); }); }
+const press = (sel, attr, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+/* the "What is happening" card: v = { t: title, s: text, list: [html], watch } */
+let lastV = '';
+function showVerdict(v) {
+  const key = JSON.stringify(v);
+  if (key === lastV) return;
+  lastV = key;
+  el('vTitle').innerHTML = v.t; el('vSub').innerHTML = v.s;
+  el('vRuns').innerHTML = (v.list || []).map((x) => `<li>${x}</li>`).join(''); el('vRuns').hidden = !(v.list || []).length;
+  el('vWatch').innerHTML = v.watch ? `<span class="lbl">Watch</span>${v.watch}` : ''; el('vWatch').hidden = !v.watch;
+}
+const runLine = (color, name, text, now) => `<span class="sw" style="--sw:var(--${color})"></span><span><span class="nm" style="--c:var(--${color})">${name}</span> ${text}${now ? `<span class="now">${now}</span>` : ''}</span>`;
+/* checks: [state 'ok' | 'bad' | 'na', text, detail] */
+function showChecks(items) { el('checks').innerHTML = items.map((it) => `<li data-s="${it[0]}"><span class="mk">${it[0] === 'ok' ? '✓' : it[0] === 'bad' ? '✕' : '·'}</span><span>${it[1]}<span class="sub">${it[2]}</span></span></li>`).join(''); }
+['m1', 'm2', 'm3'].forEach((k) => pair(k, 0.001, 1e6, rebuild)); ['p12', 'p13', 'p23'].forEach((k) => pair(k, -1e6, 1e6, rebuild));
+/* turning by hand: each slider turns the trial frame about its own axis, from where the last hand turn left it */
+[1, 2, 3].forEach((n) => pair('j' + n, -180, 180, () => {
+  setPlaying(false); move = null;
+  if (!jog || jog.n !== n) { jog = { n, C: S.C, at: jogOld[n] }; }
+  S.C = turnOwn(jog.C, n, (S['j' + n] - jog.at) * D2R); jogOld[n] = S['j' + n]; derive(); record(stepNo + 0.001, false); refresh();
+}));
+const jogOld = [0, 0, 0, 0];
+/* appA: Lesson B3, Appendix A */
+const PRESETS = {
+  appA: [30, 24, 14, 1.2, -0.6, 0.8], tilt: [40, 34, 22, 9, 4, -6], one: [50, 38, 26, 0, 8, 0], swap: [18, 42, 30, 2, 1.5, -1], axi: [28, 28, 22, 2, 4, 4], done: [30, 24, 14, 0, 0, 0],
+};
+function applyPreset(name) {
+  [S.m1, S.m2, S.m3, S.p12, S.p13, S.p23] = PRESETS[name]; S.spin = 1; jogOld.fill(0); rebuild(); setPlaying(!reduceMotion);
+}
+$$('.controls [data-preset]').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$$('#spinSeg [data-spin]').forEach((b) => b.addEventListener('click', () => { S.spin = +b.dataset.spin; refresh(); }));
+const setPane = (p) => { S.pane = p; syncAll(); drawPane(); };
+$$('#paneSeg [data-pane]').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.pane)));
+$$('#reflSeg [data-refl]').forEach((b) => b.addEventListener('click', () => { S.refl = b.dataset.refl === '1'; setPane('all'); }));
+el('mats').addEventListener('click', (e) => { const b = e.target.closest('[data-cand]'); if (b && !b.disabled) goTo(P.all[+b.dataset.cand].C); });
+el('bestBtn').addEventListener('click', () => goTo(P.best.C));
+$$('#histTabs [data-q]').forEach((b) => b.addEventListener('click', () => { PL.q = b.dataset.q; syncAll(); drawPlot(); }));
+$$('[data-chk]').forEach((b) => b.addEventListener('change', () => { S.show[b.dataset.chk] = b.checked; }));
+$$('.viewbar [data-view]').forEach((b) => b.addEventListener('click', () => fit(b.dataset.view)));
+el('fitBtn').addEventListener('click', () => fit());
+el('playBtn').addEventListener('click', () => { if (!S.playing && !move && isDiag()) { jogOld.fill(0); rebuild(); } setPlaying(!S.playing); });
+el('stepBtn').addEventListener('click', () => { setPlaying(false); if (!move) nextTurn(); });
+el('resetBtn').addEventListener('click', () => { jogOld.fill(0); rebuild(); });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); el('playBtn').click(); }
+  else if (k === 'r') el('resetBtn').click(); else if (k === 'n') el('stepBtn').click(); else if (k === 'b') el('bestBtn').click(); else if (k === 'f') fit();
+  else if (k === '0') fit('iso'); else if (k === 't') fit('top'); else if (k === 's') fit('side');
+  else if (k === 'e') setPane(S.pane === 'mat' ? 'all' : 'mat');
+});
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G) {
+    const C = (n) => new THREE.Color(COL[n]), M = G.M; G.v.theme(); M.hull.color = C('hull'); M.edge.color = C('muted'); M.ell.color = C('good');
+    ['axis', 'run1', 'run2', 'run3', 'omega', 'hvec', 'good'].forEach((k) => { M[k].color = C(k); M[k].emissive = C(k).multiplyScalar(0.25); });
+  }
+  drawPlot();
+}
+if (HAS3D) { try { G = initGL(); } catch (err) { G = null; } }
+if (!G) {
+  const d = document.createElement('div'); d.className = 'glfail';
+  d.textContent = 'The 3D view could not start. The matrices, the plot and the analysis still work.'; el('viewport').appendChild(d);
+}
+COL = readColors();
+applyPreset('appA'); applyTheme(); fit('iso');
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+let last = performance.now(), roAcc = 0, was = false;
+function frame(now) {
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  const busy = S.playing || !!move;
+  if (busy) advance(dtReal * S.speed);
+  if (G) { updateDynamic(); G.v.render(); }
+  drawPlot();
+  roAcc += dtReal; if (roAcc > 0.09 || (was && !busy)) { roAcc = 0; updateReadouts(); if (busy || was) drawPane(); }
+  was = busy; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__princ = { S, P: () => P, advance, rebuild, applyPreset, eig, candidates, det, inTrial, bestTurn, step: () => stepNo, at, setPlaying, G: () => G };
+})();
+</script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="principal-axes-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson B3 · Principal axes</div>
+      <h2 class="ovw-title" id="ovwTitle">Principal Axes Explorer</h2>
+      <div class="ovw-sub">An inertia matrix with products in it is awkward to use. Is there a better set of axes, and if there is more than one, which should you pick? Builds on Lessons B1 and B2.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>Lesson B2 ended with a full inertia matrix, products and all. Turn the axes and the numbers change, though the body does not. <b>Are there axes for which the products vanish, how do you find them, and which of the possible choices is the best?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Every rigid body has a <b>principal frame</b>, in which its inertia matrix is diagonal. The principal moments are the eigenvalues of the matrix, and the principal axes are its eigencolumns. Their order and signs are up to you, which leaves 24 valid frames. Pick the one closest to the body frame.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>find the principal moments as eigenvalues;</li><li>build the rotation matrix from the eigencolumns and check that it is a proper rotation;</li><li>choose, from the 24 valid frames, the one closest to the body frame;</li><li>say what gets simpler in a principal frame.</li></ul>
+</section>
+<section id="ov-why" data-nav="Why bother"><h3>Why it is worth the trouble</h3>
+<p>With a diagonal matrix, each component of the angular momentum depends on one rate only:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>h</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow><mi>P</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>1</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>ω</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>ω</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>ω</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>1</mn></msub><msub><mi>ω</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>2</mn></msub><msub><mi>ω</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>I</mi><mn>3</mn></msub><msub><mi>ω</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<p>So if the body spins about a principal axis, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>h</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub></math> lies along that axis too. Only then can a body keep a steady spin about a fixed body axis with no torque. Lesson B4 turns this into three short equations of motion, and the rest of Block B is written in terms of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>1</mn></msub></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>2</mn></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>3</mn></msub></math>.</p>
+</section>
+<section id="ov-find" data-nav="Find them"><h3>Finding the principal axes</h3>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>I</mi><mi>B</mi></msub><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>i</mi></msub><mo>=</mo><msub><mi>λ</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>i</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn></mrow></math></div>
+<p>The matrix is symmetric, so its three eigencolumns are at right angles and can be made unit length. They are the principal axes in body components. Use them as the columns of the DCM:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>P</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>1</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>v</mi><mn>3</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><msub><mi>I</mi><mi>P</mi></msub><mo>=</mo><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>P</mi></mrow><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>I</mi><mi>B</mi></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>P</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mn>1</mn></msub><mo>,</mo><msub><mi>λ</mi><mn>2</mn></msub><mo>,</mo><msub><mi>λ</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math></div>
+<p>This is the similarity transform of Lesson B2. In MATLAB: <code>[V, D] = eig(IB)</code>.</p>
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="A long body tilted inside its body axes. The principal axes lie along and across the body"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g transform="rotate(-24 300 100)"><rect class="box" x="190" y="72" width="220" height="56" rx="6"/><line class="lg" x1="300" y1="100" x2="452" y2="100" marker-end="url(#ah)"/><line class="lg" x1="300" y1="100" x2="300" y2="22" marker-end="url(#ah)"/></g>
+<line class="la" x1="300" y1="100" x2="460" y2="100" marker-end="url(#ah)" style="stroke:var(--muted)"/><line class="la" x1="300" y1="100" x2="300" y2="18" marker-end="url(#ah)" style="stroke:var(--muted)"/>
+<text x="474" y="105" class="sy">b̂₁</text><text x="316" y="20" class="sy">b̂₂</text><text x="452" y="40" class="sy fg">p̂₁</text><text x="246" y="28" class="sy fg">p̂₂</text><text x="300" y="182" text-anchor="middle" class="tm">The mass is balanced about the green axes, not about the gray ones.</text></svg>
+<figcaption>The products of inertia measure how far the mass is from being balanced about the axes you chose.</figcaption></figure>
+<h4>Which of them?</h4>
+<p>If <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>v</mi></math> is an eigencolumn, so is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mi>v</mi></mrow></math>, and you may put the three in any order. That gives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>6</mn><mo>×</mo><msup><mn>2</mn><mn>3</mn></msup><mo>=</mo><mn>48</mn></mrow></math> matrices. Half have determinant −1. They are reflections, not rotations, so 24 remain.</p>
+<ol><li><b>Check the determinant.</b> If it is −1, negate any one column. The signs that software returns are arbitrary, so do not copy a sign pattern from somewhere else.</li><li><b>Compare the traces.</b> The angle between the two frames follows from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>cos</mo><msub><mi>ϕ</mi><mrow><mi>B</mi><mi>/</mi><mi>P</mi></mrow></msub><mo>=</mo><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">r</mi></mrow><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>P</mi></mrow></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math>. The closer the trace is to 3, the smaller the angle.</li><li><b>Take the largest trace.</b></li></ol>
+<div class="caution"><b>Two ways to number the axes.</b> This lesson keeps the principal axes close to the body axes. Lessons on stability sort them by size instead, I₁ ≥ I₂ ≥ I₃: major, intermediate and minor. Say which one you use.</div>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen">
+<li><b>The trial frame</b><span>t̂₁, t̂₂ and t̂₃ in red, green and blue. The gray axes are the body frame, and the box has the inertia you typed in.</span></li>
+<li><b>Matrix</b><span>The same inertia in the body frame and in the trial frame. The redder a product, the larger it is.</span></li>
+<li><b>Play or One turn</b><span>Removes the largest product with one turn, then the next largest, until none is left.</span></li>
+<li><b>24 frames</b><span>All valid frames, best match first. Pick one and the trial frame turns to it.</span></li>
+<li><b>Spin test</b><span>ω̄ along one trial axis, and the h̄ that goes with it.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<ol class="steps">
+<li class="step" data-do="[data-preset=one];[data-pane=mat];[data-q=pro]"><h4>One product, one turn</h4><p>Only <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>I</mi><mn>13</mn></msub></math> is not zero here.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">About which axis do you have to turn to get rid of it?</span></p>
+<div class="watch">About axis 2, by 16.85°. One turn does it. The moments along axes 1 and 3 move apart, from 50 and 26 to 52.4 and 23.6 kg·m², and their sum stays the same. Axis 2 was a principal axis from the start.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-pane=mat];[data-q=pro]"><h4>A small satellite</h4><p>The worked example in the notes, Appendix A. All three products are small but not zero.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will three turns be enough, one for each product?</span></p>
+<div class="watch">Not quite. A turn that removes one product brings a little of another back, but less each time, so it settles after a few turns. The moments end at 30.265, 23.815 and 13.921 kg·m², which are the eigenvalues. A single turn of 12.19° would have done it all.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-pane=mat];[data-spin='1'];#resetBtn"><h4>Spin about the body axis</h4><p>Load this step, and before you press Play look at the spin test: ω̄ lies along the first axis.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Does h̄ lie along the same axis? What will happen to the angle between them as the products go away?</span></p>
+<div class="watch">It starts out 2.56° apart and closes to zero. In a principal frame the two line up, and that is when a spin about the axis needs no torque.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appA];[data-pane=all]"><h4>Choose among 24</h4><p>When the search has finished, pick a few other frames from the list.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will the matrix still be diagonal in the others? How will the traces compare?</span></p>
+<div class="watch">It is diagonal in all of them, with the same three moments, only in another order. The best trace is 2.955 and the next is 1.387, 79° away. With small products the choice is easy.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=tilt];[data-pane=all]"><h4>When the choice is not easy</h4><p>This body sits badly tilted in its body frame, with large products.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will one frame still stand out?</span></p>
+<div class="watch">Hardly. The best trace is 2.410 and the next 2.160, which means 45° against 55°. Compute all the traces here instead of trusting your eye.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=swap];[data-refl='1']"><h4>Reflections</h4><p>The list now shows all 48 matrices.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Find the rows marked det −1. Would the matrix still come out diagonal with one of those?</span></p>
+<div class="watch">It would, so the matrix alone does not warn you. But a reflection turns a right-handed frame into a left-handed one, and no turn of a spacecraft can do that. A rotation has a trace between −1 and 3. The last row here has −2.972, and the angle formula would need the inverse cosine of −1.986. Always check the determinant.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=axi];[data-pane=mat]"><h4>Hidden symmetry <span class="tag">Going further</span></h4><p>This matrix looks like any other.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">What is special about its eigenvalues, and what does that do to the choice of axes?</span></p>
+<div class="watch">Two of them are equal, 30 and 30 kg·m², so the body is axisymmetric. Only the symmetry axis is fixed. Turn the trial frame about that axis, by any angle, and no product appears.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="0"><p class="qq">You build C<sub>B/P</sub> from the eigencolumns that your software returns, and its determinant is −1. What do you do?</p><div class="opts"><button class="btn opt" type="button"><span>Change the sign of one column.</span></button><button class="btn opt" type="button"><span>Change the sign of one eigenvalue.</span></button><button class="btn opt" type="button"><span>Transpose the matrix.</span></button></div><p class="why" hidden><b class="verdict"></b>The negative of an eigencolumn is an eigencolumn too, so the matrix stays diagonal and the determinant becomes +1. A transpose has the same determinant, and the eigenvalues are the moments of inertia, which must stay positive.</p></div>
+<div class="quiz" data-ans="1"><p class="qq">With no torque on it, a satellite turns steadily about an axis fixed in its body, without any wobble. What do you know about that axis?</p><div class="opts"><button class="btn opt" type="button"><span>It is one of the body axes.</span></button><button class="btn opt" type="button"><span>It is a principal axis.</span></button><button class="btn opt" type="button"><span>It is the axis with the largest moment of inertia.</span></button></div><p class="why" hidden><b class="verdict"></b>A steady spin with no torque needs h̄ along ω̄, and that happens only about a principal axis. It could be any of the three.</p></div>
+<div class="quiz" data-ans="2"><p class="qq">You compute the principal moments of a matrix with trace 60 kg·m² and get 31, 19 and 12 kg·m². What should you think?</p><div class="opts"><button class="btn opt" type="button"><span>They are fine.</span></button><button class="btn opt" type="button"><span>They break the triangle inequality.</span></button><button class="btn opt" type="button"><span>They cannot be the eigenvalues of that matrix.</span></button></div><p class="why" hidden><b class="verdict"></b>The moments add up to 62, but a similarity transform keeps the trace. The triangle inequality holds here, 19 + 12 = 31, so that check alone would not have caught it.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>Three checks before you use the result</h4><ul><li>det C<sub>B/P</sub> = +1 and C<sub>B/P</sub>ᵀC<sub>B/P</sub> is the identity matrix.</li><li>I<sub>P</sub> is diagonal to rounding error.</li><li>I<sub>P</sub> has the same trace as I<sub>B</sub>, and its moments satisfy the triangle inequality.</li></ul>
+<h4>Common mistakes</h4><ul><li>Putting the eigencolumns in the rows. They are body components of the principal axes, so they belong in the columns of C<sub>B/P</sub>.</li><li>Reporting C<sub>P/B</sub> when C<sub>B/P</sub> was asked for.</li><li>Thinking of the principal frame as inertial. It is fixed in the body and turns with it.</li></ul>
+<h4>Reading</h4><p>Hughes pp. 93 to 95. The <a href="../spacecraft-inertia-builder/">Spacecraft Inertia Builder</a> makes the matrices this lesson starts from, and the <a href="../euler-equation-explorer/">Euler Equation Explorer</a> puts the principal frame to work.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
+</body>
+</html>
