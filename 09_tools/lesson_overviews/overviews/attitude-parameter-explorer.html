@@ -1,0 +1,112 @@
+<!-- Lessons A3 to A5 | Attitude parameters | One orientation, four ways to write it down. Read it alongside your notes for Lessons A3, A4 and A5, then work through the steps in Try this. -->
+<sec id="question" nav="The question" title="The question">
+<p>A spacecraft's <b>attitude</b> is the orientation of its body frame $\mathbf{F}_B$ relative to a reference frame $\mathbf{F}_A$. Lessons A3 to A5 write that one fact down in four ways: a direction cosine matrix (DCM), an axis and angle, a set of Euler angles, and a quaternion. <b>If they all say the same thing, why does the course need four of them?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Every attitude carries exactly three degrees of freedom. The four descriptions differ only in how many numbers they use to hold those three, and in what goes wrong with them.</div>
+<h4>After these lessons you should be able to</h4>
+<ul>
+<li>build a DCM from the geometry of two frames, map a vector's components with it, and state its properties;</li>
+<li>combine sequential rotations in the right order;</li>
+<li>convert among DCM, axis and angle, Euler angles and quaternion, and say where each conversion breaks down;</li>
+<li>rotate a vector with a quaternion, and know which direction that rotation maps;</li>
+<li>choose a parameterization for a task and defend the choice.</li>
+</ul>
+</sec>
+<sec id="dcm" nav="DCM (A3)" title="The DCM (Lesson A3)">
+<p>Write each basis vector of frame B in terms of the basis vectors of frame A. The nine coefficients are the cosines of the angles between the axes, and together they are the DCM:</p>
+$$\mathbf{F}_B = C_{B/A}\,\mathbf{F}_A, \qquad c_{ij} = \hat b_i \cdot \hat a_j = \cos\theta_{ij}$$
+<p>The same matrix maps the <i>components</i> of a fixed vector $\bar v$ from A into B:</p>
+$$v_B = C_{B/A}\, v_A$$
+<p>Row $i$ of $C_{B/A}$ holds $\hat b_i$ resolved in frame A, and column $j$ holds $\hat a_j$ resolved in frame B. Most sign and transpose errors come from mixing those two up.</p>
+<figure class="fig"><svg viewBox="0 0 600 210" role="img" aria-label="Frame B rotated by theta about the third axis from frame A, with one fixed vector v seen by both frames"><arrow/>
+<g transform="translate(150,175)"><line class="lm" x2="150" marker-end="url(#ah)" style="stroke-dasharray:none"/><line class="lm" y2="-145" marker-end="url(#ah)" style="stroke-dasharray:none"/><line class="lb" x2="128" y2="-74" marker-end="url(#ah)"/><line class="lb" x2="-74" y2="-128" marker-end="url(#ah)"/><line class="la" x2="78" y2="-140" marker-end="url(#ah)"/><path class="ln" d="M62,0 A62,62 0 0 0 53.7,-31"/><text x="68" y="-12" class="sy">θ</text><text x="158" y="5" class="sy">â₁</text><text x="8" y="-146" class="sy">â₂</text><text x="134" y="-78" class="sy fb">b̂₁</text><text x="-98" y="-126" class="sy fb">b̂₂</text><text x="86" y="-140" class="sy fa">v̄</text></g>
+<text x="370" y="70" class="tb">One vector, two sets of components</text><text x="370" y="96">The vector v̄ does not move.</text><text x="370" y="118">Only the frame we read it in changes,</text><text x="370" y="140">from the gray axes (A) to the blue (B).</text></svg>
+<figcaption>Rotating the frame about the third axis by θ gives the elementary matrix $C_3(\theta)$ of Lesson A3, Appendix A.</figcaption></figure>
+<p>A DCM is <b>proper orthonormal</b>. Its transpose is its inverse, and its determinant is $+1$ (a value of $-1$ would be a reflection):</p>
+$$C_{B/A}^T\,C_{B/A} = I, \qquad C_{A/B} = C_{B/A}^T, \qquad \det C_{B/A} = +1$$
+<p>Orthonormality places six constraints on nine numbers, which leaves <b>three independent parameters</b>.</p>
+<h4>Order matters</h4>
+<p>Sequential rotations multiply, with the first rotation on the far right: $C_{C/A} = C_{C/B}\,C_{B/A}$. Finite rotations do not commute, so swapping the order leaves the body in a different orientation. A quick guard is that the inner subscripts must match.</p>
+</sec>
+<sec id="axis" nav="Axis and angle (A4)" title="Axis and angle (Lesson A4)">
+<p><b>Euler's theorem:</b> any rotation of a rigid body can be written as one turn through an angle $\varphi_{B/A}$ about a single axis $\hat e$. That axis is the one direction with the same components in both frames, so it is the eigenvector of the DCM whose eigenvalue is 1:</p>
+$$e = C_{B/A}\,e, \qquad \cos\varphi_{B/A} = \frac{\operatorname{trace}(C_{B/A}) - 1}{2}$$
+$$e = \frac{1}{2\sin\varphi_{B/A}}\begin{bmatrix} c_{23}-c_{32}\\ c_{31}-c_{13}\\ c_{12}-c_{21}\end{bmatrix}$$
+<div class="caution"><b>Where it breaks.</b> The direct formula divides by $\sin\varphi_{B/A}$, so it fails at 0° and at 180°. At 0° there is no rotation and any axis will do. At 180° the axis is perfectly well defined, but the formula still fails. The eigenvector method still works there.</div>
+</sec>
+<sec id="euler" nav="Euler angles (A4)" title="Euler angles (Lesson A4)">
+<p>Three rotations in a row, each about one axis of the frame as it stands. This course uses the 3-1-3 sequence:</p>
+$$C_{B/A} = ROT3(\varphi)\;ROT1(\theta)\;ROT3(\psi)$$
+<p>There are twelve possible sequences, and every one has a singularity, where the first and third axes line up and only their sum (or difference) can be found. The six <b>symmetric</b> sequences, such as 3-1-3, are singular at a middle angle of 0° or 180°. The six <b>asymmetric</b> ones, such as 1-2-3, are singular at ±90°.</p>
+<div class="caution"><b>Three angles share the symbol φ.</b> $\varphi_{B/A}$ with its subscript is the principal angle about $\hat e$. Plain $\varphi$ is the third 3-1-3 angle. $ROT3(\varphi)$ uses it for whatever angle that rotation turns through. They are generally not equal.</div>
+</sec>
+<sec id="quat" nav="Quaternions (A4, A5)" title="Quaternions (Lessons A4 and A5)">
+<p>The Euler parameters store the axis and the <i>half</i> angle:</p>
+$$\varepsilon_{B/A} = e\,\sin\frac{\varphi_{B/A}}{2}, \qquad \eta = \cos\frac{\varphi_{B/A}}{2}, \qquad \varepsilon_{B/A}^T\varepsilon_{B/A} + \eta^2 = 1$$
+<p>Lesson A5 calls the same four numbers $q_0 = \eta$ and $q = \varepsilon_{B/A}$, scalar part first. There is no singularity anywhere. The price is little physical intuition, and a <b>double cover</b>: $\bar q$ and $-\bar q$ are the same attitude, so you cannot compare two attitudes by subtracting their quaternions.</p>
+$$C_{B/A} = \left(\eta^2 - \varepsilon^T\varepsilon\right) I + 2\,\varepsilon\,\varepsilon^T - 2\eta\,[\varepsilon^\times]$$
+<h4>Watch the direction of the sandwich</h4>
+<p>The quaternion rotation operator of Lesson A5 maps components from <b>B into A</b>, the opposite way to $C_{B/A}$:</p>
+$$v_A = \bar q \otimes v_B \otimes \bar q^{*} = C_{B/A}^T\, v_B$$
+<p>Quaternion products do not commute either, and conjugating one reverses the order: $(\bar p \otimes \bar q)^* = \bar q^* \otimes \bar p^*$.</p>
+</sec>
+<sec id="choose" nav="Which one to use" title="Which one should you use?">
+<div class="scroll"><table class="lo"><tr><th></th><th>Numbers</th><th>Constraints</th><th>What goes wrong</th><th>Where it is used</th></tr>
+<tr><td><b>DCM</b></td><td>9</td><td>6</td><td>Costly to store; drifts away from orthonormal when integrated</td><td>Transforming vectors</td></tr>
+<tr><td><b>Axis and angle</b></td><td>4</td><td>1</td><td>Axis undefined at zero rotation; awkward to combine</td><td>Describing one slew</td></tr>
+<tr><td><b>Euler angles</b></td><td>3</td><td>0</td><td>A singularity in every sequence</td><td>Displays, and people</td></tr>
+<tr><td><b>Quaternion</b></td><td>4</td><td>1</td><td>Sign ambiguity; hard to picture</td><td>Onboard software</td></tr></table></div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>Left panels</b><span>One panel for each description. Change any one and the other three follow.</span></li>
+<li><b>3D view</b><span>Frame A, the body axes of frame B and the axis $\hat e$. Turn on <b>Drag body</b> to set the attitude by hand.</span></li>
+<li><b>Animation</b><span>Reach the attitude through the Euler sequence, or in one rotation about $\hat e$. <b>Two full turns</b> shows the double cover.</span></li>
+<li><b>Right panels</b><span>The DCM with its checks, both ways of finding $\hat e$, the distance to the nearest singularity, and $\bar v$ mapped by the DCM and by the sandwich.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>Each <b>Load this setup</b> button closes this overview and leaves the app paused with a question. Answer it before you press Play.</p>
+<ol class="steps">
+<step title="The worked example, four ways" do="[data-preset=appB];[data-anim=euler];#resetBtn">
+<p>The 3-1-3 set ψ = 30°, θ = 45°, φ = 60° from Lesson A4, Appendix B.</p>
+<predict>The body will turn through three rotations in a row. Could one single rotation reach the same attitude? Would its angle be 30° + 45° + 60° = 135°?</predict>
+<watch>Three turns, one attitude. Now choose <b>One rotation about ê</b>: the body gets there in a single turn, and the angle in <b>Axis and angle</b> is well short of 135°, because the three axes are not aligned.</watch></step>
+<step title="Mapping a vector" do="[data-preset=rot90];[data-anim=single];#resetBtn">
+<p>Frame B is frame A turned 90° about â₃, and v̄ lies along â₁, as in Lesson A3, Appendix A.</p>
+<predict>v<sub>A</sub> is [1 0 0]<sup>T</sup>. What are its components in frame B?</predict>
+<watch>v̄ stays put while the body turns under it. Under <b>Mapping v̄</b>, v<sub>B</sub> = [0 −1 0]<sup>T</sup>: the old first axis lies along the negative of the new second axis. The last line, the quaternion sandwich, takes v<sub>B</sub> back to v<sub>A</sub>.</watch></step>
+<step title="Order matters" do="[data-preset=order];[data-anim=euler];#resetBtn">
+<p>The ghost has the same angles, multiplied in the wrong order.</p>
+<predict>Will the body and the ghost end up in the same orientation?</predict>
+<watch>They do not. <b>Wrong order lands</b>, under Euler angles, says how far apart they are. Try smaller angles: the gap closes, because very small rotations almost commute.</watch></step>
+<step title="A half turn" do="[data-preset=half];[data-anim=single];#resetBtn">
+<p>A 180° rotation about an axis halfway between â₁ and â₂.</p>
+<predict>The axis is perfectly well defined. Which of the two methods for finding ê will fail, and why?</predict>
+<watch>The direct formula fails, because its divisor 2 sin φ<sub>B/A</sub> is zero and the DCM is symmetric. The eigenvector still finds ê. The Lesson A4 quaternion formula fails at the same attitude, because its divisor 4η is zero too.</watch></step>
+<step title="Close to the singularity" do="[data-preset=nearlock];[data-anim=euler];#resetBtn">
+<p>3-1-3 with a middle angle of only 2°.</p>
+<predict>If the attitude changes by a degree or two, will ψ and φ also change by only a degree or two?</predict>
+<watch>Turn on <b>Drag body</b> and nudge the spacecraft. ψ and φ swing by large, nearly opposite amounts while the DCM and the quaternion barely change. Then choose the 1-2-3 sequence: the same attitude is nowhere near a singularity.</watch></step>
+<step title="Two quaternions, one attitude" tag="Going further" do="[data-preset=appB];[data-anim=turns];#resetBtn">
+<p>The body makes two full turns about ê. Set the plot to <b>Quaternion</b>.</p>
+<predict>After one full turn the spacecraft looks the same. Will its quaternion be back where it started?</predict>
+<watch>No. After 360° every component has changed sign, and it takes 720° to come back. Press <b>Flip the sign</b>: the spacecraft does not move.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="2"><q>You integrate all nine DCM elements for an hour and find that its rows are no longer quite unit length. What happened?</q>
+<o>The spacecraft was not a rigid body.</o><o>The DCM passed through a singularity.</o><o>Numerical error broke the six constraints, because nothing in the integration enforces them.</o><o>The rows only need unit length in frame A.</o>
+<why>Only three of the nine numbers are independent. Integrating them as nine free numbers lets small errors build up until the matrix is no longer a rotation.</why></quiz>
+<quiz ans="1"><q>You have $\bar q$ built from $\varepsilon_{B/A}$ and $\eta$. What does $\bar q \otimes v \otimes \bar q^*$ do to a vector's components?</q>
+<o>Maps them from A into B, like $C_{B/A}$.</o><o>Maps them from B into A, like $C_{B/A}^T$.</o><o>Nothing, because the conjugate cancels the quaternion.</o>
+<why>The sandwich in Lesson A5 is $Q_{A/B} = C_{B/A}^T$. To go from A into B, put the conjugate first: $\bar q^* \otimes v_A \otimes \bar q$.</why></quiz>
+<quiz ans="3"><q>Can switching from 3-1-3 to another Euler sequence get rid of the singularity?</q>
+<o>Yes, any asymmetric sequence is free of singularities.</o><o>Yes, if the angles stay positive.</o><o>No, and the singular attitude stays the same.</o><o>No, it only moves the singularity to a different attitude.</o>
+<why>All twelve sequences have one. No set of three parameters can describe every attitude without a singularity, which is why flight software carries a fourth.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Common mistakes</h4>
+<ul><li>Using $C_{B/A}$ where $C_{A/B}$ was needed.</li><li>Calling a matrix inverse routine on a DCM, when the transpose is the inverse.</li><li>Giving Euler angles without stating the sequence.</li><li>Mixing scalar-first and scalar-last quaternions. This course puts the scalar first; many software libraries put it last.</li></ul>
+<h4>Reading</h4>
+<p>Hughes §2.1 to 2.4 and Appendix B.3; Yang §3.4. Next: the <a href="../gimbal-lock-explorer/">Gimbal Lock Explorer</a> shows what the Euler-angle singularity does to real hardware.</p>
+</sec>

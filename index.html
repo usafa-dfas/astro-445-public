@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Astronautical Engineering Lesson Apps</title>
+<title>AstroEngr 445 Lesson Apps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
@@ -23,163 +23,196 @@ main { max-width: 920px; margin-inline: auto; display: grid; gap: 28px; }
 h1 { margin: 4px 0 8px; font-size: clamp(30px, 6vw, 44px); line-height: 1.05; font-weight: 700; text-wrap: balance; }
 .lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 17px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-.card { display: grid; gap: 8px; padding: 18px 20px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; color: inherit; text-decoration: none; }
+.card { display: grid; gap: 8px; align-content: start; padding: 18px 20px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; color: inherit; text-decoration: none; }
 .card:hover { border-color: var(--accent); }
 .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card .topic { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
-.card p { margin: 0; color: var(--muted); font-size: 15px; }
-.card .go { margin-top: 4px; font-weight: 600; color: var(--accent); }
-.card .eqn { font-family: var(--f-math); font-style: italic; color: var(--ink); font-size: 15px; }
+.topic { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.card h3, .start h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+.card p, .start p { margin: 0; color: var(--muted); font-size: 15px; }
+.go { margin-top: 4px; font-weight: 600; color: var(--accent); }
+.eqn { font-family: var(--f-math); font-style: italic; color: var(--ink); font-size: 15px; }
+.start { display: grid; gap: 6px; padding: 18px 22px 16px; background: var(--panel); border: 1px solid var(--rule); border-left: 5px solid var(--accent); border-radius: 8px; color: inherit; text-decoration: none; }
+.start:hover { border-color: var(--accent); }
+.start:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.block { margin: 0 0 12px; font-size: 20px; font-weight: 500; color: var(--muted); }
+.block span { font-weight: 700; color: var(--ink); margin-right: 6px; }
 footer { color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="eyebrow">Astronautical Engineering</div>
+    <div class="eyebrow">AstroEngr 445 · Spacecraft Attitude Dynamics and Control</div>
     <h1>Lesson Apps</h1>
-    <p class="lede">Interactive tools that go with lecture. Each one opens in its own page and runs in the browser, with nothing to install.</p>
+    <p class="lede">Interactive tools that go with lecture. Each one opens in its own page and runs in the browser, with nothing to install. Each one starts with an overview of its lesson and steps to try.</p>
   </header>
 
-  <section class="grid" aria-label="Lessons">
-    <!-- Add a new lesson: copy this whole <a> block, change href, topic, title and text. -->
+  <a class="start" href="guide/">
+    <span class="topic">Start here · Lesson A1</span>
+    <h2>How to use the lesson apps</h2>
+    <p>A five-minute tour of the layout, the controls, and a good way to learn from an app: read, predict, then press Play.</p>
+    <span class="go">Open the guide →</span>
+  </a>
+
+  <!-- Add a new lesson: copy an <a class="card"> block into its Block below, in lesson order, and change the href, topic, title and text. -->
+  <section aria-labelledby="block-a">
+    <h2 class="block" id="block-a"><span>Block A</span> Rotational kinematics</h2>
+    <div class="grid">
     <a class="card" href="attitude-parameter-explorer/">
-      <span class="topic">Attitude representation · Lessons 3–5</span>
-      <h2>Attitude Parameter Explorer</h2>
+      <span class="topic">Lessons A3–A5 · Attitude parameters</span>
+      <h3>Attitude Parameter Explorer</h3>
       <p>One orientation written four ways: DCM, axis and angle, Euler angles in any of the 12 sequences, and a quaternion. Set any one and the others follow, with the Euler sequence, the single rotation about ê, and the quaternion double cover animated.</p>
       <span class="eqn">C = (η² − εᵀε)I + 2εεᵀ − 2η[ε×]</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="gimbal-lock-explorer/">
-      <span class="topic">Attitude representation · Lesson 4</span>
-      <h2>Gimbal Lock Explorer</h2>
+      <span class="topic">Lessons A4 and A7 · Euler-angle singularities</span>
+      <h3>Gimbal Lock Explorer</h3>
       <p>Three nested gimbals whose angles are a set of Euler angles. Slew the payload past the singular attitude and watch the gimbal rates blow up, the motors saturate, and one direction of rotation disappear while the quaternion stays smooth.</p>
       <span class="eqn">ω = S(θ, φ) ȧ, &nbsp;det S = sin θ</span>
       <span class="go">Open →</span>
     </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="block-b">
+    <h2 class="block" id="block-b"><span>Block B</span> Satellite attitude dynamics</h2>
+    <div class="grid">
     <a class="card" href="polhode-explorer/">
-      <span class="topic">Spacecraft attitude dynamics</span>
-      <h2>Polhode Explorer</h2>
+      <span class="topic">Lessons B10–B11 · Torque-free motion</span>
+      <h3>Polhode Explorer</h3>
       <p>Torque-free rigid body in the principal-axis frame: energy and momentum ellipsoids, the animated angular velocity vector, and the polhode, beside an inertial view of a box with the same inertias turning about a fixed H. Includes inertia and spin presets.</p>
       <span class="eqn">I₁ω₁² + I₂ω₂² + I₃ω₃² = 2T</span>
       <span class="go">Open →</span>
     </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="block-c">
+    <h2 class="block" id="block-c"><span>Block C</span> Satellite attitude control, part 1</h2>
+    <div class="grid">
     <a class="card" href="attitude-sensor-tour/">
-      <span class="topic">Sensors and actuators · Lesson 22</span>
-      <h2>Attitude Sensor Tour</h2>
+      <span class="topic">Lesson C1, part 1 · Sensors</span>
+      <h3>Attitude Sensor Tour</h3>
       <p>How each attitude sensor works and what it leaves unknown: sun sensor cells, the Earth's horizon, the magnetic field around an orbit, star streaks, the Sagnac effect in fiber optic and ring laser gyros, a MEMS Coriolis gyro, and an accelerometer that reads zero in orbit.</p>
       <span class="eqn">Δt = 4AΩ/c², &nbsp;ρ = asin(R/(R + h))</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="star-tracker-explorer/">
-      <span class="topic">Sensors and actuators · Lesson 22</span>
-      <h2>Star Tracker Explorer</h2>
+      <span class="topic">Lesson C1, part 2 · Attitude determination</span>
+      <h3>Star Tracker Explorer</h3>
       <p>Wahba's problem with real stars. A star tracker measures star directions in the body frame, and Davenport's q-method turns them into the attitude, step by step: the matrix K, its eigenvalues, the residual, pointing versus roll accuracy, the Appendix A sun sensor and magnetometer, and a drifting gyro reset by star fixes.</p>
       <span class="eqn">Kq = λq, &nbsp;λ<sub>max</sub> → q̂</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="attitude-actuator-explorer/">
-      <span class="topic">Sensors and actuators · Lesson 22</span>
-      <h2>Attitude Actuator Explorer</h2>
+      <span class="topic">Lesson C1, part 3 · Actuators</span>
+      <h3>Attitude Actuator Explorer</h3>
       <p>One spacecraft makes the same slew four ways: reaction wheels, control moment gyroscopes, thrusters, and magnetic torque rods. Watch wheels saturate under a steady push, a pyramid survive a failed wheel, CMGs go singular, thrusters limit-cycle in their deadband, and torque rods stall about the field.</p>
       <span class="eqn">g = m × B, &nbsp;ḣ = −g<sub>cmd</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="spinning-top-explorer/">
-      <span class="topic">Spin stabilization · Lesson 23</span>
-      <h2>Spinning Top Explorer</h2>
+      <span class="topic">Lesson C2 · Spin stabilization</span>
+      <h3>Spinning Top Explorer</h3>
       <p>A heavy symmetric top on a fixed pivot: precession and nutation from the two constants of motion, with the apex trace, turning points, and the Appendix A toy gyroscope.</p>
       <span class="eqn">a = I<sub>a</sub>²ω<sub>3₀</sub>² / 2I<sub>t</sub>mgl</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="misaligned-burn-simulator/">
-      <span class="topic">Spin stabilization · Lesson 24</span>
-      <h2>Misaligned Burn Simulator</h2>
+      <span class="topic">Lesson C3 · Spin stabilization</span>
+      <h3>Misaligned Burn Simulator</h3>
       <p>A spin-stabilized upper stage fires with a misaligned engine: bounded transverse rates, the epicycloid of the spin axis with its rolling circles, impulse and pulse torques, and what happens with no spin.</p>
       <span class="eqn">Ω = ω<sub>3₀</sub>(I<sub>t</sub> − I<sub>a</sub>)/I<sub>t</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="nutation-damping-explorer/">
-      <span class="topic">Spin stabilization · Lesson 25</span>
-      <h2>Nutation Damping Explorer</h2>
+      <span class="topic">Lesson C4 · Spin stabilization</span>
+      <h3>Nutation Damping Explorer</h3>
       <p>The same stage run three ways at once: no damper, the lesson's −bω torque, and Appendix B's rotor damper. Damping turns the epicycloid into a cone; the two damper models agree for an oblate stage, and only the internal one tumbles a prolate stage into a flat spin.</p>
       <span class="eqn">2T = h²(sin²θ/I<sub>t</sub> + cos²θ/I<sub>a</sub>)</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="gyrostat-explorer/">
-      <span class="topic">Multispin vehicles · Lesson 26</span>
-      <h2>Gyrostat Explorer</h2>
+      <span class="topic">Lesson C5 · Multispin vehicles</span>
+      <h3>Gyrostat Explorer</h3>
       <p>A platform with a momentum wheel, run with three wheel momenta side by side. Watch the wheel lift an intermediate-axis spin out of the unstable band, see a damper separate two designs with identical rigid poles, and hold a still platform with momentum bias.</p>
       <span class="eqn">I<sub>a</sub>′ = I<sub>a</sub> + h<sub>s</sub>/ω<sub>a</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="momentum-precession-explorer/">
-      <span class="topic">Multispin vehicles · Lesson 27</span>
-      <h2>Momentum Precession Explorer</h2>
+      <span class="topic">Lesson C6 · Multispin vehicles</span>
+      <h3>Momentum Precession Explorer</h3>
       <p>A steady torque acts on a platform held steady by a spinning wheel. How far and how fast does its pointing move, and how big must the wheel be? Fly three wheels against a requirement, watch the cycloid of precession and nutation, read the smallest wheel off a sizing chart, and compare outside and internal damping.</p>
       <span class="eqn">c/h<sub>s</sub>, &nbsp;cI<sub>t</sub>/h<sub>s</sub>², &nbsp;h<sub>s</sub>/I<sub>t</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="gravity-gradient-explorer/">
-      <span class="topic">Gravity gradient · Lessons 28–29</span>
-      <h2>Gravity-Gradient Explorer</h2>
-      <p>Gravity pulls harder on the near end of a long satellite. Which way must it fly to stay pointed at the Earth? Fly three satellites in the orbit frame, size the torque from the Lesson 28 appendix, and place them on the stability map: option A against option B, and gyroscopic stability that damping destroys.</p>
+      <span class="topic">Lessons C7–C8 · Gravity gradient</span>
+      <h3>Gravity-Gradient Explorer</h3>
+      <p>Gravity pulls harder on the near end of a long satellite. Which way must it fly to stay pointed at the Earth? Fly three satellites in the orbit frame, size the torque from the Lesson C7 appendix, and place them on the stability map: option A against option B, and gyroscopic stability that damping destroys.</p>
       <span class="eqn">g = 3ω<sub>c</sub>² c<sup>×</sup>Ic, &nbsp;I<sub>p</sub> &gt; I<sub>r</sub> &gt; I<sub>y</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="libration-capture-explorer/">
-      <span class="topic">Gravity gradient · Lesson 30</span>
-      <h2>Libration Capture Explorer</h2>
+      <span class="topic">Lesson C9 · Gravity gradient</span>
+      <h3>Libration Capture Explorer</h3>
       <p>A gravity-gradient satellite swings like a pendulum and never stops on its own. Follow large swings and tumbles on the phase plane, add a damper and watch the swing decay, and see a tumbling satellite captured the right way up or upside down.</p>
       <span class="eqn">θ̈ + 2ζω<sub>l</sub>θ̇ + (ω<sub>l</sub>²/2) sin 2θ = 0</span>
       <span class="go">Open →</span>
     </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="block-d">
+    <h2 class="block" id="block-d"><span>Block D</span> Satellite attitude control, part 2</h2>
+    <div class="grid">
     <a class="card" href="reaction-wheel-dynamics-explorer/">
-      <span class="topic">Active control · Lesson 33</span>
-      <h2>Reaction Wheel Dynamics Explorer</h2>
+      <span class="topic">Lesson D2 · Active control</span>
+      <h3>Reaction Wheel Dynamics Explorer</h3>
       <p>The plant model for an Earth-pointing satellite with three reaction wheels. See every term of the torque balance, watch roll-wheel momentum migrate to the yaw wheel, fill the wheels to saturation and dump them, and catch the classic simulation mistakes by their symptoms.</p>
       <span class="eqn">I<sub>T</sub>ω̇ = … − ω<sub>B</sub> × (I<sub>T</sub>ω<sub>B</sub> + h<sub>w</sub>) + g<sub>c</sub> …, &nbsp;ḣ<sub>w</sub> = −g<sub>c</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="linearization-explorer/">
-      <span class="topic">Active control · Lesson 34</span>
-      <h2>Linearization Explorer</h2>
+      <span class="topic">Lesson D3 · Active control</span>
+      <h3>Linearization Explorer</h3>
       <p>How good is the linear model? Fly the nonlinear satellite beside its linear shadow, read the nine-state A matrix and its pitch / roll–yaw split, and name every eigenvalue: pitch libration, wheel nutation and the orbit-rate mode.</p>
       <span class="eqn">ẋ = Ax + Bu, &nbsp;A = ∂f/∂x at ω = 0, q = [1 0 0 0], h = h<sub>nom</sub></span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-design-explorer/">
-      <span class="topic">Active control · Lesson 35</span>
-      <h2>LQR Design Explorer</h2>
+      <span class="topic">Lesson D4 · Active control</span>
+      <h3>LQR Design Explorer</h3>
       <p>What do Q and R do? Design three pitch controllers by Bryson's rule or by hand, see the gain come out of the Riccati equation, follow the poles as the weights change, and watch the response cost exactly x₀ᵀPx₀.</p>
       <span class="eqn">J = ∫(xᵀQx + uᵀRu) dt, &nbsp;K = R⁻¹BᵀP</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="lqr-tuning-lab/">
-      <span class="topic">Active control · Lesson 36</span>
-      <h2>LQR Tuning Lab</h2>
+      <span class="topic">Lesson D5 · Active control</span>
+      <h3>LQR Tuning Lab</h3>
       <p>Can you tune an LQR that meets all four requirements on the real satellite? Three designs slew 30° and hold against a disturbance with a torque-limited wheel, scored PASS or FAIL, with integral action, windup, momentum weighting and the error quaternion.</p>
       <span class="eqn">u = sat(−K[z, δq, ω]), &nbsp;ż = δq</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="thruster-phase-plane/">
-      <span class="topic">Nonlinear control · Lesson 38</span>
-      <h2>Thruster Phase Plane Explorer</h2>
+      <span class="topic">Lesson D7 · Nonlinear control</span>
+      <h3>Thruster Phase Plane Explorer</h3>
       <p>Can an on-off thruster stop a tumble? Detumble three satellites with P or PD switching laws on the phase plane, watch P conserve energy while PD captures the satellite on its switching line, trade the slope of the line against its sliding region, and race PD against a coast-then-brake parabolic law.</p>
       <span class="eqn">u = T sgn(−k<sub>p</sub>θ − k<sub>d</sub>θ̇), &nbsp;θ̇ = −λθ</span>
       <span class="go">Open →</span>
     </a>
     <a class="card" href="limit-cycle-explorer/">
-      <span class="topic">Nonlinear control · Lessons 39–40</span>
-      <h2>Limit Cycle &amp; Deadband Explorer</h2>
+      <span class="topic">Lessons D8–D9 · Nonlinear control</span>
+      <h3>Limit Cycle &amp; Deadband Explorer</h3>
       <p>Why does a thruster delay make an on-off controller fire for ever? Predict the limit cycle with describing functions and the gain margin, compare it with the simulation, then size a deadband that removes it.</p>
       <span class="eqn">N(A) = 4T/πA = g.m., &nbsp;d &gt; 2T/(π g.m.)</span>
       <span class="go">Open →</span>
     </a>
+    </div>
   </section>
 
-  <footer>More lessons will be added here during the term.</footer>
+  <footer>Lessons without an app yet will be added.</footer>
 </main>
 </body>
 </html>

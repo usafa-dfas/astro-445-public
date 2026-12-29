@@ -23,7 +23,8 @@ A private sibling repo, `../astro-445-instructor-only`, holds solutions, quizzes
 | `04_homework-and-skills-review/` | `HW12/HW12.pdf`, `SR01/SR01.pdf` |
 | `06_project-guidance/` | `SatSim/`, `FinalProject/`: handouts and the starter Simulink files |
 | `07_lesson-apps/` | README linking to the apps. The apps themselves stay in their own folders at the repo root |
-| `09_tools/` | `check_public.py`, the leak check |
+| `09_tools/` | `check_public.py`, the leak check, and `lesson_overviews/`, which builds the overview in each app |
+| `guide/` | "How to use the lesson apps": the tutorial page, also the hands-on part of Lesson A1 |
 | `index.html`, `<app-name>/` | The lesson apps and their menu. **Never move or rename these**: students use their web addresses |
 
 The instructor-only repo mirrors these folders by number and uses the same item IDs. Keep IDs stable. Lesson and homework IDs use the syllabus's own numbers. From Lesson 22 on, a homework's number is not its lesson's number (Homework 21 is assigned on Lesson 22). There is no 05 (no labs) or 08 (no data sets).
@@ -83,6 +84,8 @@ Interactive lecture apps for AstroEngr 445 (spacecraft attitude dynamics). There
 
 ## Running the apps
 
+Lesson labels in the apps, the menu and the guide use the Spring 2027 designators: a block letter and the lesson within the block (C5 is Lesson 26 of the 41).
+
 Open the file in a browser, or serve the repo root to test relative links: `python3 -m http.server 8000` and visit `http://localhost:8000/`. Apps need internet access, because Three.js and fonts come from CDNs.
 
 To check something by hand, use the debug handle each app exposes in the console: `window.__att`, `window.__gimbal`, `window.__polhode`, `window.__sens`, `window.__star`, `window.__act`, `window.__top`, `window.__burn`, `window.__damp`, `window.__gyro`, `window.__prec`, `window.__gg`, `window.__lib`, `window.__rw`, `window.__lin`, `window.__lqr`, `window.__tune`, `window.__phase`, `window.__lc`. Depending on the app, it holds the state object `S`, the integrator state `Y`, `rebuild`, `applyPreset`, `advance`, analysis results, and history buffers. Use it to drive the sim and check invariants, for example from Playwright, which has Chromium preinstalled here. If the CDNs are blocked in a cloud container, `registry.npmjs.org` may still be reachable: fetch `three-0.147.0.tgz` and answer the jsDelivr URLs from it with `page.route`.
@@ -90,8 +93,19 @@ To check something by hand, use the debug handle each app exposes in the console
 ## Adding a lesson app
 
 1. Create `<name>/index.html`.
-2. Copy an `<a class="card">` block in the root `index.html` and update its href, topic, title, description and `.eqn` line.
-3. Add the app to the table in `07_lesson-apps/README.md` and to the list above.
+2. Write `09_tools/lesson_overviews/overviews/<name>.html` and run `build.py`. Add an `O` row to the app's Shortcuts list.
+3. Copy an `<a class="card">` block into its Block in the root `index.html` and update its href, topic, title, description and `.eqn` line.
+4. Add the app to the table in `07_lesson-apps/README.md` and to the list above.
+
+## Lesson overviews
+
+Every app opens with a lesson overview that follows the lesson notes: the question and big idea, the ideas and equations, what is on the screen, steps to try (predict, then watch), and a short self-check.
+
+- The text is in `09_tools/lesson_overviews/overviews/<app-name>.html`. The shared code is in `lesson.css` and `lesson.js` beside it. `build.py` puts all three into each app between `<lesson:...>` markers. Never edit between the markers. Edit the source, run `python3 09_tools/lesson_overviews/build.py` (it needs pandoc), and commit the result. `build.py --check` reports apps that are out of date.
+- Step actions name controls by id or CSS selector, so renaming a preset or an input can break a step. After changing controls, load each step and look at the console: a step that finds nothing prints a warning.
+- Check every number in a step against the running app, and compare the self-check questions with the graded work in the private repo before publishing. No homework, quiz or exam problem may appear, even reworded.
+- `?step=2` opens an app at step 2, paused. `?overview=0` skips the overview. The `O` key is reserved for it in every app, so apps must not use `O`.
+- `guide/index.html` is edited by hand. Its screenshots, `layout-light.webp` and `layout-dark.webp`, show the Gyrostat Explorer at 1600 × 950.
 
 ## Shared app architecture
 
@@ -103,5 +117,5 @@ The apps were written to one template. When you add or change an app, follow the
 - **Integration:** fixed-step RK4 (`deriv`, `rk4`). `advance(dt)` substeps with a step size picked in `rebuild()` from the system's rates. The Attitude Actuator Explorer instead keeps one state object per lane (`__act.lanes()`), and each lane steps at its own size (`laneStep`) up to the next history sample. The trails are ring buffers (`TRAIL_MAX`). The time history goes to preallocated `Float32Array` buffers (`HCAP`) at a sampling interval of its own.
 - **Analytic side:** each app computes closed-form results next to the numerical sim: polhode classification and period via elliptic K, top turning points and nutation period, burn epicycloid and cones. These drive the readouts, regime cards and reference lines. Keep them consistent with the dynamics in `deriv`.
 - **Render loop:** `frame()` via `requestAnimationFrame`. Each frame it advances by real dt × `S.speed`, updates the 3D scene, and redraws the 2D canvas plot. The readouts update at about 10 Hz.
-- **Robustness:** `initGL()` runs in a try/catch. On failure `G = null` and a `.glfail` message appears, and the plots and analysis must still work. Guard 3D code with `if (G)` (or `HAS3D`). The apps respect `prefers-reduced-motion` and coarse pointers, and support fullscreen and keyboard shortcuts (space play/pause, r reset, f fit, 0/t/s views, o ortho).
+- **Robustness:** `initGL()` runs in a try/catch. On failure `G = null` and a `.glfail` message appears, and the plots and analysis must still work. Guard 3D code with `if (G)` (or `HAS3D`). The apps respect `prefers-reduced-motion` and coarse pointers, and support fullscreen and keyboard shortcuts (space play/pause, r reset, f fit, 0/t/s views, o lesson overview).
 - **Number formatting:** shared helpers `fx`, `fs`, `sci`, `fg` use a true minus sign `−` and superscript exponents. Use them rather than `toFixed` in readouts.

@@ -1,0 +1,50 @@
+<!-- Lesson D7 | Nonlinear control (1) | A thruster is either on or off. How do you use one to stop a tumble? -->
+<sec id="question" nav="The question" title="The question">
+<p>The LQR lessons assumed smooth torques of any size and small errors. Right after deployment a satellite may be tumbling, far outside any linear model, and the only actuators strong enough to stop it may be thrusters, which are either <b>on or off</b>. <b>When should each thruster fire to bring the satellite to rest at the right attitude?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>On the phase plane, a firing thruster moves the satellite along a <b>parabola</b>. The control law only decides which family of parabolas it rides, by drawing a <b>switching line</b>. If the line ignores the rate, the satellite swings forever. If it tilts to include the rate, the satellite is caught and slides in to rest.</div>
+<h4>After this lesson you should be able to</h4><ul><li>draw phase-plane trajectories with the thruster on and off;</li><li>explain why proportional on-off control cannot stop a tumble and why adding the rate can;</li><li>choose the slope of the switching line.</li></ul>
+</sec>
+<sec id="thruster" nav="On-off thrusters" title="On-off thrusters">
+<p>The ideal thruster pair is a <b>relay</b>. It gives full torque $T$ in the direction the controller asks for, however little it asks:</p>
+$$u(t) = T\,\mathrm{sgn}\,u^*(t) = \begin{cases}+T & u^* > 0\\ -T & u^* < 0\end{cases}$$
+<p>A relay is nonlinear, so root locus, Bode plots and LQR no longer apply directly. The phase plane does, because it does not linearize anything. It works for any second-order system, and the pitch axis is one:</p>
+$$\ddot\theta_2 + 3\omega_c^2k_2\sin\theta_2\cos\theta_2 = \frac{u}{I_p}$$
+<p>Even a small thruster gives an acceleration $\alpha = T/I_p$ about a hundred times larger than gravity gradient. Near the origin, drop the gravity-gradient term, and the trajectories become parabolas:</p>
+$$\dot\theta_2^2 = \pm2\alpha\,\theta_2 + \text{constant}$$
+<p>They open to the right under $+T$ and to the left under $-T$.</p>
+</sec>
+<sec id="laws" nav="Two switching laws" title="Two switching laws">
+<figure class="fig"><svg viewBox="0 0 600 235" role="img" aria-label="Left, proportional control: a vertical switching line and a closed orbit. Right, proportional plus derivative control: a tilted switching line that catches the trajectory, which slides to the origin"><arrow/>
+<g transform="translate(145,105)"><line class="lm" x1="-120" x2="120" marker-end="url(#ah)"/><line class="lv" y1="-95" y2="95" style="stroke-width:3"/><path class="lb" d="M0,-70 C60,-62 85,-25 85,0 S60,62 0,70 C-60,62 -85,25 -85,0 S-60,-62 0,-70"/><path class="lb" d="M84,-6 L85,6" marker-end="url(#ah)"/><circle class="fi" cy="-70" r="4"/><text x="0" y="122" text-anchor="middle" class="tb">P only: swings forever</text><text x="112" y="18" class="sy">θ₂</text><text x="8" y="-88" class="fv">switching line</text></g>
+<g transform="translate(445,105)"><line class="lm" x1="-120" x2="125" marker-end="url(#ah)"/><line class="lm" y1="95" y2="-95" marker-end="url(#ah)"/><line class="lv" x1="-62" y1="-93" x2="62" y2="93" style="stroke-width:3"/><path class="lb" d="M0,-70 C60,-62 85,-25 85,0 C85,22 72,42 40,60"/><path class="lg" d="M40,60 L6,9" marker-end="url(#ah)" style="stroke-width:4"/><circle class="fi" cy="-70" r="4"/><text x="0" y="122" text-anchor="middle" class="tb">PD: caught, then slides in</text><text x="116" y="18" class="sy">θ₂</text><text x="8" y="-88" class="sy">θ̇₂</text><text x="58" y="66" class="fg">slide</text></g></svg></figure>
+<h4>Proportional only</h4>
+<p>With $u^* = -k_p\theta_2$ only the sign of $\theta_2$ matters, so the switching line is the vertical axis. The thruster never looks at the rate. The satellite arrives at $\theta_2 = 0$ at full speed and shoots past, and the quantity</p>
+$$E = \tfrac12\dot\theta_2^2 + \alpha|\theta_2|$$
+<p>stays exactly constant. The tumble becomes a large, permanent oscillation.</p>
+<h4>Proportional plus derivative</h4>
+<p>With $u^* = -k_p\theta_2 - k_d\dot\theta_2$, the switching line tilts:</p>
+$$\dot\theta_2 = -\lambda\,\theta_2, \qquad \lambda \equiv \frac{k_p}{k_d}$$
+<p>Only the ratio $\lambda$ matters. The thruster now reverses early, removes energy, and catches the satellite on the line. On the line, the motion is first order, $\theta_2(t) = \theta_2(0)\,e^{-\lambda t}$, with a time constant $k_d/k_p$. The thruster torque does not appear in it.</p>
+</sec>
+<sec id="sliding" nav="Choosing the slope" title="Choosing the slope">
+<p>To stay on the line the satellite needs $\ddot\theta_2 = -\lambda\dot\theta_2$, and the thruster can supply at most $\alpha$. So sliding is possible only where</p>
+$$|\dot\theta_2| < \frac{\alpha}{\lambda}, \qquad |\theta_2| < \frac{\alpha}{\lambda^2}$$
+<p>A steeper line slides faster but has a shorter sliding segment, so the satellite can miss it and overshoot. The best slope is the one that reaches the line near the end of its sliding segment.</p>
+<p>While it slides, the thruster switches back and forth as fast as it can. This is called <b>chattering</b>. A real thruster cannot switch infinitely fast, and Lesson D8 shows what happens then.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>Phase plane</b><span>Trajectories for thruster off, +T and −T, each run's path, and its switching line with the sliding segment marked.</span></li><li><b>Slope trade pane</b><span>Time to settle against λ.</span></li><li><b>log |θ| tab</b><span>A slide shows as a straight line with slope −λ.</span></li><li><b>Energy E and Firing time tabs</b><span>What the law removes, and what it costs.</span></li></ul></sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>The satellite of Appendix A has T = 0.002 N·m and I<sub>p</sub> = 20 kg·m², so α = 10<sup>−4</sup> rad/s². It starts at 0° pitching at 0.5 degrees per second.</p>
+<ol class="steps">
+<step title="Is it tumbling?" do="[data-preset=tumble];[data-pane=phase]"><p>Thrusters off, starting at 0.06, 0.075 and 0.09 degrees per second.</p><predict>The separatrix rate of Lesson C9 is 0.076 degrees per second here. Which runs will tumble?</predict><watch>Only the third. Then remember that the next example starts more than six times faster than this boundary.</watch></step>
+<step title="P against PD" do="[data-preset=appA];[data-q=th];[data-zoom=fit]"><p>The same thruster under a proportional law, under a PD law with λ = 0.02 per second, and switched off.</p><predict>The proportional law always pushes toward zero. Will it bring the satellite to rest?</predict><watch>No. It swings between about ±21.8° forever, and the <b>Energy E</b> tab shows E constant. PD swings out once, meets its line, and slides in.</watch></step>
+<step title="Only the ratio" do="[data-preset=ratio];[data-q=th]"><p>PD gains of (0.1, 5), (1, 50) and (10, 500).</p><predict>The third design has gains 100 times larger than the first. How much faster will it be?</predict><watch>Not at all. The three curves lie on top of one another, because the relay only sees the sign of u*, and that depends only on k<sub>p</sub>/k<sub>d</sub>.</watch></step>
+<step title="Gentle or steep?" do="[data-preset=lamA];[data-q=log]"><p>Slopes of 0.01, 0.02 and 0.05 per second.</p><predict>The steepest line has the shortest time constant. Will it also settle first?</predict><watch>It does here, in 324 s against 386 and 643 s, but by less than you might expect, because it overshoots to −5.9° before it is caught.</watch></step>
+<step title="Too steep" do="[data-preset=lamB];[data-q=log];[data-pane=trade]"><p>Now 0.02, 0.05 and 0.1 per second.</p><predict>Will 0.1 beat 0.05?</predict><watch>No. It overshoots to −12.9° and takes 469 s. Its sliding segment is only 0.6° long, so it misses. The Slope trade pane shows the best value in between.</watch></step>
+<step title="Beyond a straight line" do="[data-preset=optimal];[data-q=on]" tag="Going further"><p>A straight switching line against curved ones that follow the braking parabola.</p><predict>The time-optimal law gets there first. Will it also use the least propellant?</predict><watch>No. It fires all the way. A law that coasts for part of the time takes longer but fires for less time.</watch></step>
+</ol></sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="0"><q>You double both $k_p$ and $k_d$. What happens to the motion?</q><o>Nothing: the switching line is the same.</o><o>It settles twice as fast.</o><o>The thruster pushes twice as hard.</o><o>The overshoot doubles.</o><why>Only $\lambda = k_p/k_d$ sets the line, and the thrust is always $\pm T$.</why></quiz>
+<quiz ans="2"><q>Once the satellite is sliding on the line, what sets how fast it approaches zero?</q><o>The thruster torque.</o><o>The inertia.</o><o>The slope of the switching line.</o><why>On the line, $\dot\theta_2 = -\lambda\theta_2$. The torque and the inertia only decide how much of the line can hold the satellite.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><p>There is no assigned reading for this lesson. The phase plane was introduced in Lesson C9: see the <a href="../libration-capture-explorer/">Libration Capture Explorer</a>. Next: the <a href="../limit-cycle-explorer/">Limit Cycle Explorer</a> gives the thruster a small delay.</p></sec>

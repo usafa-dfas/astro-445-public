@@ -1,0 +1,47 @@
+<!-- Lesson C2 | Spin stabilization (1) | Gravity tries to tip a spinning top over. Why does it drift sideways instead? The first of three lessons on using spin to resist disturbance torques. -->
+<sec id="question" nav="The question" title="The question">
+<p>Until now, no torque has acted on the spacecraft. Real ones are pushed all the time, by the gravity gradient, magnetic fields, air drag, sunlight, micrometeoroids and thrusters that are slightly out of line. One way to resist them is <b>passive</b>: spin the spacecraft. The cleanest example is a toy, a top spinning on its tip under gravity.</p>
+<p><b>Why does a spinning top not simply fall over, and how fast must it spin?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Spin turns a torque that would topple the body into a slow sideways drift of its axis, called <b>precession</b>, with a small nod on top, called <b>nutation</b>. The faster the spin, the slower the drift and the smaller the nod.</div>
+<h4>After this lesson you should be able to</h4><ul><li>write the two constants of motion of a top and explain why each one is constant;</li><li>use them to find the precession rate and the range of the nod;</li><li>predict how spin rate changes the motion;</li><li>use the right moment of inertia.</li></ul>
+</sec>
+<sec id="setup" nav="The setup" title="The setup">
+<figure class="fig"><svg viewBox="0 0 600 215" role="img" aria-label="A top leaning at theta from the vertical, with weight mg acting at a distance l up the axle from the pivot"><arrow/>
+<g transform="translate(170,185)"><line class="lm" x1="-90" x2="150"/><line class="lm" y2="-165" marker-end="url(#ah)" style="stroke-dasharray:none"/><text x="8" y="-154" class="sy">Ẑ</text><line class="ln" x2="92" y2="-159" marker-end="url(#ah)"/><text x="100" y="-150" class="sy">p̂₃</text><ellipse class="soft" cx="55" cy="-95" rx="52" ry="14" transform="rotate(30 55 -95)"/><circle class="fi" cx="55" cy="-95" r="4"/><line class="lr" x1="55" y1="-95" x2="55" y2="-30" marker-end="url(#ah)"/><text x="62" y="-36" class="fr">mg</text><path class="ln" d="M0,-52 A52,52 0 0 1 26,-45"/><text x="7" y="-60" class="sy">θ</text><text x="6" y="-20" class="sy">l</text><circle class="fi" r="5"/><text x="-52" y="18" class="tm">pivot</text></g>
+<text x="350" y="60" class="tb">3-1-3 Euler angles</text><text x="350" y="86">ψ: precession about the vertical Ẑ</text><text x="350" y="108">θ: nutation, the lean from vertical</text><text x="350" y="130">φ: spin about the top's own axis p̂₃</text></svg></figure>
+<p>Take moments about the <b>pivot</b>. The unknown force at the tip passes through it and drops out, which leaves only gravity:</p>
+$$\bar g_c = l\,\hat p_3 \times (-mg\hat Z)$$
+<p>This torque is always horizontal and always perpendicular to $\hat p_3$. Those two facts give the lesson its constants.</p>
+<div class="caution"><b>Which moment of inertia?</b> The one about the pivot. The axial value does not change, but the transverse one does, by the parallel axis theorem of Lesson B2: $I_t = I_{t,cm} + ml^2$. For a small disk it can be many times larger, and nothing in the answer warns you if you use the wrong one.</div>
+</sec>
+<sec id="constants" nav="Constants of motion" title="Two constants, two rates">
+<p>No torque about $\hat p_3$ means that the spin rate $\omega_3 = \omega_{3_0}$ stays constant. No torque about $\hat Z$ means that the vertical angular momentum stays constant. Gravity does no net work beyond changing the height, so the total energy is constant too:</p>
+$$h_{\hat Z} = I_t\,\dot\psi\sin^2\theta + I_a\,\omega_{3_0}\cos\theta$$
+$$E = \tfrac12 I_t\left(\dot\theta^2 + \dot\psi^2\sin^2\theta\right) + \tfrac12 I_a\,\omega_{3_0}^2 + mgl\cos\theta$$
+<p>Solve the first for the precession rate and put it into the second for the nutation rate. For a top released from rest at $\theta_0$, so that $\dot\psi(0) = \dot\theta(0) = 0$:</p>
+$$\dot\psi = \left(\cos\theta_0 - \cos\theta\right)\frac{I_a\,\omega_{3_0}}{I_t\sin^2\theta}$$
+$$\dot\theta^2 = \left(\cos\theta_0 - \cos\theta\right)\left[\frac{2mgl}{I_t} - \left(\frac{I_a\,\omega_{3_0}}{I_t\sin\theta}\right)^2\left(\cos\theta_0 - \cos\theta\right)\right]$$
+<p>The nod turns around where $\dot\theta = 0$: once at $\theta_0$, and once at a lower point $\theta_{max}$. The top precesses fastest at the bottom of the nod and stops for an instant at the top.</p>
+</sec>
+<sec id="spin" nav="What spin buys" title="What spin buys you">
+<p>One dimensionless number sets the size of the nod. It compares the spin angular momentum, squared, with the gravity torque:</p>
+$$a = \frac{I_a^2\,\omega_{3_0}^2}{2\,I_t\,mgl}, \qquad \cos\theta_{max} = \frac{a - \sqrt{a^2 - 4\left(a\cos\theta_0 - 1\right)}}{2}$$
+<p>When $a$ is large, $\theta_{max}$ closes up against $\theta_0$ and the precession settles near the gyroscopic rate, torque divided by spin angular momentum:</p>
+$$\dot\psi \approx \frac{mgl}{I_a\,\omega_{3_0}}$$
+<p>So a faster spin gives a <i>slower</i> precession. You will see "torque over angular momentum" again in Lesson C6.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>Apex trace</b><span>The path of the axle tip. Waves, cusps or loops show how precession and nutation combine.</span></li><li><b>h̄ and ḡ<sub>c</sub></b><span>The angular momentum, and the gravity torque that pushes its tip sideways.</span></li><li><b>Turning points</b><span>The curve of θ̇² against θ. The top can only be where the curve is positive.</span></li><li><b>Spin parameter</b><span>The value of <i>a</i> for the current top.</span></li><li><b>Constants of motion</b><span>E and h<sub>Ẑ</sub>, with their drift in the simulation, which should stay near zero.</span></li></ul></sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<p>These use the toy gyroscope of Appendix A: a 0.2 kg disk, 3 cm in radius, 4 cm up the axle, released 30° from vertical.</p>
+<ol class="steps">
+<step title="Too slow" do="[data-preset=appA-slow];[data-q=th]"><p>Spinning at 60 rad/s, about 570 rpm.</p><predict>That sounds fast. Will the top hold itself up?</predict><watch>It does not. Here a is only 0.51, and the predicted θ<sub>max</sub> is 122°, below the horizontal. The rim hits the table first.</watch></step>
+<step title="Fast enough" do="[data-preset=appA-fast];[data-q=th]"><p>The same top at 200 rad/s.</p><predict>The spin is a little over three times faster. How far will the axle nod now: about 30°, about 7°, or less than 1°?</predict><watch>About 6.6°, from 30° to 36.55°. Tripling the spin raised a by a factor of eleven, because a depends on the spin squared.</watch></step>
+<step title="Precession over one nod" do="[data-preset=appA-fast];[data-q=pd]"><p>The same run, with the plot set to the precession rate ψ̇.</p><predict>The gyroscopic formula gives a steady 4.36 rad/s. Will the real rate be steady?</predict><watch>It swings between zero, at the top of each nod, and 8.72 rad/s at the bottom. Its average is close to the formula.</watch></step>
+<step title="The wrong moment of inertia" do="[data-preset=appA-fast];#chkWrong=1;[data-q=th]"><p>The app also draws the nod predicted with I<sub>t</sub> about the center of mass.</p><predict>The equations are identical. Will the wrong inertia predict too much nod, or too little?</predict><watch>Far too little: 30.6° instead of 36.55°. For the slow top it even predicts that the top stays up. Always use moments about the pivot.</watch></step>
+<step title="Waves, cusps and loops" do="[data-preset=appA-fast];[data-preset=loops]" tag="Going further"><p>The top starts with a push backward, against the precession.</p><predict>What shape will the axle tip trace?</predict><watch>Loops. Now try <b>Cusps</b> (released from rest), <b>Waves</b> (a push forward) and <b>Steady precession</b>, where exactly the right push removes the nod.</watch></step>
+</ol></sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>You double the spin rate of a fast top. What happens to its average precession rate?</q><o>It doubles.</o><o>It falls to about half.</o><o>It does not change.</o><o>It falls to about a quarter.</o><why>$\dot\psi \approx mgl/(I_a\omega_{3_0})$, so it is inversely proportional to the spin. The size of the nod shrinks faster than that.</why></quiz>
+<quiz ans="2"><q>Why is $h_{\hat Z}$ constant when gravity applies a torque?</q><o>Because energy is conserved.</o><o>Because the torque is small compared with the spin.</o><o>Because the torque is always horizontal, so it has no component along the vertical.</o><why>Torque changes angular momentum only along its own direction. Gravity's torque about the pivot has no vertical part.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><h4>Checks worth running</h4><ul><li>$\cos\theta_{max}$ must lie between −1 and $\cos\theta_0$. Below −1, the top falls all the way over.</li><li>For a release from rest, both rates must be zero at $\theta_0$.</li></ul><h4>Reading</h4><p>Hughes §4.5 (pp. 124 to 126). Next: the <a href="../misaligned-burn-simulator/">Misaligned Burn Simulator</a> uses the same idea to keep a rocket stage on course.</p></sec>
