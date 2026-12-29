@@ -1,0 +1,64 @@
+<!-- Lesson C1, part 1 | Attitude sensors | How does a spacecraft find out which way it is pointing? The first of three apps for Lesson C1: sensors here, then attitude determination, then actuators. -->
+<sec id="question" nav="The question" title="The question">
+<p>Block C begins with hardware. Before a spacecraft can control its attitude it has to know it, and no sensor simply reads out "roll, pitch and yaw". <b>What does each sensor really measure, and what does it leave unknown?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Most attitude sensors measure a <b>direction</b> to something whose place is already known. One direction leaves the rotation about itself unknown, so it takes at least two that are not parallel. Gyros measure how fast the spacecraft turns, which carries the attitude forward between fixes, but their errors build up.</div>
+<h4>After this part of the lesson you should be able to</h4>
+<ul><li>list the main attitude sensors and describe how each one works;</li><li>say whether each gives a direction, a full attitude, a rate, or neither;</li><li>explain why a spacecraft carries several of them.</li></ul>
+</sec>
+<sec id="vectors" nav="Direction sensors" title="Sensors that measure a direction">
+<p>Each of these reports a unit vector $\bar b_i$ in body axes $\mathbf{F}_B$. The same direction $\bar r_i$ is known in a reference frame $\mathbf{F}_A$, from an ephemeris, a field model or a star catalog. The attitude is what connects them:</p>
+$$C_{B/A}\,\bar r_i = \bar b_i$$
+<div class="scroll"><table class="lo"><tr><th>Sensor</th><th>How it works</th><th>Watch out for</th></tr>
+<tr><td><b>Sun sensor</b></td><td>Photodiodes facing different ways receive different amounts of sunlight. Comparing them gives the direction to the Sun.</td><td>Blind in Earth's shadow; sunlight reflected by Earth pulls it off</td></tr>
+<tr><td><b>Earth (horizon) sensor</b></td><td>Finds the edge between Earth and space. The middle of the disk is straight down.</td><td>Turning about the down direction leaves the disk unchanged</td></tr>
+<tr><td><b>Magnetometer</b></td><td>Measures the local magnetic field, to compare with a field model.</td><td>Only as good as the model; coarse</td></tr>
+<tr><td><b>Star tracker</b></td><td>Photographs the sky and matches the stars to a catalog. Several stars at once give a full attitude.</td><td>Star images smear when the spacecraft turns quickly; the Sun can blind it</td></tr></table></div>
+<figure class="fig"><svg viewBox="0 0 600 170" role="img" aria-label="A spacecraft can turn about the line to the Sun by any angle and the Sun sensor reads the same; a second direction settles it"><arrow/>
+<g transform="translate(70,85)"><rect class="soft" x="-14" y="-14" width="28" height="28"/><line class="la" x1="18" x2="146" marker-end="url(#ah)"/><circle class="fa" cx="166" r="14"/><path class="lr" d="M60,-24 A10,24 0 1 1 60,24" marker-end="url(#ah)"/><text x="85" y="62" text-anchor="middle" class="fr">any turn about this line is unseen</text></g>
+<g transform="translate(370,85)"><rect class="soft" x="-14" y="-14" width="28" height="28"/><line class="la" x1="18" x2="146" marker-end="url(#ah)"/><circle class="fa" cx="166" r="14"/><line class="lb" y1="-18" x2="60" y2="-66" marker-end="url(#ah)"/><text x="70" y="-60" class="fb">magnetic field</text><text x="85" y="62" text-anchor="middle" class="fg">two directions fix all three angles</text></g></svg>
+<figcaption>One direction fixes two of the three attitude angles. A second direction, not parallel to the first, fixes the third.</figcaption></figure>
+</sec>
+<sec id="gyros" nav="Gyroscopes" title="Sensors that measure a rate: gyroscopes">
+<p>A gyro measures the body rate $[\omega_{B/A}]_B$ by one of three physical principles: a spinning mass that holds its direction, the <b>Sagnac effect</b> in light, or the <b>Coriolis acceleration</b> of a vibrating mass.</p>
+<ul><li><b>Fiber optic gyro (FOG).</b> Light goes both ways around a coil of fiber. Rotation puts the two beams out of phase.</li><li><b>Ring laser gyro (RLG).</b> The two beams lase at slightly different frequencies, and the beat between them is proportional to the rate.</li><li><b>MEMS gyro.</b> A tiny mass driven back and forth feels a sideways push proportional to the rate: the Coriolis term of Lesson A6 on a chip.</li></ul>
+<p>For one loop enclosing an area $A$, the two beams arrive apart by</p>
+$$\Delta t = \frac{4A\,\Omega}{c^2}$$
+<p>To get the attitude, integrate the quaternion rate from Lesson A5:</p>
+$$\dot{\bar q} = \bar q \otimes \left(0 + \tfrac12\,\omega\right)$$
+<p>Any small constant error in ω, called a <b>bias</b>, grows into an attitude error, so a gyro always needs a direction sensor to correct it.</p>
+</sec>
+<sec id="accel" nav="Accelerometers and IMUs" title="Accelerometers and IMUs">
+<p>An accelerometer measures the force that keeps its proof mass moving with its case. That is every acceleration <i>except</i> gravity. In orbit the case and the proof mass are both in free fall, so it reads essentially zero. On a desk it reads 1 g upward, because the desk pushes on the case. That is how a phone finds "down", and why a satellite cannot do the same. Accelerometers are still useful for measuring thrust and drag.</p>
+<p>An <b>IMU</b> packages gyros and accelerometers, and sometimes magnetometers, in one unit, often with a Kalman filter to combine them. In this course we assume that our sensors are perfect.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen"><li><b>Sensors</b><span>Choose one (keys <kbd>1</kbd> to <kbd>7</kbd>). The controls and both views change with it.</span></li><li><b>Left view</b><span>The spacecraft and the thing it is sensing.</span></li><li><b>Right view</b><span>What the sensor itself sees or outputs.</span></li><li><b>What it gives you</b><span>What this sensor measures, what it leaves unknown, and when it fails.</span></li></ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="What a Sun sensor misses" do="[data-sensor=sun]"><p>Six cells, one on each face, watch the Sun go around.</p>
+<predict>At any moment, how many of the six cells can see the Sun? Is that enough to know the direction to it?</predict>
+<watch>No more than three, one for each axis, and that is enough: their readings are the components of the Sun direction. Now turn on <b>Earthshine</b> and see the answer pulled off, then <b>In Earth's shadow</b> and see it vanish.</watch></step>
+<step title="An unseen turn" do="[data-sensor=earth]"><p>A horizon sensor in low orbit. Turn on <b>Spin in yaw</b> after you press Play.</p>
+<predict>Roll and pitch move Earth's disk in the sensor's view. What will yaw do to it?</predict>
+<watch>Nothing. Yaw turns the spacecraft about the line to Earth's center, and the horizon looks the same all the way round. Change <b>roll</b> and the disk moves at once.</watch></step>
+<step title="A reference that moves" do="[data-sensor=mag]"><p>A magnetometer going around an inclined orbit.</p>
+<predict>The spacecraft always points one face straight down. Will the field direction it measures stay the same around the orbit?</predict>
+<watch>It swings through large angles. That is useful: the rotation the magnetometer cannot see changes along the orbit. Now set the inclination to 0° and see how little the direction changes.</watch></step>
+<step title="When stars smear" do="[data-sensor=star]"><p>A star camera on a spacecraft that can turn. Raise the turn rate slowly.</p>
+<predict>A star tracker is the most accurate sensor here. What will happen to it as the spacecraft turns faster?</predict>
+<watch>Each star becomes a streak, its light spreads over more pixels, and the faint stars are lost. That is why trackers are paired with gyros, which are happy at rates that blind the camera.</watch></step>
+<step title="Measuring rotation with light" do="[data-sensor=gyro];[data-gyro=fog];[data-om='15.041']"><p>A fiber optic gyro sensing the Earth's own rotation, 15° per hour.</p>
+<predict>How large is the time difference between the two beams: microseconds, nanoseconds, or far smaller?</predict>
+<watch>Far smaller. It is read as a phase shift of the light, and a longer fiber makes it bigger. Change the number of <b>turns</b> to see why the coil is wound with kilometers of it.</watch></step>
+<step title="Weightless" do="[data-sensor=accel];[data-scene=orbit]"><p>An accelerometer in orbit, where gravity is still about 85% as strong as on the ground.</p>
+<predict>What will it read?</predict>
+<watch>Zero. Compare <b>On a desk</b>, then <b>Burn</b> and <b>Drag</b>. It feels every push except gravity.</watch></step>
+</ol>
+<p>Then open <b>IMU and summary</b> and build a sensor suite that still gives a full attitude in Earth's shadow and while turning fast.</p>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="2"><q>A satellite's horizon sensor works perfectly. Which part of the attitude is still unknown?</q><o>Roll</o><o>Pitch</o><o>Yaw, the rotation about the line to Earth's center</o><o>None of it</o><why>The sensor gives one direction, toward Earth's center. Turning about that direction leaves the reading unchanged.</why></quiz>
+<quiz ans="1"><q>Why not fly with a very good gyro and nothing else?</q><o>Gyros cannot measure slow rates.</o><o>A gyro measures the rate, so any bias builds up into a growing attitude error, and it never knew the starting attitude.</o><o>Gyros stop working in free fall.</o><why>Integration turns a constant rate error into a steadily growing angle. A direction sensor supplies the starting point and the corrections.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><p>Yang, Chapter 6. Continue Lesson C1 with the <a href="../star-tracker-explorer/">Star Tracker Explorer</a>, which turns measured directions into an attitude, and the <a href="../attitude-actuator-explorer/">Attitude Actuator Explorer</a>.</p></sec>

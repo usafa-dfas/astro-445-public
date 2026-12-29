@@ -6,7 +6,7 @@
 <title>Attitude Parameter Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
 /* Layout: instrument console (matches the other lesson apps). Control rail | inertial-frame viewport over parameter-history strip | analysis rail */
 :root {
@@ -317,22 +317,145 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   .viewbar { max-width: 70%; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lessons 3–5 · Attitude parameters</div>
+      <div class="eyebrow">AstroEngr 445 · Lessons A3–A5 · Attitude parameters</div>
       <h1>Attitude Parameter Explorer</h1>
     </div>
     <p class="lede">One orientation, four ways to write it down. Set the attitude of frame B with Euler angles, an axis and angle, a quaternion or a DCM, and the other three follow. All four carry the same three degrees of freedom, and each one has its own place where a formula breaks.</p>
     <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
       <a class="btn" href="../">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause the animation</dd>
             <dt><kbd>R</kbd></dt><dd>Restart the animation</dd>
             <dt><kbd>B</kbd></dt><dd>Drag the camera or the body</dd>
@@ -353,13 +476,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Presets</h2>
       <div class="pgrid">
-        <button class="btn" type="button" data-preset="appB">Worked example<small>L4 App. B</small></button>
+        <button class="btn" type="button" data-preset="appB">Worked example<small>A4 App. B</small></button>
         <button class="btn" type="button" data-preset="identity">No rotation<small>B = A</small></button>
-        <button class="btn" type="button" data-preset="rot90">90° about â₃<small>L3 App. A</small></button>
+        <button class="btn" type="button" data-preset="rot90">90° about â₃<small>A3 App. A</small></button>
         <button class="btn" type="button" data-preset="half">Half turn<small>φB/A = 180°</small></button>
         <button class="btn" type="button" data-preset="nearlock">Near lock<small>3-1-3, θ = 2°</small></button>
         <button class="btn" type="button" data-preset="pitch90">Pitch 90°<small>1-2-3, θ = 90°</small></button>
-        <button class="btn" type="button" data-preset="order">Order matters<small>L5 App. A</small></button>
+        <button class="btn" type="button" data-preset="order">Order matters<small>A5 App. A</small></button>
         <button class="btn" type="button" data-preset="random">Random<small>any attitude</small></button>
       </div>
     </section>
@@ -460,6 +583,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   <!-- ================= stage ================= -->
   <main class="stage">
     <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
       <canvas id="gl" aria-label="3D view of frames A and B"></canvas>
       <div class="labels" id="labels"></div>
       <div class="overlay vtitle">Frame A (inertial)</div>
@@ -585,7 +711,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <dt><span class="sym">q̄</span> = (<span class="sym">η</span>; <span class="sym">ε</span>)</dt><dd class="v" id="o_q"></dd>
         <dt>−<span class="sym">q̄</span>, same <span class="sym">C</span></dt><dd class="v" id="o_qn"></dd>
         <dt><span class="sym">ε</span><sup>T</sup><span class="sym">ε</span> + <span class="sym">η</span>²</dt><dd id="o_qnorm"></dd>
-        <dt>L4 formula divisor 4<span class="sym">η</span></dt><dd><span id="o_qdiv"></span> <span class="st" id="o_qdivSt"></span></dd>
+        <dt>A4 formula divisor 4<span class="sym">η</span></dt><dd><span id="o_qdiv"></span> <span class="st" id="o_qdivSt"></span></dd>
         <dt>Shepperd divides by</dt><dd id="o_qbr"></dd>
       </dl>
       <p class="note" id="qOutNote"></p>
@@ -598,7 +724,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <dt><span class="sym">v</span><sub class="n">B</sub> = <span class="sym">C</span><sub class="n">B/A</sub><span class="sym">v</span><sub class="n">A</sub></dt><dd class="v" id="o_vB"></dd>
         <dt><span class="sym">q̄</span> ⊗ <span class="sym">v</span><sub class="n">B</sub> ⊗ <span class="sym">q̄</span>*</dt><dd class="v" id="o_vS"></dd>
       </dl>
-      <p class="note">The DCM takes A-components into B. The quaternion sandwich goes the other way, B into A, so it returns <span class="sym">v</span><sub class="n">A</sub> (Lesson 5).</p>
+      <p class="note">The DCM takes A-components into B. The quaternion sandwich goes the other way, B into A, so it returns <span class="sym">v</span><sub class="n">A</sub> (Lesson A5).</p>
     </section>
 
     <section class="group">
@@ -614,7 +740,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <div class="eqs">
         <div>
           <div class="lab">Elementary rotations</div>
-          <div><i>ROT</i>3(<i>φ</i>) = [cos <i>φ</i>, sin <i>φ</i>, 0; −sin <i>φ</i>, cos <i>φ</i>, 0; 0, 0, 1], and likewise for <i>ROT</i>1, <i>ROT</i>2 (Lesson 3, App. A)</div>
+          <div><i>ROT</i>3(<i>φ</i>) = [cos <i>φ</i>, sin <i>φ</i>, 0; −sin <i>φ</i>, cos <i>φ</i>, 0; 0, 0, 1], and likewise for <i>ROT</i>1, <i>ROT</i>2 (Lesson A3, App. A)</div>
         </div>
         <div>
           <div class="lab">Euler angles, sequence <i>i-j-k</i></div>
@@ -696,7 +822,7 @@ const unwrapNear = (a, ref) => a + 360 * Math.round((ref - a) / 360);
 /* =========================================================
    Physics: attitude representations
    Conventions follow the lesson notes. C_B/A maps A-components into B-components;
-   ROT1/2/3 are the frame rotations of Lesson 3, App. A; quaternions are scalar first,
+   ROT1/2/3 are the frame rotations of Lesson A3, App. A; quaternions are scalar first,
    q = [eta, eps1, eps2, eps3], and C_B/A = (eta^2 - eps.eps) I + 2 eps eps^T - 2 eta [eps x].
    ========================================================= */
 const E = [null, [1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -1576,7 +1702,7 @@ function animStatus() {
   }
   return S.x < 360
     ? { t: 'A full turn brings the body back, but not the quaternion', s: `The body turns 360° about ${SYM('ê')}. At the end it looks exactly as it did at the start, and the DCM is back to its starting values.`, list: [LI('Turned so far', `${fx(S.x, 0)}°.`, `η now ${fs(DD.q[0], 3)}`, 'var(--accent)')], watch: `The quaternion plot below: ${SYM('η')} = cos(angle/2) runs from its starting value to its negative. At 360° the quaternion is −${SYM('q̄')}, the same attitude written with the opposite sign.` }
-    : { t: 'Second turn: the quaternion comes back', s: `${SYM('q̄')} and −${SYM('q̄')} describe the same attitude, because the DCM is built from products of pairs of quaternion components, and the signs cancel. Only after 720° does ${SYM('q̄')} itself return. This is the "double cover" of Lessons 4 and 5.`, list: [LI('Turned so far', `${fx(S.x, 0)}°.`, `η now ${fs(DD.q[0], 3)}`, 'var(--accent)')], watch: `The quaternion plot: each component traces one full cosine or sine wave over 720°, while the DCM diagonal repeats every 360°.` };
+    : { t: 'Second turn: the quaternion comes back', s: `${SYM('q̄')} and −${SYM('q̄')} describe the same attitude, because the DCM is built from products of pairs of quaternion components, and the signs cancel. Only after 720° does ${SYM('q̄')} itself return. This is the "double cover" of Lessons A4 and A5.`, list: [LI('Turned so far', `${fx(S.x, 0)}°.`, `η now ${fs(DD.q[0], 3)}`, 'var(--accent)')], watch: `The quaternion plot: each component traces one full cosine or sine wave over 720°, while the DCM diagonal repeats every 360°.` };
 }
 function restStatus(D) {
   const sq = D.sq, mDeg = singMarginDeg(sq, D.ex.a[1] * R2D), a = D.ex.a.map((r) => r * R2D);
@@ -1595,8 +1721,8 @@ function restStatus(D) {
   const quat = LI('Quaternion', `Four numbers that pack the axis and the angle together: ${SYM('η')} = cos(${fx(phi, 1)}°/2) and ${SYM('ε')} = ${SYM('ê')} sin(${fx(phi, 1)}°/2). Never breaks down.${D.q[0] < 0 ? ` Here ${SYM('η')} is negative: this is the same attitude as −${SYM('q̄')}, written the long way round.` : ''}`, `q̄ = (${fs(D.q[0], 3)}, ${fs(D.q[1], 3)}, ${fs(D.q[2], 3)}, ${fs(D.q[3], 3)})`, 'var(--c3)');
   const list = [dcm, one, eul, quat];
   const base = `${FRAMES} The panels on the right describe how B is turned relative to A in four different ways, all of them for this same attitude.`;
-  if (D.en < 1e-9) return { t: 'No rotation: the body lines up with the reference frame', s: `${base} With nothing turned, the DCM is the identity matrix and the quaternion is (1, 0, 0, 0).${sq.sym ? ` Even here the ${sq.name} Euler angles break down, and spacecraft simulations often start in exactly this attitude (Lesson 4).` : ''}`, list, watch: `Pick another preset or drag the sliders on the left: every panel updates together.` };
-  if (Math.abs(D.q[0]) < 1e-9) return { t: 'A half turn: some formulas break, the attitude does not', s: `${base} At exactly 180° two textbook formulas divide zero by zero: the one for the axis ${SYM('ê')} and the Lesson 4 one for the quaternion. The attitude itself is perfectly ordinary, and other methods still work.`, list, watch: `The ok / poor / fails tags in the axis-and-angle and quaternion panels show which formulas still work.` };
+  if (D.en < 1e-9) return { t: 'No rotation: the body lines up with the reference frame', s: `${base} With nothing turned, the DCM is the identity matrix and the quaternion is (1, 0, 0, 0).${sq.sym ? ` Even here the ${sq.name} Euler angles break down, and spacecraft simulations often start in exactly this attitude (Lesson A4).` : ''}`, list, watch: `Pick another preset or drag the sliders on the left: every panel updates together.` };
+  if (Math.abs(D.q[0]) < 1e-9) return { t: 'A half turn: some formulas break, the attitude does not', s: `${base} At exactly 180° two textbook formulas divide zero by zero: the one for the axis ${SYM('ê')} and the Lesson A4 one for the quaternion. The attitude itself is perfectly ordinary, and other methods still work.`, list, watch: `The ok / poor / fails tags in the axis-and-angle and quaternion panels show which formulas still work.` };
   if (D.ex.sing) return { t: `Gimbal lock: the Euler angles break down here`, s: `${base} For the ${sq.name} sequence this attitude is a <b>singularity</b>: the middle angle ${SYM('θ')} = ${fx(a[1], 1)}° lines up the first and third turning axes. Nothing is wrong with the spacecraft; only this way of describing it fails.`, list, watch: `Try the same attitude in another Euler sequence (the menu on the left): it is fine there. The <a class="inl" href="../gimbal-lock-explorer/">Gimbal Lock Explorer</a> shows what this does to real gimbals.` };
   if (D.ex.m < 0.1) return { t: `Close to gimbal lock for these Euler angles`, s: `${base} The ${sq.name} Euler angles stop working when ${SYM('θ')} reaches ${singName}, and ${SYM('θ')} is only ${fx(mDeg, 2)}° away. Near there, a tiny turn of the spacecraft makes the first and last angles jump.`, list, watch: `Nudge ${SYM('θ')} toward ${singName} and watch ${SYM('ψ')} and ${SYM('φ')} race, while the quaternion barely moves. More in the <a class="inl" href="../gimbal-lock-explorer/">Gimbal Lock Explorer</a>.` };
   if (D.q[0] < 0) return { t: 'The quaternion\'s other sign: same attitude', s: `${base} This quaternion has a negative first number ${SYM('η')}, so it describes turning more than 180° one way. Turning less than 180° the other way, which is −${SYM('q̄')}, reaches the identical attitude, and both give exactly the same DCM.`, list, watch: `Press "Flip the sign" in the quaternion panel: the body does not move at all, but every quaternion number changes sign.` };
@@ -1683,8 +1809,8 @@ function updateReadouts() {
   el('o_qdiv').textContent = fs(D.ql.div, 4);
   setSt('o_qdivSt', health(D.ql.div));
   el('o_qbr').textContent = ['η', 'ε₁', 'ε₂', 'ε₃'][D.qs.branch] + ' = ' + fx(Math.abs(D.qs.q[D.qs.branch]), 4);
-  el('qOutNote').innerHTML = health(D.ql.div) === 'bad' ? `${SYM('η')} = 0, so the Lesson 4 formula divides by zero. Shepperd's method divides by the largest component instead.`
-    : `${SYM('q̄')} and −${SYM('q̄')} give the same ${SYM('C')}. Lesson 5 writes the same four numbers as ${SYM('q')}<sub class="n">0</sub> = ${SYM('η')} and ${SYM('q')} = ${SYM('ε')}.`;
+  el('qOutNote').innerHTML = health(D.ql.div) === 'bad' ? `${SYM('η')} = 0, so the Lesson A4 formula divides by zero. Shepperd's method divides by the largest component instead.`
+    : `${SYM('q̄')} and −${SYM('q̄')} give the same ${SYM('C')}. Lesson A5 writes the same four numbers as ${SYM('q')}<sub class="n">0</sub> = ${SYM('η')} and ${SYM('q')} = ${SYM('ε')}.`;
   // vector
   const vB = mv(D.C, S.v), vS = sandwich(q, vB);
   el('o_vA').textContent = fvec(S.v);
@@ -1693,7 +1819,7 @@ function updateReadouts() {
   // comparison table
   const axSt = D.en < 1e-9 ? ['warn', 'axis undefined'] : dh === 'bad' ? ['warn', 'direct formula fails'] : dh === 'warn' ? ['warn', 'direct formula poor'] : ['ok', 'ok'];
   const euSt = D.ex.sing ? ['bad', 'singular'] : D.ex.m < 0.1 ? ['warn', 'near singular'] : ['ok', 'ok'];
-  const qSt = health(D.ql.div) === 'bad' ? ['warn', 'L4 formula fails'] : ['ok', 'ok'];
+  const qSt = health(D.ql.div) === 'bad' ? ['warn', 'A4 formula fails'] : ['ok', 'ok'];
   const rows = [
     ['DCM', '9', '6', 'never singular', ['ok', 'ok']],
     ['Axis and angle', '4', '1', 'axis undefined at 0°', axSt],
@@ -1776,7 +1902,7 @@ function writeInputs(from) {
   $$('#animSeg [data-anim]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.anim === S.anim)));
 }
 
-/* the five checks of Lesson 3, App. B, on any 3x3 matrix */
+/* the five checks of Lesson A3, App. B, on any 3x3 matrix */
 function dcmChecks(M) {
   const rows = M, cols = mT(M);
   const maxAbs = Math.max(...M.flat().map(Math.abs));
@@ -2032,5 +2158,261 @@ requestAnimationFrame(frame);
 window.__att = { S, DT: () => DT, DD: () => DD, analyze, rot, mmul, dcmEuler, eulerFromDcm, quatEuler, dcmQ, quatShepperd, quatLesson, axisEigen, qmul, qrot, sandwich, seqOf, ALLSEQ, setTarget, applyPreset, animQ, startAnim, dcmChecks, G: () => G, SER };
 })();
 </script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="attitude-parameter-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lessons A3 to A5 · Attitude parameters</div>
+      <h2 class="ovw-title" id="ovwTitle">Attitude Parameter Explorer</h2>
+      <div class="ovw-sub">One orientation, four ways to write it down. Read it alongside your notes for Lessons A3, A4 and A5, then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>A spacecraft's <b>attitude</b> is the orientation of its body frame <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>B</mi></msub></math> relative to a reference frame <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>𝐅</mi><mi>A</mi></msub></math>. Lessons A3 to A5 write that one fact down in four ways: a direction cosine matrix (DCM), an axis and angle, a set of Euler angles, and a quaternion. <b>If they all say the same thing, why does the course need four of them?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Every attitude carries exactly three degrees of freedom. The four descriptions differ only in how many numbers they use to hold those three, and in what goes wrong with them.</div>
+<h4>After these lessons you should be able to</h4>
+<ul>
+<li>build a DCM from the geometry of two frames, map a vector's components with it, and state its properties;</li>
+<li>combine sequential rotations in the right order;</li>
+<li>convert among DCM, axis and angle, Euler angles and quaternion, and say where each conversion breaks down;</li>
+<li>rotate a vector with a quaternion, and know which direction that rotation maps;</li>
+<li>choose a parameterization for a task and defend the choice.</li>
+</ul>
+</section>
+<section id="ov-dcm" data-nav="DCM (A3)"><h3>The DCM (Lesson A3)</h3>
+<p>Write each basis vector of frame B in terms of the basis vectors of frame A. The nine coefficients are the cosines of the angles between the axes, and together they are the DCM:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>𝐅</mi><mi>B</mi></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>𝐅</mi><mi>A</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mi>j</mi></msub><mo>=</mo><mo>cos</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></math></div>
+<p>The same matrix maps the <i>components</i> of a fixed vector <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> from A into B:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>v</mi><mi>B</mi></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>A</mi></msub></mrow></math></div>
+<p>Row <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>i</mi></math> of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> holds <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub></math> resolved in frame A, and column <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>j</mi></math> holds <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mi>j</mi></msub></math> resolved in frame B. Most sign and transpose errors come from mixing those two up.</p>
+<figure class="fig"><svg viewBox="0 0 600 210" role="img" aria-label="Frame B rotated by theta about the third axis from frame A, with one fixed vector v seen by both frames"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g transform="translate(150,175)"><line class="lm" x2="150" marker-end="url(#ah)" style="stroke-dasharray:none"/><line class="lm" y2="-145" marker-end="url(#ah)" style="stroke-dasharray:none"/><line class="lb" x2="128" y2="-74" marker-end="url(#ah)"/><line class="lb" x2="-74" y2="-128" marker-end="url(#ah)"/><line class="la" x2="78" y2="-140" marker-end="url(#ah)"/><path class="ln" d="M62,0 A62,62 0 0 0 53.7,-31"/><text x="68" y="-12" class="sy">θ</text><text x="158" y="5" class="sy">â₁</text><text x="8" y="-146" class="sy">â₂</text><text x="134" y="-78" class="sy fb">b̂₁</text><text x="-98" y="-126" class="sy fb">b̂₂</text><text x="86" y="-140" class="sy fa">v̄</text></g>
+<text x="370" y="70" class="tb">One vector, two sets of components</text><text x="370" y="96">The vector v̄ does not move.</text><text x="370" y="118">Only the frame we read it in changes,</text><text x="370" y="140">from the gray axes (A) to the blue (B).</text></svg>
+<figcaption>Rotating the frame about the third axis by θ gives the elementary matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math> of Lesson A3, Appendix A.</figcaption></figure>
+<p>A DCM is <b>proper orthonormal</b>. Its transpose is its inverse, and its determinant is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>+</mo><mn>1</mn></mrow></math> (a value of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mn>1</mn></mrow></math> would be a reflection):</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mi>I</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>C</mi><mrow><mi>A</mi><mi>/</mi><mi>B</mi></mrow></msub><mo>=</mo><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup><mo>,</mo><mspace width="2.0em"></mspace><mo>det</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mo>+</mo><mn>1</mn></mrow></math></div>
+<p>Orthonormality places six constraints on nine numbers, which leaves <b>three independent parameters</b>.</p>
+<h4>Order matters</h4>
+<p>Sequential rotations multiply, with the first rotation on the far right: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mrow><mi>C</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>C</mi><mi>/</mi><mi>B</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></math>. Finite rotations do not commute, so swapping the order leaves the body in a different orientation. A quick guard is that the inner subscripts must match.</p>
+</section>
+<section id="ov-axis" data-nav="Axis and angle (A4)"><h3>Axis and angle (Lesson A4)</h3>
+<p><b>Euler's theorem:</b> any rotation of a rigid body can be written as one turn through an angle <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> about a single axis <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>e</mi><mo accent="true">̂</mo></mover></math>. That axis is the one direction with the same components in both frames, so it is the eigenvector of the DCM whose eigenvalue is 1:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>e</mi><mo>=</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mspace width="0.167em"></mspace><mi>e</mi><mo>,</mo><mspace width="2.0em"></mspace><mo>cos</mo><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo>trace</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn></mrow><mn>2</mn></mfrac></mrow></math></div>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>e</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mo>sin</mo><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>c</mi><mn>23</mn></msub><mo>−</mo><msub><mi>c</mi><mn>32</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>c</mi><mn>31</mn></msub><mo>−</mo><msub><mi>c</mi><mn>13</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>c</mi><mn>12</mn></msub><mo>−</mo><msub><mi>c</mi><mn>21</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<div class="caution"><b>Where it breaks.</b> The direct formula divides by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>sin</mo><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></math>, so it fails at 0° and at 180°. At 0° there is no rotation and any axis will do. At 180° the axis is perfectly well defined, but the formula still fails. The eigenvector method still works there.</div>
+</section>
+<section id="ov-euler" data-nav="Euler angles (A4)"><h3>Euler angles (Lesson A4)</h3>
+<p>Three rotations in a row, each about one axis of the frame as it stands. This course uses the 3-1-3 sequence:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mi>R</mi><mi>O</mi><mi>T</mi><mn>3</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>φ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>R</mi><mi>O</mi><mi>T</mi><mn>1</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.278em"></mspace><mi>R</mi><mi>O</mi><mi>T</mi><mn>3</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>ψ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math></div>
+<p>There are twelve possible sequences, and every one has a singularity, where the first and third axes line up and only their sum (or difference) can be found. The six <b>symmetric</b> sequences, such as 3-1-3, are singular at a middle angle of 0° or 180°. The six <b>asymmetric</b> ones, such as 1-2-3, are singular at ±90°.</p>
+<div class="caution"><b>Three angles share the symbol φ.</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> with its subscript is the principal angle about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>e</mi><mo accent="true">̂</mo></mover></math>. Plain <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>φ</mi></math> is the third 3-1-3 angle. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>R</mi><mi>O</mi><mi>T</mi><mn>3</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>φ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math> uses it for whatever angle that rotation turns through. They are generally not equal.</div>
+</section>
+<section id="ov-quat" data-nav="Quaternions (A4, A5)"><h3>Quaternions (Lessons A4 and A5)</h3>
+<p>The Euler parameters store the axis and the <i>half</i> angle:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>ε</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mi>e</mi><mspace width="0.167em"></mspace><mo>sin</mo><mfrac><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mn>2</mn></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>η</mi><mo>=</mo><mo>cos</mo><mfrac><msub><mi>φ</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mn>2</mn></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>ε</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup><msub><mi>ε</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>+</mo><msup><mi>η</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn></mrow></math></div>
+<p>Lesson A5 calls the same four numbers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>q</mi><mn>0</mn></msub><mo>=</mo><mi>η</mi></mrow></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>q</mi><mo>=</mo><msub><mi>ε</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></mrow></math>, scalar part first. There is no singularity anywhere. The price is little physical intuition, and a <b>double cover</b>: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>q</mi><mo accent="true">‾</mo></mover></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math> are the same attitude, so you cannot compare two attitudes by subtracting their quaternions.</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>η</mi><mn>2</mn></msup><mo>−</mo><msup><mi>ε</mi><mi>T</mi></msup><mi>ε</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>I</mi><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><mi>ε</mi><mspace width="0.167em"></mspace><msup><mi>ε</mi><mi>T</mi></msup><mo>−</mo><mn>2</mn><mi>η</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>ε</mi><mo>×</mo></msup><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<h4>Watch the direction of the sandwich</h4>
+<p>The quaternion rotation operator of Lesson A5 maps components from <b>B into A</b>, the opposite way to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math>:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>v</mi><mi>A</mi></msub><mo>=</mo><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>⊗</mo><msub><mi>v</mi><mi>B</mi></msub><mo>⊗</mo><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>*</mo></msup><mo>=</mo><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup><mspace width="0.167em"></mspace><msub><mi>v</mi><mi>B</mi></msub></mrow></math></div>
+<p>Quaternion products do not commute either, and conjugating one reverses the order: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">‾</mo></mover><mo>⊗</mo><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>*</mo></msup><mo>=</mo><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>*</mo></msup><mo>⊗</mo><msup><mover><mi>p</mi><mo accent="true">‾</mo></mover><mo>*</mo></msup></mrow></math>.</p>
+</section>
+<section id="ov-choose" data-nav="Which one to use"><h3>Which one should you use?</h3>
+<div class="scroll"><table class="lo"><tr><th></th><th>Numbers</th><th>Constraints</th><th>What goes wrong</th><th>Where it is used</th></tr>
+<tr><td><b>DCM</b></td><td>9</td><td>6</td><td>Costly to store; drifts away from orthonormal when integrated</td><td>Transforming vectors</td></tr>
+<tr><td><b>Axis and angle</b></td><td>4</td><td>1</td><td>Axis undefined at zero rotation; awkward to combine</td><td>Describing one slew</td></tr>
+<tr><td><b>Euler angles</b></td><td>3</td><td>0</td><td>A singularity in every sequence</td><td>Displays, and people</td></tr>
+<tr><td><b>Quaternion</b></td><td>4</td><td>1</td><td>Sign ambiguity; hard to picture</td><td>Onboard software</td></tr></table></div>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen">
+<li><b>Left panels</b><span>One panel for each description. Change any one and the other three follow.</span></li>
+<li><b>3D view</b><span>Frame A, the body axes of frame B and the axis <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>e</mi><mo accent="true">̂</mo></mover></math>. Turn on <b>Drag body</b> to set the attitude by hand.</span></li>
+<li><b>Animation</b><span>Reach the attitude through the Euler sequence, or in one rotation about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>e</mi><mo accent="true">̂</mo></mover></math>. <b>Two full turns</b> shows the double cover.</span></li>
+<li><b>Right panels</b><span>The DCM with its checks, both ways of finding <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>e</mi><mo accent="true">̂</mo></mover></math>, the distance to the nearest singularity, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>v</mi><mo accent="true">‾</mo></mover></math> mapped by the DCM and by the sandwich.</span></li>
+</ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<p>Each <b>Load this setup</b> button closes this overview and leaves the app paused with a question. Answer it before you press Play.</p>
+<ol class="steps">
+<li class="step" data-do="[data-preset=appB];[data-anim=euler];#resetBtn"><h4>The worked example, four ways</h4><p>The 3-1-3 set ψ = 30°, θ = 45°, φ = 60° from Lesson A4, Appendix B.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">The body will turn through three rotations in a row. Could one single rotation reach the same attitude? Would its angle be 30° + 45° + 60° = 135°?</span></p>
+<div class="watch">Three turns, one attitude. Now choose <b>One rotation about ê</b>: the body gets there in a single turn, and the angle in <b>Axis and angle</b> is well short of 135°, because the three axes are not aligned.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=rot90];[data-anim=single];#resetBtn"><h4>Mapping a vector</h4><p>Frame B is frame A turned 90° about â₃, and v̄ lies along â₁, as in Lesson A3, Appendix A.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">v<sub>A</sub> is [1 0 0]<sup>T</sup>. What are its components in frame B?</span></p>
+<div class="watch">v̄ stays put while the body turns under it. Under <b>Mapping v̄</b>, v<sub>B</sub> = [0 −1 0]<sup>T</sup>: the old first axis lies along the negative of the new second axis. The last line, the quaternion sandwich, takes v<sub>B</sub> back to v<sub>A</sub>.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=order];[data-anim=euler];#resetBtn"><h4>Order matters</h4><p>The ghost has the same angles, multiplied in the wrong order.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will the body and the ghost end up in the same orientation?</span></p>
+<div class="watch">They do not. <b>Wrong order lands</b>, under Euler angles, says how far apart they are. Try smaller angles: the gap closes, because very small rotations almost commute.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=half];[data-anim=single];#resetBtn"><h4>A half turn</h4><p>A 180° rotation about an axis halfway between â₁ and â₂.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">The axis is perfectly well defined. Which of the two methods for finding ê will fail, and why?</span></p>
+<div class="watch">The direct formula fails, because its divisor 2 sin φ<sub>B/A</sub> is zero and the DCM is symmetric. The eigenvector still finds ê. The Lesson A4 quaternion formula fails at the same attitude, because its divisor 4η is zero too.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=nearlock];[data-anim=euler];#resetBtn"><h4>Close to the singularity</h4><p>3-1-3 with a middle angle of only 2°.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">If the attitude changes by a degree or two, will ψ and φ also change by only a degree or two?</span></p>
+<div class="watch">Turn on <b>Drag body</b> and nudge the spacecraft. ψ and φ swing by large, nearly opposite amounts while the DCM and the quaternion barely change. Then choose the 1-2-3 sequence: the same attitude is nowhere near a singularity.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appB];[data-anim=turns];#resetBtn"><h4>Two quaternions, one attitude <span class="tag">Going further</span></h4><p>The body makes two full turns about ê. Set the plot to <b>Quaternion</b>.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">After one full turn the spacecraft looks the same. Will its quaternion be back where it started?</span></p>
+<div class="watch">No. After 360° every component has changed sign, and it takes 720° to come back. Press <b>Flip the sign</b>: the spacecraft does not move.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="2"><p class="qq">You integrate all nine DCM elements for an hour and find that its rows are no longer quite unit length. What happened?</p><div class="opts">
+<button class="btn opt" type="button"><span>The spacecraft was not a rigid body.</span></button><button class="btn opt" type="button"><span>The DCM passed through a singularity.</span></button><button class="btn opt" type="button"><span>Numerical error broke the six constraints, because nothing in the integration enforces them.</span></button><button class="btn opt" type="button"><span>The rows only need unit length in frame A.</span></button>
+</div><p class="why" hidden><b class="verdict"></b>Only three of the nine numbers are independent. Integrating them as nine free numbers lets small errors build up until the matrix is no longer a rotation.</p></div>
+<div class="quiz" data-ans="1"><p class="qq">You have <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>q</mi><mo accent="true">‾</mo></mover></math> built from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>ε</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>η</mi></math>. What does <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>⊗</mo><mi>v</mi><mo>⊗</mo><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>*</mo></msup></mrow></math> do to a vector's components?</p><div class="opts">
+<button class="btn opt" type="button"><span>Maps them from A into B, like <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math>.</span></button><button class="btn opt" type="button"><span>Maps them from B into A, like <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup></math>.</span></button><button class="btn opt" type="button"><span>Nothing, because the conjugate cancels the quaternion.</span></button>
+</div><p class="why" hidden><b class="verdict"></b>The sandwich in Lesson A5 is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>Q</mi><mrow><mi>A</mi><mi>/</mi><mi>B</mi></mrow></msub><mo>=</mo><msubsup><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow><mi>T</mi></msubsup></mrow></math>. To go from A into B, put the conjugate first: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>*</mo></msup><mo>⊗</mo><msub><mi>v</mi><mi>A</mi></msub><mo>⊗</mo><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math>.</p></div>
+<div class="quiz" data-ans="3"><p class="qq">Can switching from 3-1-3 to another Euler sequence get rid of the singularity?</p><div class="opts">
+<button class="btn opt" type="button"><span>Yes, any asymmetric sequence is free of singularities.</span></button><button class="btn opt" type="button"><span>Yes, if the angles stay positive.</span></button><button class="btn opt" type="button"><span>No, and the singular attitude stays the same.</span></button><button class="btn opt" type="button"><span>No, it only moves the singularity to a different attitude.</span></button>
+</div><p class="why" hidden><b class="verdict"></b>All twelve sequences have one. No set of three parameters can describe every attitude without a singularity, which is why flight software carries a fourth.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3>
+<h4>Common mistakes</h4>
+<ul><li>Using <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>A</mi><mi>/</mi><mi>B</mi></mrow></msub></math> was needed.</li><li>Calling a matrix inverse routine on a DCM, when the transpose is the inverse.</li><li>Giving Euler angles without stating the sequence.</li><li>Mixing scalar-first and scalar-last quaternions. This course puts the scalar first; many software libraries put it last.</li></ul>
+<h4>Reading</h4>
+<p>Hughes §2.1 to 2.4 and Appendix B.3; Yang §3.4. Next: the <a href="../gimbal-lock-explorer/">Gimbal Lock Explorer</a> shows what the Euler-angle singularity does to real hardware.</p>
+</section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
 </body>
 </html>

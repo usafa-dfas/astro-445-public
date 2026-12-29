@@ -6,7 +6,7 @@
 <title>Star Tracker Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
 /* Layout: instrument console (matches the other lesson apps). Control rail | sky view beside the tracker image, over a history strip | analysis rail */
 :root {
@@ -315,22 +315,145 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   .tclock { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson 22 · Attitude determination</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson C1 · Attitude determination</div>
       <h1>Star Tracker Explorer</h1>
     </div>
     <p class="lede">A star tracker photographs the sky, recognizes the stars, and knows where each one is in an inertial catalog. Each star gives a direction measured in the body frame, <span class="sym">b</span><sub class="n">i</sub>, and the same direction from the catalog, <span class="sym">r</span><sub class="n">i</sub>. Finding the attitude that best rotates every <span class="sym">r</span><sub class="n">i</sub> onto its <span class="sym">b</span><sub class="n">i</sub> is Wahba's problem, solved here with Davenport's q-method.</p>
     <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
       <a class="btn" href="../">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
             <dt><kbd>R</kbd></dt><dd>Restart</dd>
             <dt><kbd>M</kbd></dt><dd>Run the Monte Carlo</dd>
@@ -508,6 +631,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   <main class="stage">
     <div class="views">
       <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
         <canvas id="gl" aria-label="3D view of the spacecraft inside the star sphere"></canvas>
         <div class="labels" id="labels"></div>
         <div class="overlay vtitle">Inertial sky</div>
@@ -683,7 +809,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           <div class="lab">Gyro propagation</div>
           <div><span class="ac"><i>q</i></span> = ½ <i>q</i> ⊗ (0, <i>ω</i><sub>meas</sub>), &nbsp;<i>ω</i><sub>meas</sub> = <i>ω</i> + bias + noise</div>
         </div>
-        <p class="note" style="font-family:var(--f-ui)">Quaternions are scalar first, <i>q</i> = (<i>η</i>, <i>ε</i>), with <i>C</i><sub>B/A</sub> = (<i>η</i>² − <i>ε</i><sup>T</sup><i>ε</i>)<i>I</i> + 2<i>εε</i><sup>T</sup> − 2<i>η</i>[<i>ε</i>×] as in Lesson 4. Frame A is the J2000 equatorial frame: <i>â</i><sub>1</sub> toward the vernal equinox, <i>â</i><sub>3</sub> toward the north celestial pole. The truth turns at a constant body rate; the gyro estimate is integrated with fixed-step RK4. Every measured and catalog vector is a unit vector before it enters <i>B</i>. The eigenvalues come from a Jacobi sweep, which is exact for a symmetric 4 × 4 matrix, and the largest is picked explicitly. Stars are assumed already identified; real trackers match star patterns against the catalog first.</p>
+        <p class="note" style="font-family:var(--f-ui)">Quaternions are scalar first, <i>q</i> = (<i>η</i>, <i>ε</i>), with <i>C</i><sub>B/A</sub> = (<i>η</i>² − <i>ε</i><sup>T</sup><i>ε</i>)<i>I</i> + 2<i>εε</i><sup>T</sup> − 2<i>η</i>[<i>ε</i>×] as in Lesson A4. Frame A is the J2000 equatorial frame: <i>â</i><sub>1</sub> toward the vernal equinox, <i>â</i><sub>3</sub> toward the north celestial pole. The truth turns at a constant body rate; the gyro estimate is integrated with fixed-step RK4. Every measured and catalog vector is a unit vector before it enters <i>B</i>. The eigenvalues come from a Jacobi sweep, which is exact for a symmetric 4 × 4 matrix, and the largest is picked explicitly. Stars are assumed already identified; real trackers match star patterns against the catalog first.</p>
       </div>
     </section>
   </aside>
@@ -1944,5 +2070,219 @@ requestAnimationFrame(frame);
 window.__star = { S, P: () => P, CAT, fix: () => FIX, GY, rebuild, applyPreset, advance, davenport, jacobiEig, dcmQ, quatFromDcm, qFromPointing, qTrueAt, errVec, predictedCov, runMC, mc: () => MC, measure, solveFix, t: () => simT, hist: () => ({ hN, Ht, HQ }), setPlaying, G: () => G };
 })();
 </script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="star-tracker-explorer" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson C1, part 2 · Attitude determination</div>
+      <h2 class="ovw-title" id="ovwTitle">Star Tracker Explorer</h2>
+      <div class="ovw-sub">Given several measured directions, what is the attitude? Wahba's problem and Davenport's q-method, with real stars.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>A sensor reports directions <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>b</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub></math> in body axes. A catalog, an ephemeris or a field model gives the same directions <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub></math> in a reference frame. The attitude is the rotation that carries one set onto the other:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mover><mi>b</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi></mrow></math></div>
+<p>This looks like <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>A</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow></math>, but here the <i>matrix</i> is the unknown. <b>How do you find the best attitude when the measurements do not quite agree?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Choose the rotation with the smallest total mismatch. That is Wahba's problem, and Davenport's q-method turns it into an eigenvalue problem: the best quaternion is the eigenvector of a 4 × 4 matrix <i>K</i> that belongs to its largest eigenvalue.</div>
+<h4>After this part of the lesson you should be able to</h4>
+<ul><li>explain attitude determination and Wahba's problem;</li><li>solve for the quaternion between two sets of vectors with Davenport's q-method;</li><li>recognize from the eigenvalues when the measurements do not determine the attitude.</li></ul>
+</section>
+<section id="ov-wahba" data-nav="Wahba's problem"><h3>Wahba's problem</h3>
+<p>Three things make this harder than a linear system:</p>
+<ol><li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></math> must be orthonormal with determinant <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>+</mo><mn>1</mn></mrow></math>, so only three of its nine entries are free.</li><li>One vector is not enough, because turning the spacecraft about it changes nothing. You need at least two that are not parallel.</li><li>Real measurements disagree slightly. The angle between two measured vectors will not exactly match the angle between their references, and then no rotation satisfies every equation.</li></ol>
+<p>So we ask for the rotation that comes closest:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><munder><mo>min</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub></munder><mspace width="0.222em"></mspace><mfrac><mn>1</mn><mn>2</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msup><mrow><mo stretchy="true" form="prefix">∥</mo><msub><mi>C</mi><mrow><mi>B</mi><mi>/</mi><mi>A</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mover><mi>b</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">∥</mo></mrow><mn>2</mn></msup></mrow></math></div>
+<p>It uses only the vectors measured at one instant. A Kalman filter solves a larger problem: it carries the attitude forward with gyro data and corrects it whenever new vectors arrive.</p>
+</section>
+<section id="ov-davenport" data-nav="Davenport's q-method"><h3>Davenport's q-method</h3>
+<p>With every vector normalized, collect the measured directions in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mi>⋯</mi><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math> and the references in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>V</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mi>⋯</mi><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mi>n</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math>, then form</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>B</mi><mo>=</mo><mi>W</mi><msup><mi>V</mi><mi>T</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>σ</mi><mo>=</mo><mo>Tr</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>B</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>H</mi><mo>=</mo><mi>B</mi><mo>+</mo><msup><mi>B</mi><mi>T</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>z</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>B</mi><mn>23</mn></msub><mo>−</mo><msub><mi>B</mi><mn>32</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>B</mi><mn>31</mn></msub><mo>−</mo><msub><mi>B</mi><mn>13</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>B</mi><mn>12</mn></msub><mo>−</mo><msub><mi>B</mi><mn>21</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>K</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>σ</mi></mtd><mtd columnalign="center" style="text-align: center"><msup><mi>z</mi><mi>T</mi></msup></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>z</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>H</mi><mo>−</mo><mi>σ</mi><msub><mi>I</mi><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mrow></math></div>
+<p>Written with the quaternion, the total mismatch is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>T</mi></msup><mi>K</mi><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math>. Making it small means making <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>T</mi></msup><mi>K</mi><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math> large while <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>T</mi></msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>1</mn></mrow></math>. A Lagrange multiplier <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>λ</mi></math> handles that constraint and leads to</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>K</mi><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>=</mo><mi>λ</mi><mspace width="0.167em"></mspace><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math></div>
+<p>At each solution <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>T</mi></msup><mi>K</mi><mover><mi>q</mi><mo accent="true">‾</mo></mover><mo>=</mo><mi>λ</mi></mrow></math>, so the mismatch is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><mi>λ</mi></mrow></math>. The <b>largest</b> eigenvalue gives the best attitude. The smallest gives the worst possible one.</p>
+<figure class="fig"><svg viewBox="0 0 600 120" role="img" aria-label="Flow: vectors b and r, then B, then K, then the largest eigenvalue, then the quaternion"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<rect class="box" x="14" y="30" width="110" height="56" rx="7"/><rect class="box" x="166" y="30" width="96" height="56" rx="7"/><rect class="box" x="304" y="30" width="116" height="56" rx="7"/><rect class="box" x="462" y="30" width="124" height="56" rx="7" style="stroke:var(--lo-accent);stroke-width:2.4"/>
+<line class="ln" x1="126" y1="58" x2="163" y2="58" marker-end="url(#ah)"/><line class="ln" x1="264" y1="58" x2="301" y2="58" marker-end="url(#ah)"/><line class="ln" x1="422" y1="58" x2="459" y2="58" marker-end="url(#ah)"/>
+<text x="69" y="54" text-anchor="middle" class="tb">b̂ᵢ and r̂ᵢ</text><text x="69" y="74" text-anchor="middle" class="tm">unit vectors</text><text x="214" y="54" text-anchor="middle" class="tb">B = WVᵀ</text><text x="214" y="74" text-anchor="middle" class="tm">3 × 3</text><text x="362" y="54" text-anchor="middle" class="tb">K</text><text x="362" y="74" text-anchor="middle" class="tm">4 × 4, symmetric</text><text x="524" y="54" text-anchor="middle" class="tb">largest λ</text><text x="524" y="74" text-anchor="middle" class="tm">its eigenvector is q̄</text></svg></figure>
+<h4>Two things the eigenvalues tell you</h4>
+<ul><li><b><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msub><mi>λ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></mrow></math> is a free quality check.</b> It is zero when the measurements agree perfectly, and grows with their disagreement.</li><li><b>A repeated largest eigenvalue means the attitude is not determined.</b> There is a whole family of equally good answers, usually because there is only one vector or they are parallel.</li></ul>
+<div class="caution"><b>Pick the largest eigenvalue explicitly.</b> Software does not always return eigenvalues in the order you expect. Also remember that <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>q</mi><mo accent="true">‾</mo></mover></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math> are the same attitude.</div>
+</section>
+<section id="ov-accuracy" data-nav="Pointing and roll"><h3>Why a star tracker is worse in roll</h3>
+<p>All the stars in one image lie close to the camera's boresight. Turning about the boresight hardly moves them, so the roll angle is known much less well than the pointing. Stars farther apart help, and so does a second sensor looking in a very different direction.</p>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3>
+<ul class="screen"><li><b>Sky view</b><span>The spacecraft, the tracker's field of view, and real stars from a catalog. The ghost is the estimated attitude.</span></li><li><b>Tracker image</b><span>What the camera sees. <b>Error cloud</b> repeats the fix many times and plots the errors.</span></li><li><b>q-method panel</b><span>Every step above with live numbers: B, σ, z, K, its eigenvalues, and the quaternion.</span></li><li><b>Estimate vs truth</b><span>Pointing and roll errors, in arcseconds.</span></li></ul>
+</section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<ol class="steps">
+<li class="step" data-do="[data-preset=appA]"><h4>Two sensors that agree</h4><p>The worked example of Lesson C1, Appendix A: a Sun sensor and a magnetometer, exact.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">There are n = 2 vectors and they agree perfectly. What should the largest eigenvalue of K be?</span></p>
+<div class="watch">λ<sub>max</sub> = 2, so n − λ<sub>max</sub> = 0. The quaternion is [0.9659 0 0 0.2588]<sup>T</sup>, a 30° turn about the third axis.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appAmag]"><h4>One sensor</h4><p>The same spacecraft with only its magnetometer. The field lies along the third axis.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">How will the four eigenvalues of K show that the attitude cannot be found?</span></p>
+<div class="watch">The largest eigenvalue, 1, appears twice. Any mix of its two eigenvectors fits equally well, and each one is a different turn about the field direction.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=appAtilt]"><h4>Sensors that disagree</h4><p>The Sun sensor now reads 1° too high, so the measured vectors are 89° apart instead of 90°.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">No rotation can fit both vectors. How will the method share out the 1°?</span></p>
+<div class="watch">Equally: each vector ends up 0.50° from its measurement, because both have the same weight. n − λ<sub>max</sub> is no longer zero, but it is only 0.000076, so even a small residual can matter.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=oneStar]"><h4>One star</h4><p>A real star tracker pointed at a patch of sky with a single bright star in it.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">The star's direction is measured to a few arcseconds. Is that enough?</span></p>
+<div class="watch">No, however precise it is. This is step 2 again, with a star. Widen the field of view or raise the magnitude limit until a second star appears.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=roll]"><h4>Pointing against roll</h4><p>The app repeats the fix hundreds of times with fresh noise and plots the errors.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">Will the roll error be about the same as the pointing error, or larger?</span></p>
+<div class="watch">Several times larger. Now widen the field of view: the stars spread away from the boresight and the roll error falls.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=gyroOnly]"><h4>Gyro and stars together <span class="tag">Going further</span></h4><p>The attitude is carried forward by a gyro with a small bias, and there are no star fixes.</p>
+<p class="predict"><span class="lo-lbl">Predict</span><span class="q">How will the error grow with time?</span></p>
+<div class="watch">Nearly in a straight line, because a constant rate error integrates to a growing angle. Choose <b>Gyro + fixes</b>: each star fix pulls the error back down, giving a sawtooth.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol>
+</section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="3"><p class="qq">K has eigenvalues 2.999, −0.4, −1.1 and −1.5, from three unit vectors. Which statement is right?</p><div class="opts"><button class="btn opt" type="button"><span>The attitude is not determined, because the eigenvalues differ.</span></button><button class="btn opt" type="button"><span>The best quaternion belongs to −1.5.</span></button><button class="btn opt" type="button"><span>The measurements agree perfectly.</span></button><button class="btn opt" type="button"><span>The best quaternion belongs to 2.999, and the measurements nearly agree.</span></button></div><p class="why" hidden><b class="verdict"></b><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msub><mi>λ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>3</mn><mo>−</mo><mn>2.999</mn><mo>=</mo><mn>0.001</mn></mrow></math>: small, but not zero. The largest eigenvalue is not repeated, so there is one best answer.</p></div>
+<div class="quiz" data-ans="0"><p class="qq">Why must every vector be normalized before it goes into W and V?</p><div class="opts"><button class="btn opt" type="button"><span>The step from the cost function to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>T</mi></msup><mi>K</mi><mover><mi>q</mi><mo accent="true">‾</mo></mover></mrow></math> assumes unit vectors.</span></button><button class="btn opt" type="button"><span>Otherwise K would not be symmetric.</span></button><button class="btn opt" type="button"><span>Otherwise the quaternion would come out with a negative scalar part.</span></button></div><p class="why" hidden><b class="verdict"></b>Expanding the norm gives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>b</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup></mrow></math>, and each is 1 only for a unit vector. Without that, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msub><mi>λ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></mrow></math> no longer means anything.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3><h4>Checks worth running</h4><ul><li>K is symmetric and its trace is zero.</li><li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>n</mi><mo>−</mo><msub><mi>λ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></mrow></math> is small and never negative.</li><li>Rotate each reference vector by the answer and compare it with its measurement. This is the most convincing check.</li></ul><h4>Reading</h4><p>Yang, Chapter 6. The quaternion conventions are those of Lesson A5.</p></section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
 </body>
 </html>

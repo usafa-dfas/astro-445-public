@@ -1,0 +1,44 @@
+<!-- Lesson C6 | Momentum precession | A steady torque acts on a platform held by a spinning wheel. How far and how fast does it move, and how big must the wheel be? -->
+<sec id="question" nav="The question" title="The question">
+<p>Every spacecraft feels small torques it cannot avoid. Lesson C5 gave a still platform gyroscopic stiffness by putting a spinning wheel inside it: the momentum-bias spacecraft. <b>When a constant torque acts on it, how far and how fast does the pointing move, and how big must the wheel be to meet a requirement?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span><b>Angular momentum follows torque.</b> The wheel axis drifts steadily toward the direction of the torque, with a small wobble on top. Three numbers describe the motion, and the wheel momentum $h_s$ controls all three.</div>
+<h4>After this lesson you should be able to</h4><ul><li>find the precession rate, nutation amplitude and nutation frequency;</li><li>size a wheel for a pointing requirement;</li><li>say when the small-angle formulas stop working;</li><li>explain what internal damping can and cannot do.</li></ul>
+</sec>
+<sec id="numbers" nav="Three numbers" title="Three numbers">
+<p>Take an axisymmetric platform at rest, with a wheel at constant speed along $\hat p_3$ and a constant torque $c$ about $\hat p_1$. Define</p>
+$$\lambda \equiv \frac{I_s\omega_s}{I_t} = \frac{h_s}{I_t}, \qquad \mu \equiv \frac{c}{I_t}$$
+<p>Euler's equations become $\dot\omega_1 = -\lambda\omega_2 + \mu$ and $\dot\omega_2 = \lambda\omega_1$, and Laplace transforms give</p>
+$$\omega_1(t) = \frac{\mu}{\lambda}\sin\lambda t, \qquad \omega_2(t) = \frac{\mu}{\lambda}\left(1 - \cos\lambda t\right)$$
+<p>Integrate once more, for small angles:</p>
+$$\theta_1(t) = \frac{\mu}{\lambda^2}\left(1 - \cos\lambda t\right), \qquad \theta_2(t) = \frac{\mu}{\lambda^2}\left(\lambda t - \sin\lambda t\right)$$
+<p>This path is a <b>cycloid</b>, the curve drawn by a point on a rolling wheel.</p>
+<div class="scroll"><table class="lo"><tr><th></th><th>Formula</th><th>Double $h_s$ and it</th></tr><tr><td><b>Precession rate</b></td><td>$\mu/\lambda = c/h_s$</td><td>halves</td></tr><tr><td><b>Nutation amplitude</b></td><td>$\mu/\lambda^2 = cI_t/h_s^2$</td><td>falls to a quarter</td></tr><tr><td><b>Nutation frequency</b></td><td>$\lambda = h_s/I_t$</td><td>doubles</td></tr></table></div>
+<figure class="fig"><svg viewBox="0 0 600 150" role="img" aria-label="The cycloid of the wheel axis, drifting along theta 2 while bouncing in theta 1"><arrow/>
+<g transform="translate(60,110)"><line class="ln" x2="480" marker-end="url(#ah)"/><line class="ln" y2="-85" marker-end="url(#ah)"/><path class="lb" d="M0,0 C6,-32 25,-52 50,-52 S94,-32 100,0 C106,-32 125,-52 150,-52 S194,-32 200,0 C206,-32 225,-52 250,-52 S294,-32 300,0 C306,-32 325,-52 350,-52 S394,-32 400,0"/><line class="lm" y1="-26" x2="430" y2="-26"/><text x="488" y="5" class="sy">θ₂</text><text x="-26" y="-74" class="sy">θ₁</text><text x="220" y="26" text-anchor="middle">drift: precession at c / hₛ</text><text x="438" y="-46" class="tm">height 2μ / λ²</text><text x="438" y="-22" class="tm">path of h̄</text></g></svg></figure>
+<p>Only $h_s$ matters, not how it is split between the wheel's inertia and its speed. "Torque over angular momentum" is also the precession rate of the fast top in Lesson C2.</p>
+</sec>
+<sec id="limits" nav="What the wheel cannot do" title="What the wheel cannot do">
+<ul><li><b>It slows the drift but does not stop it.</b> After a time $T$ the axis has moved about $cT/h_s$, and it stays there when the torque ends. An actuator has to bring it back.</li><li><b>The angle formulas are for small angles.</b> The rates are exact for this case, but the angles are not reliable beyond roughly 10 to 15°. Past that, simulate the full equations.</li></ul>
+<h4>Damping</h4>
+<p>A simple damping term $-\beta\omega$ removes the wobble, and also bends the path sideways with a slope of $\beta/\lambda$. As in Lesson C4, that term acts like an <i>outside</i> torque. It describes a rate-damping controller that uses thrusters or magnetic torquers. A real nutation damper is internal: the wobble dies out, and the axis precesses straight along the middle of the cycloid, because $\bar h_c$ still follows the torque exactly.</p>
+</sec>
+<sec id="sizing" nav="Sizing a wheel" title="Sizing a wheel">
+<p>Two requirements, two inequalities. Take the larger answer:</p>
+$$h_s \ge \frac{cT}{\theta_{max}} \quad\text{(drift)}, \qquad h_s \ge \sqrt{\frac{2cI_t}{\Delta\theta_{max}}} \quad\text{(peak-to-peak wobble)}$$
+<p>The drift grows with burn time and the wobble does not, so the drift requirement usually governs for long burns.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>Three spacecraft</b><span>The same torque on three wheel sizes.</span></li><li><b>Pointing pane</b><span>Each wheel axis tracing its cycloid. <b>Stretch θ₁</b> magnifies the wobble.</span></li><li><b>Wheel sizing pane</b><span>The two requirements plotted against h<sub>s</sub>.</span></li><li><b>Design check</b><span>Pass or fail for each wheel.</span></li></ul></sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="The worked example" do="[data-preset=worked];[data-pane=pp]"><p>A 300 s burn with a torque of 0.002 N·m. The axis may drift 2° at most.</p><predict>The torque acts about p̂₁. Will the wheel axis tilt about p̂₁, or move the other way?</predict><watch>It moves in θ<sub>2</sub>, the direction in which the torque vector points: angular momentum follows torque. Compare the three wheels: the drift scales as 1/h<sub>s</sub>.</watch></step>
+<step title="The smallest wheel" do="[data-preset=smallest]"><p>Wheels of 13.5, 17.2 and 20 N·m·s against two requirements: 2° of drift and 0.05° of wobble.</p><predict>13.5 N·m·s is just enough for the wobble. Will it also meet the drift requirement?</predict><watch>No. Drift needs 17.2 N·m·s, so drift governs here. Even that wheel misses by a hair, because the wobble rides on top of the drift. That is why the notes choose 20.</watch></step>
+<step title="A shorter burn" do="[data-preset=short]"><p>The same torque for only 20 s.</p><predict>Which requirement will govern now?</predict><watch>The wobble. It appears in full within one nutation period, however short the burn, while the drift has had little time to build up.</watch></step>
+<step title="No wheel" do="[data-preset=noWheel]"><p>The first spacecraft has h<sub>s</sub> = 0.</p><predict>How will the angle grow with time without a wheel: in proportion to t, or to t²?</predict><watch>To t², about the torque axis itself. It tumbles away while the others drift slowly at right angles to it.</watch></step>
+<step title="After the burn" do="[data-preset=after]"><p>The torque stops at 150 s. The third spacecraft has an internal damper.</p><predict>When the torque ends, will the axes come back?</predict><watch>None of them does. The precession stops, and the damper removes only the wobble that is left. Bringing the axis back is a job for active control.</watch></step>
+<step title="Two kinds of damping" do="[data-preset=damp]" tag="Going further"><p>Three identical wheels: no damping, outside rate damping, and an internal damper.</p><predict>Both kinds of damping remove the wobble. Will both spacecraft end up drifting in the same direction?</predict><watch>No. Outside damping applies a torque of its own and bends the path sideways. The internal damper cannot redirect h̄, so its axis goes straight on.</watch></step>
+</ol></sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="2"><q>You double the wheel momentum. What happens to the peak-to-peak wobble?</q><o>It halves.</o><o>It doubles.</o><o>It falls to a quarter.</o><o>It does not change.</o><why>The wobble is $2cI_t/h_s^2$. The drift rate, $c/h_s$, only halves.</why></quiz>
+<quiz ans="1"><q>A burn lasts long enough to carry the axis 40° in your small-angle formula. What should you do?</q><o>Trust it, because the rate solution is exact.</o><o>Simulate the full equations instead.</o><o>Halve the answer.</o><why>The rates are exact in this case, but integrating them straight into angles assumes small angles. At 40° the formulas no longer describe the attitude.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><p>This closes the course's study of gyroscopic stabilization, which began with the <a href="../spinning-top-explorer/">spinning top</a>. Next, the <a href="../gravity-gradient-explorer/">Gravity-Gradient Explorer</a> turns a disturbance torque into a stabilizer. Reading: review Hughes §3.5, §6.1 and §6.4 from Lesson C5.</p></sec>

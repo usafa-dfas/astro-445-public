@@ -6,9 +6,9 @@
 <title>LQR Tuning Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Math&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
 <style>
-/* Layout: instrument console (matches the Lesson 23 to 35 apps). Control rail | three satellites beside a requirements, gain or error-quaternion pane, over a history strip | analysis rail */
+/* Layout: instrument console (matches the Lesson C2 to D4 apps). Control rail | three satellites beside a requirements, gain or error-quaternion pane, over a history strip | analysis rail */
 :root {
   --scheme: light;
   --paper: #eaedf0;
@@ -346,22 +346,145 @@ table.modes col.k { width: 46%; }
 table.modes td { white-space: normal; }
 .runedit-in { display: grid; gap: 9px; }
 .runedit-in[hidden] { display: none; }
+/* <lesson:css> */
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.css, then run build.py */
+:root { --lo-accent: #c97a00; --lo-on: #1a1305; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; } }
+:root[data-theme="dark"] { --lo-accent: #ffb01f; --lo-good: #45c58c; --lo-bad: #ff5d51; --lo-blue: #5b96ff; --lo-violet: #ac8dff; --lo-sunken: #1b2129; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; }
+.btn.lesson { background: color-mix(in srgb, var(--lo-accent) 16%, var(--panel)); border-color: var(--lo-accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--lo-accent) 28%, var(--panel)); border-color: var(--lo-accent); }
+.btn.lo-go { background: var(--lo-accent); border-color: var(--lo-accent); color: var(--lo-on); font-weight: 700; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; font-weight: 600; }
+.lo-lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+
+/* the prompt over the 3D view while a run waits to start */
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(430px, calc(100% - 28px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 18px 14px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn { font-size: 16px; padding: 8px 20px; }
+.startcue .lo-lbl { margin: 0; }
+/* the current step, under "What is happening" */
+.lessonwatch { margin: 2px 0 0; padding: 8px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; font-size: 14px; line-height: 1.45; }
+.lessonwatch[hidden] { display: none; }
+.lessonwatch .linkbtn { display: inline-block; margin-top: 5px; }
+
+dialog.ovw { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; width: min(980px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-head .ovw-title { margin: 0; font-size: 26px; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 1.25; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--lo-sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 80ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body h4 { margin: 18px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.ovw-body p { margin: 0 0 11px; font-size: inherit; color: inherit; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+.ovw-body table.lo { border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; width: 100%; }
+.ovw-body table.lo th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ovw-body table.lo th, .ovw-body table.lo td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ovw-body .scroll { overflow-x: auto; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--lo-accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.caution { margin: 12px 0 14px; padding: 10px 14px; border-left: 4px solid var(--lo-bad); background: var(--view); border-radius: 0 8px 8px 0; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); font-size: 14px; fill: var(--ink); }
+.fig svg .tb { font-weight: 600; } .fig svg .tm { fill: var(--muted); font-size: 13px; }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig svg .ln { fill: none; stroke: var(--ink); stroke-width: 1.6; } .fig svg .lm { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.fig svg .la { fill: none; stroke: var(--lo-accent); stroke-width: 2.4; } .fig svg .lb { fill: none; stroke: var(--lo-blue); stroke-width: 2.4; }
+.fig svg .lg { fill: none; stroke: var(--lo-good); stroke-width: 2.4; } .fig svg .lr { fill: none; stroke: var(--lo-bad); stroke-width: 2.4; } .fig svg .lv { fill: none; stroke: var(--lo-violet); stroke-width: 2.4; }
+.fig svg .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; } .fig svg .soft { fill: var(--lo-sunken); stroke: var(--muted); stroke-width: 1.2; }
+.fig svg .fa { fill: var(--lo-accent); } .fig svg .fb { fill: var(--lo-blue); } .fig svg .fg { fill: var(--lo-good); } .fig svg .fr { fill: var(--lo-bad); } .fig svg .fv { fill: var(--lo-violet); } .fig svg .fi { fill: var(--ink); }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.deq { font-size: 18.5px; text-align: center; margin: 10px 0 12px; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; overflow-y: hidden; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+dl.where dt { text-align: right; } dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0 !important; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0 !important; counter-reset: st; display: grid; gap: 12px !important; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--lo-sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--lo-good); color: var(--panel); }
+li.step.next { border-color: var(--lo-accent); box-shadow: 0 0 0 1px var(--lo-accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--lo-accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lo-lbl { display: inline; margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; color: var(--muted); }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; font-weight: 400; padding: 7px 10px; line-height: 1.35; white-space: normal; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--lo-good); background: color-mix(in srgb, var(--lo-good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--lo-bad); background: color-mix(in srgb, var(--lo-bad) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; color: var(--ink); } #ovwTerms dd { margin: 0; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot label { font-size: 14px; display: flex; gap: 7px; align-items: center; cursor: pointer; }
+@media (max-width: 760px) {
+  dialog.ovw { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; } .ovw-head .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-nav a { white-space: nowrap; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; } .deq { font-size: 16.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; } .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; } .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .deq, li.step, .quiz { break-inside: avoid; } .ovw-body h3, .ovw-body h4 { break-after: avoid; }
+}
+.ovw-foot a { color: inherit; text-decoration-color: var(--lo-accent); text-underline-offset: 3px; }
+/* always print in light colors */
+@media print { :root:root:root { --paper: #fff; --panel: #fff; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --lo-accent: #c97a00; --lo-good: #1b8655; --lo-bad: #cc2b26; --lo-blue: #2257c2; --lo-violet: #7340c2; --lo-sunken: #e1e5ea; color-scheme: light; } }
+/* </lesson:css> */
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">AstroEngr 445 · Lesson 36 · Linear quadratic regulator (3)</div>
+      <div class="eyebrow">AstroEngr 445 · Lesson D5 · Linear quadratic regulator (3)</div>
       <h1>LQR Tuning Lab</h1>
     </div>
     <p class="lede">A gain on paper is not yet an attitude controller: the satellite is nonlinear, the wheel has limits, disturbances do not go away. <b>Can you tune an LQR that meets all four requirements on the real satellite?</b> The lab script's 30° slew and 5 × 10⁻⁴ N·m disturbance, with three designs side by side.</p>
     <div class="top-actions">
+<!-- <lesson:button> -->
+<button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, and steps to try in the app (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+<!-- </lesson:button> -->
       <a class="btn" href="../">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
             <dt><kbd>R</kbd></dt><dd>Restart</dd>
             <dt><kbd>F</kbd></dt><dd>Fit the 3D view</dd>
@@ -411,7 +534,7 @@ table.modes td { white-space: normal; }
         <label>dist. off<input type="number" id="tOff" min="0" step="any" aria-label="Disturbance stops, s"></label>
         <label>end<input type="number" id="tEnd" min="10" step="any" aria-label="Run length, s"></label>
       </div>
-      <p class="note">Nonlinear pitch: <span class="sym">I<sub>p</sub>θ̈</span> = <span class="sym">u</span> + <span class="sym">g<sub>d</sub></span> − 3<span class="sym">ω<sub>c</sub></span>²(<span class="sym">I<sub>r</sub></span> − <span class="sym">I<sub>y</sub></span>) sin <span class="sym">θ</span> cos <span class="sym">θ</span>, <span class="sym">ḣ</span> = −<span class="sym">u</span>, with the satellite of Lessons 33–35 (20, 18, 8 kg·m², 600 km). Requirements R1–R4 are the lab's, measured as its script measures them.</p>
+      <p class="note">Nonlinear pitch: <span class="sym">I<sub>p</sub>θ̈</span> = <span class="sym">u</span> + <span class="sym">g<sub>d</sub></span> − 3<span class="sym">ω<sub>c</sub></span>²(<span class="sym">I<sub>r</sub></span> − <span class="sym">I<sub>y</sub></span>) sin <span class="sym">θ</span> cos <span class="sym">θ</span>, <span class="sym">ḣ</span> = −<span class="sym">u</span>, with the satellite of Lessons D2–D4 (20, 18, 8 kg·m², 600 km). Requirements R1–R4 are the lab's, measured as its script measures them.</p>
     </section>
 
     <section class="group">
@@ -500,6 +623,9 @@ table.modes td { white-space: normal; }
   <main class="stage">
     <div class="views">
       <div class="viewport" id="viewport">
+<!-- <lesson:cue> -->
+<div class="startcue" id="startCue" hidden><span class="lo-lbl" id="cueLbl"></span><div class="q" id="cueQ"></div><button class="btn lo-go" type="button" id="cuePlay">▶ Play</button><button class="linkbtn" type="button" id="cueOvw">Lesson overview</button></div>
+<!-- </lesson:cue> -->
         <canvas id="gl" aria-label="3D view of the three satellites"></canvas>
         <div class="labels" id="labels"></div>
         <div class="overlay vtitle">Orbit frame, pitch</div>
@@ -637,7 +763,7 @@ table.modes td { white-space: normal; }
           <div class="lab">Error quaternion</div>
           <div>δ<i>q</i><sub>0</sub> = <i>q</i><sub>c0</sub><i>q</i><sub>0</sub> + <b>q</b><sub>c</sub><sup>T</sup><b>q</b>, &nbsp;δ<b>q</b> = <i>q</i><sub>c0</sub><b>q</b> − <i>q</i><sub>0</sub><b>q</b><sub>c</sub> − <b>q</b><sub>c</sub><sup>×</sup><b>q</b>; flip the sign when δ<i>q</i><sub>0</sub> &lt; 0</div>
         </div>
-        <p class="note">The simulation integrates the lab script's equations with fixed-step RK4 instead of ode45, so its numbers differ from MATLAB's in the last digit or so. The three-axis gain uses the Lesson 34 nine-state model with the same Bryson limits (q<sub>max</sub> = θ<sub>max</sub>/2). k<sub>gg</sub> = 3ω<sub>c</sub>²(I<sub>r</sub> − I<sub>y</sub>) = 3.52 × 10⁻⁵ N·m/rad. The Riccati equation is solved by the matrix sign function, polished by Newton steps.</p>
+        <p class="note">The simulation integrates the lab script's equations with fixed-step RK4 instead of ode45, so its numbers differ from MATLAB's in the last digit or so. The three-axis gain uses the Lesson D3 nine-state model with the same Bryson limits (q<sub>max</sub> = θ<sub>max</sub>/2). k<sub>gg</sub> = 3ω<sub>c</sub>²(I<sub>r</sub> − I<sub>y</sub>) = 3.52 × 10⁻⁵ N·m/rad. The Riccati equation is solved by the matrix sign function, polished by Newton steps.</p>
       </div>
     </section>
   </aside>
@@ -934,7 +1060,7 @@ function design(r) {
   const K = L.K[0], g = (k) => (ix(k) >= 0 ? K[ix(k)] : 0);
   return { ok, noWeights: !W.Qe && !W.Qw && !(D.useInt && W.Qz) && !(useH && W.Qh), W, Q, names, K, kz: g('z'), ke: g('e'), kw: g('w'), kh: g('h'), e: L.e, res: L.res, hDropped: D.useH && D.useInt, thss: S.gd / (g('e') + KGG) };
 }
-/* the Lesson 34 nine-state model, analytic, for 18, 20, 8 kg m^2 and a -0.4 N m s pitch bias */
+/* the Lesson D3 nine-state model, analytic, for 18, 20, 8 kg m^2 and a -0.4 N m s pitch bias */
 function model9() {
   const I = [IR, IP, IY], h = [0, -0.4, 0], wc = WC, A = zeros(9), B = zeros(9, 3), c = wc * (IR - IP + IY);
   const s = [h[0], h[1] + c, h[2]], sx = [[0, -s[2], s[1]], [s[2], 0, -s[0]], [-s[1], s[0], 0]];
@@ -1277,7 +1403,7 @@ function drawK3() {
   ctx.font = UIF(600, 12.5); ctx.fillStyle = COL.muted;
   g.names.forEach((n, j) => ctx.fillText(n, ox + j * cs + cs / 2, oy - 10));
   ['g₁', 'g₂', 'g₃'].forEach((n, i) => { ctx.textAlign = 'right'; ctx.fillText(n, ox - 8, oy + i * cs + cs / 2); });
-  ctx.textAlign = 'left'; ctx.font = UIF(700, 13); ctx.fillStyle = COL.ink; ctx.fillText(`K, 3 × 9, design ${S.edit + 1}'s weights on the Lesson 34 model`, ox, oy - 32, W - 2 * ox);
+  ctx.textAlign = 'left'; ctx.font = UIF(700, 13); ctx.fillStyle = COL.ink; ctx.fillText(`K, 3 × 9, design ${S.edit + 1}'s weights on the Lesson D3 model`, ox, oy - 32, W - 2 * ox);
   ctx.font = UIF(500, 12.5); ctx.fillStyle = COL.muted;
   const D = S.runs[S.edit], lines = [
     'Row 2 (the pitch wheel) acts only on ω₂, q₂ and its own third column: pitch is its own loop.',
@@ -1625,7 +1751,7 @@ numBox('tOff', (v) => { S.tOff = v >= 0 ? v : 1e9; });
 numBox('tEnd', (v) => { if (v >= 10) S.T = v; });
 ['qz', 'qe', 'qw', 'qh'].forEach((k) => numBox(k, (v) => { if (v >= 0) S.runs[S.edit][k] = v; S.runs[S.edit].name = ''; }));
 numBox('rr', (v) => { if (v > 0) S.runs[S.edit].rr = v; S.runs[S.edit].name = ''; });
-/* switching to "by hand" starts from the weights Bryson's rule was giving, so nothing jumps; the units switch reads the same numbers in other units, as in Lesson 35 */
+/* switching to "by hand" starts from the weights Bryson's rule was giving, so nothing jumps; the units switch reads the same numbers in other units, as in Lesson D4 */
 $$('#modeSeg [data-mode]').forEach((b) => b.addEventListener('click', () => { const D = S.runs[S.edit]; if (D.mode === b.dataset.mode) return; if (b.dataset.mode === 'raw') seedRaw(D, weights(S.edit)); D.mode = b.dataset.mode; D.name = ''; edited(); rebuild(); }));
 $$('#unitSeg [data-unit]').forEach((b) => b.addEventListener('click', () => { S.runs[S.edit].unit = b.dataset.unit; S.runs[S.edit].name = ''; edited(); rebuild(); }));
 numBox('thmax', (v) => { S.runs[S.edit].thmax = v > 0 ? v : Infinity; S.runs[S.edit].name = ''; });
@@ -1659,7 +1785,7 @@ el('speedR').addEventListener('input', () => { S.speed = Math.pow(10, +el('speed
 function speedShow() { el('speedOut').textContent = speedText().replace(/^[^×]*×\s*/, ''); const b = el('speedN'); if (document.activeElement !== b) b.value = String(+S.speed.toPrecision(3)); }
 el('speedN').addEventListener('change', () => { const b = el('speedN'), r = el('speedR'), v = parseFloat(b.value); if (v > 0) { S.speed = clamp(v, Math.pow(10, +r.min), Math.pow(10, +r.max)); r.value = Math.log10(S.speed); } b.value = String(+S.speed.toPrecision(3)); speedShow(); });
 
-/* the lab script's test, and the sections of Lesson 36 */
+/* the lab script's test, and the sections of Lesson D5 */
 const LABT = { slew: 30, gd: 5e-4, tOn: 300, tOff: 900, T: 1200 };
 const PRESETS = {
   lab: { test: LABT, tab: 'err', runs: () => [{ name: 'as supplied' }, { useInt: true, name: 'integral alone' }, S.showSol ? { useInt: true, Ti: 8, gate: 1, ramp: 60, name: 'solved: Ti 8 s, gate 1°, ramp 60 s' } : { name: 'your design' }] },
@@ -1759,5 +1885,200 @@ requestAnimationFrame(frame);
 window.__tune = { S, P: () => P, Ys, REC, advance, rebuild, applyPreset, updateReadouts, design, gain3, errQuat, lqr, eig, reqState, t: () => simT, hist: () => ({ hN, Ht, HQ }), setPlaying, setPane, setTab, setEdit, G: () => G };
 })();
 </script>
+<!-- <lesson:js> -->
+<dialog class="ovw" id="ovw" data-app="lqr-tuning-lab" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Lesson D5 · Linear quadratic regulator (3)</div>
+      <h2 class="ovw-title" id="ovwTitle">LQR Tuning Lab</h2>
+      <div class="ovw-sub">You have a gain. What stands between it and a working attitude control system?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody" tabindex="0">
+<section id="ov-question" data-nav="The question"><h3>The question</h3>
+<p>Lessons D3 and D4 gave you a linear model and a way to compute a gain. A gain on paper is not yet an attitude control system. <b>What happens when you command a real slew, a disturbance keeps pushing, and the wheel runs out of torque?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Four things stand between a gain and a working system: pointing somewhere other than straight down, disturbances that do not go away, wheel momentum that only builds up, and actuators with limits. A design is finished only when it works on the <b>nonlinear</b> model, with the limits in place.</div>
+<h4>After this lesson you should be able to</h4><ul><li>command an attitude with the error quaternion, and explain why it works for large slews;</li><li>explain why a constant disturbance leaves an offset, and remove it with integral action;</li><li>explain why wheels cannot get rid of momentum;</li><li>check a design against its limits, and recognize integrator windup.</li></ul>
+</section>
+<section id="ov-gain" data-nav="Reading the gain"><h3>1. Read the gain before you simulate</h3>
+<p>For the nine-state model, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>K</mi></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>3</mn><mo>×</mo><mn>9</mn></mrow></math>. With the wheel bias on pitch and diagonal weights, it splits as the model did in Lesson D3: the pitch row acts only on pitch states, and the roll and yaw rows act only on roll and yaw. Inside each part you will find a PD controller. Every attitude and rate gain on the diagonal should make the torque <i>oppose</i> the error. If one comes out negative, check the signs in A and B.</p>
+</section>
+<section id="ov-error" data-nav="The error quaternion"><h3>2. Command an attitude</h3>
+<p>A regulator drives the state to zero. To point somewhere else, change what "zero" means: feed back the attitude of the body relative to the <b>commanded</b> frame. Its quaternion is the error quaternion,</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><msub><mi>q</mi><mn>0</mn></msub><mo>=</mo><msub><mi>q</mi><mrow><mi>c</mi><mn>0</mn></mrow></msub><msub><mi>q</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>q</mi><mi>c</mi><mi>T</mi></msubsup><mi>q</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>δ</mi><mi>q</mi><mo>=</mo><msub><mi>q</mi><mrow><mi>c</mi><mn>0</mn></mrow></msub><mspace width="0.167em"></mspace><mi>q</mi><mo>−</mo><msub><mi>q</mi><mn>0</mn></msub><mspace width="0.167em"></mspace><msub><mi>q</mi><mi>c</mi></msub><mo>−</mo><msub><mi>q</mi><mi>c</mi></msub><mo>×</mo><mi>q</mi></mrow></math></div>
+<p>Why not just use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>q</mi><mo>−</mo><msub><mi>q</mi><mi>c</mi></msub></mrow></math>? Because the difference of two quaternions is not a rotation, and the error grows with the slew. Also, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>q</mi></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mi>q</mi></mrow></math> are the same attitude, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>q</mi><mo>−</mo><msub><mi>q</mi><mi>c</mi></msub></mrow></math> can be large when nothing is wrong.</p>
+<div class="caution"><b>Take the short way round.</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><mi>q</mi></mrow></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mi>δ</mi><mi>q</mi></mrow></math> describe the same error, but with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><msub><mi>q</mi><mn>0</mn></msub><mo>&lt;</mo><mn>0</mn></mrow></math> the controller turns the satellite through more than 180°. Flip the sign of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><mi>q</mi></mrow></math> whenever <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><msub><mi>q</mi><mn>0</mn></msub><mo>&lt;</mo><mn>0</mn></mrow></math>.</div>
+</section>
+<section id="ov-integral" data-nav="Constant disturbances"><h3>3. Constant disturbances</h3>
+<p>With PD control, a steady torque <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>g</mi><mi>d</mi></msub></math> pushes the satellite off target until the controller's own torque balances it:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>θ</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>g</mi><mi>d</mi></msub><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>+</mo><msub><mi>k</mi><mrow><mi>g</mi><mi>g</mi></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>k</mi><mrow><mi>g</mi><mi>g</mi></mrow></msub><mo>=</mo><mn>3</mn><msubsup><mi>ω</mi><mi>c</mi><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mi>r</mi></msub><mo>−</mo><msub><mi>I</mi><mi>y</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></math></div>
+<p>More gain makes this offset smaller but never zero. <b>Integral action</b> removes it. Add a state <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>z</mi><mo>=</mo><mo>∫</mo><mi>θ</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi></mrow></math> and give it a weight. In steady state <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>z</mi><mo accent="true">̇</mo></mover><mo>=</mo><mn>0</mn></mrow></math>, so the error must be zero whatever the disturbance. Bryson's rule works here too: to clear an error of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>θ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub></math> within a time <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>T</mi><mi>i</mi></msub></math>, use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>Q</mi><mrow><mi>z</mi><mi>z</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>/</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><msub><mi>T</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></math>.</p>
+<p>There is a price. During a large slew, the integrator goes on adding up error and must later unwind it by overshooting. This is <b>integrator windup</b>.</p>
+</section>
+<section id="ov-momentum" data-nav="Wheel momentum"><h3>4. Wheel momentum</h3>
+<p>While the attitude is held against a steady disturbance, the wheel absorbs it, and its momentum grows as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>g</mi><mi>d</mi></msub><mi>t</mi></mrow></math>. Can a weight on wheel momentum stop that? For one axis, the control torque cancels from the sum of body and wheel momentum:</p>
+<div class="deq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mi>p</mi></msub><mover><mi>θ</mi><mo accent="true">̇</mo></mover><mo>+</mo><mover><mi>h</mi><mo accent="true">̃</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><msub><mi>k</mi><mrow><mi>g</mi><mi>g</mi></mrow></msub><mi>θ</mi><mo>+</mo><msub><mi>g</mi><mi>d</mi></msub></mrow></math></div>
+<p>The controller does not appear. Only an external torque removes momentum. A heavy weight on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">̃</mo></mover></math> makes the controller give up the <i>attitude</i> instead, for almost no gain. Keep that weight light and plan to dump momentum.</p>
+</section>
+<section id="ov-limits" data-nav="Limits"><h3>5. Limits and the nonlinear model</h3>
+<p>LQR does not know that the wheel has a maximum torque. A slew that asks for more than the wheel can give has three general remedies:</p>
+<ul><li><b>Shape the command.</b> Ramp it, so that the error never becomes large.</li><li><b>Size the weights for the slew.</b> The torque stays in range, but the controller is slow and the disturbance offset is larger.</li><li><b>Switch gains.</b> One set for slewing and another for holding.</li></ul>
+</section>
+<section id="ov-screen" data-nav="On the screen"><h3>What you see on the screen</h3><ul class="screen"><li><b>Three designs</b><span>The same test on the nonlinear pitch equation, with the wheel limit in place.</span></li><li><b>Requirements pane</b><span>R1 to R4, with pass or fail for each design.</span></li><li><b>Three-axis K</b><span>The 3 × 9 gain, showing the pitch and roll–yaw split.</span></li><li><b>Error quaternion pane</b><span>Compare δq with q − q<sub>c</sub> for any two attitudes.</span></li></ul></section>
+<section id="ov-try" data-nav="Try this"><h3>Try this, in order</h3>
+<ol class="steps">
+<li class="step" data-do="[data-preset=sec3];[data-q=err]"><h4>An offset that will not go away</h4><p>A steady torque of 5 × 10<sup>−4</sup> N·m with PD control, then with integral action at two speeds.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">What will the PD controller do: remove the error slowly, or settle with a fixed error?</span></p><div class="watch">It settles at 0.14° and stays there. The integral designs let the error build at first, to 0.11° and 0.07°, and then bring it to zero.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=sec4];[data-q=h]"><h4>Can a weight stop the wheel?</h4><p>The same disturbance, with a heavy, medium and light weight on wheel momentum.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">Which design will store the least momentum after ten minutes, and what will it cost?</span></p><div class="watch">All three wheels end near 0.3 N·m·s. Now look at the <b>Error</b> tab: the heavy weight let the attitude drift 32° to save almost nothing.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=sec5];[data-q=u]"><h4>A slew that asks for too much</h4><p>A 45° slew: with no torque limit, with the real limit of 0.02 N·m, and with the limit plus integral action.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">How much torque will the first design ask for?</span></p><div class="watch">0.15 N·m, more than seven times what the wheel has, so its fine response is fiction. With the limit, PD is slower but well behaved. The integral design winds up and overshoots by 27°.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=shape];[data-q=u]"><h4>Three ways to ask for less</h4><p>The step command again, next to a ramped command and to weights sized for 45°.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">Both remedies stay within the torque limit. Which one will settle more slowly?</span></p><div class="watch">The weights sized for 45° do: 181 s, against 151 s for the 120 s ramp. Now ask what each remedy would do to the offset from a steady disturbance.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=sec5];[data-pane=dq];#appBtn"><h4>The error quaternion</h4><p>From 10° of pitch to 30° of pitch.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">The error is a 20° pitch rotation. Will q − q<sub>c</sub> say so?</span></p><div class="watch">Nearly, for a slew this small: −0.1717 against the exact −0.1736. Press <b>Random pair</b> to see how wrong the difference becomes, then tick the box that stores the command with the opposite sign.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+<li class="step" data-do="[data-preset=lab];[data-pane=req]"><h4>The lab</h4><p>A 30° slew, followed by a disturbance from 300 s to 900 s. Meet all four requirements with design 3, which is yours to edit.</p><p class="predict"><span class="lo-lbl">Predict</span><span class="q">The design as supplied fails one requirement. Which one, and why?</span></p><div class="watch">Change one setting at a time. For each change, write down which requirement moved. Turning on integral action alone makes things worse, so start by explaining that.</div><div class="step-act"><button class="btn load" type="button">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div></li>
+</ol></section>
+<section id="ov-check" data-nav="Check yourself"><h3>Check your understanding</h3>
+<div class="quiz" data-ans="3"><p class="qq">A steady solar torque acts on an Earth-pointing satellite under perfect attitude control. What happens to the wheel momentum?</p><div class="opts"><button class="btn opt" type="button"><span>It settles at a constant value.</span></button><button class="btn opt" type="button"><span>It stays at zero.</span></button><button class="btn opt" type="button"><span>It oscillates about zero.</span></button><button class="btn opt" type="button"><span>It keeps growing until the wheel saturates or the momentum is dumped.</span></button></div><p class="why" hidden><b class="verdict"></b>Holding the attitude means that the wheel absorbs all of the disturbance, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mover><mi>h</mi><mo accent="true">̃</mo></mover></math> grows as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>g</mi><mi>d</mi></msub><mi>t</mi></mrow></math>.</p></div>
+<div class="quiz" data-ans="1"><p class="qq">The satellite is exactly where it should be, yet your controller asks for a large torque. The feedback uses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>q</mi><mo>−</mo><msub><mi>q</mi><mi>c</mi></msub></mrow></math>. What is the likely cause?</p><div class="opts"><button class="btn opt" type="button"><span>The integrator has wound up.</span></button><button class="btn opt" type="button"><span>The command is stored as the negative of the same quaternion.</span></button><button class="btn opt" type="button"><span>The inertia is wrong.</span></button></div><p class="why" hidden><b class="verdict"></b><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mi>q</mi></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>−</mo><mi>q</mi></mrow></math> are the same attitude, but their difference is not zero. The error quaternion gives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>δ</mi><mi>q</mi><mo>=</mo><mn>0</mn></mrow></math> either way.</p></div>
+</section>
+<section id="ov-notes" data-nav="Notes and reading"><h3>Notes and reading</h3><h4>Reading and viewing</h4><p>Yang §9.1 and §9.2. MathWorks Tech Talks on YouTube: "What Is LQR Optimal Control?" (State Space, Part 4) and "Why the Riccati Equation Is Important for LQR Control".</p><p>This ends the linear part of the course. Next, large angles and on-off actuators: the <a href="../thruster-phase-plane/">Thruster Phase Plane</a>.</p></section>
+<section id="ov-terms" data-nav="Key terms"><h3>Key terms</h3><div id="ovwTerms"></div></section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label title="Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn lo-go" type="button" data-close>Start exploring</button>
+  </footer>
+</dialog>
+<script>
+/* Lesson overview, shared by every app. Edit 09_tools/lesson_overviews/lesson.js, then run build.py.
+   It works the app only through its page: the Play button, preset buttons and inputs. So it needs
+   nothing from the app's own script, and it still opens if the 3D library fails to load.
+   Each li.step has data-do: things to do in order, separated by ;. #id=value sets an input, and any other
+   CSS selector is clicked. */
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id), all = (s) => Array.from(document.querySelectorAll(s));
+const ovw = el('ovw'), body = el('ovwBody'), cue = el('startCue'), play = el('playBtn');
+const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const query = new URLSearchParams(location.search);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const HIDE = 'a445-overview-hide:' + ovw.dataset.app;
+const steps = all('#ovw li.step'), secs = all('#ovwBody > section[data-nav]');
+const L = { step: -1, done: new Set(), waiting: false, scroll: 0, jump: false };
+const playing = () => !!play && /pause/i.test(play.textContent);
+const pause = () => { if (playing()) play.click(); };
+
+/* ---- opening, closing and the list of sections ---- */
+el('ovwNav').innerHTML = secs.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const links = all('#ovwNav a');
+const scrollTo = (node, anim) => { if (node) body.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: anim && smooth ? 'smooth' : 'auto' }); };
+links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); scrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  let cur = secs[0];
+  for (const s of secs) if (s.offsetTop <= body.scrollTop + 60) cur = s;
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = secs[secs.length - 1];
+  links.forEach((a) => {
+    const on = a.dataset.sec === cur.id;
+    if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+}
+body.addEventListener('scroll', spy, { passive: true });
+function open() {
+  pause();
+  const next = steps.findIndex((s, i) => !L.done.has(i));
+  steps.forEach((s, i) => { s.classList.toggle('done', L.done.has(i)); s.classList.toggle('next', L.done.size > 0 && i === next); });
+  if (!ovw.open) ovw.showModal();
+  if (L.jump && next >= 0) scrollTo(steps[next]); else body.scrollTop = L.scroll;
+  L.jump = false;
+  spy(); tick();
+}
+ovw.addEventListener('close', () => { L.scroll = body.scrollTop; if (document.activeElement) document.activeElement.blur(); tick(); });
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+all('#ovw [data-close]').forEach((b) => b.addEventListener('click', () => ovw.close()));
+el('lessonBtn').addEventListener('click', open);
+el('ovwPrint').addEventListener('click', () => window.print());
+el('ovwShow').checked = store.get(HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(HIDE, e.target.checked ? null : '1'));
+/* O opens and closes the overview. While it is open, the app's own shortcuts stay off. */
+window.addEventListener('keydown', (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName || '') && e.target.type !== 'checkbox';
+  if (e.key.toLowerCase() === 'o' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (ovw.open) ovw.close(); else open(); }
+  else if (ovw.open) e.stopPropagation();
+}, true);
+
+/* ---- key terms: the app's own list, shown again here ---- */
+const terms = document.querySelector('.analysis details.terms dl');
+if (terms && el('ovwTerms')) el('ovwTerms').appendChild(terms.cloneNode(true));
+
+/* ---- "Check yourself" questions: data-ans is the index of the right option ---- */
+all('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right. ' : 'Not quite. ';
+    why.hidden = false;
+  }));
+});
+
+/* ---- "Try this" steps ---- */
+const watch = document.createElement('div');
+watch.className = 'lessonwatch'; watch.hidden = true;
+const card = document.querySelector('.analysis .group');
+if (card) { const h = card.querySelector('h2'); if (h && h.parentNode === card) h.after(watch); else card.prepend(watch); }
+let loading = false;
+function load(i) {
+  const d = steps[i].dataset;
+  loading = true;
+  (d.do || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = /^(#[\w-]+)=(.*)$/.exec(x), n = document.querySelector(m ? m[1] : x);
+    if (!n) { console.warn('Lesson step: nothing matches ' + x); return; }
+    if (!m) { n.click(); return; }
+    if (n.type === 'checkbox') { if (n.checked !== (m[2] === '1')) n.click(); return; }
+    n.value = m[2];
+    n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  loading = false;
+  pause();
+  L.step = i; L.done.add(i); L.jump = true; L.waiting = true;
+  if (ovw.open) ovw.close();
+  tick();
+}
+steps.forEach((s, i) => s.querySelector('.load').addEventListener('click', () => load(i)));
+/* choosing a preset by hand leaves the lesson path */
+document.addEventListener('click', (e) => { if (!loading && e.isTrusted && e.target.closest('.controls [data-preset], .controls [data-spin], .controls [data-moi], .controls [data-sensor]')) { L.step = -1; L.waiting = false; tick(); } });
+el('cuePlay').addEventListener('click', () => { if (!playing()) play.click(); });
+el('cueOvw').addEventListener('click', open);
+let shown = '';
+function tick() {
+  if (playing()) L.waiting = false;
+  cue.hidden = !L.waiting || ovw.open;
+  const key = L.step + '|' + L.waiting;
+  if (key === shown) return;
+  shown = key;
+  const s = steps[L.step], html = (c) => { const n = s && s.querySelector(c); return n ? n.innerHTML : ''; };
+  el('cueLbl').textContent = s ? 'Step ' + (L.step + 1) + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = s ? html('.predict .q') : 'The simulation is paused at the start.';
+  watch.hidden = !s;
+  if (s) {
+    watch.innerHTML = `<span class="lo-lbl">Step ${L.step + 1} · ${L.waiting ? 'Predict' : 'What to look for'}</span>${html(L.waiting ? '.predict .q' : '.watch')}<br><button type="button" class="linkbtn">${L.done.size < steps.length ? 'Next step' : 'Lesson overview'}</button>`;
+    watch.querySelector('button').addEventListener('click', open);
+  }
+}
+setInterval(tick, 150);
+
+/* ?overview=0 opens the app without the overview; ?step=2 opens it at step 2, paused */
+const first = +query.get('step');
+if (first >= 1 && first <= steps.length) load(first - 1);
+else if (query.get('overview') !== '0' && store.get(HIDE) !== '1') { if (playing()) L.waiting = true; open(); }
+})();
+</script>
+<!-- </lesson:js> -->
 </body>
 </html>

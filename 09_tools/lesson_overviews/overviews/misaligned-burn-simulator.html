@@ -1,0 +1,46 @@
+<!-- Lesson C3 | Spin stabilization (2) | A rocket engine never pushes exactly through the center of mass. What keeps the stage from tumbling while it burns? -->
+<sec id="question" nav="The question" title="The question">
+<p>The stage that sent the rover Spirit to Mars spun itself up before firing its main engine. The engine was bound to be slightly misaligned, and that makes a steady torque on the vehicle for the whole burn. <b>How does spin keep that torque from tumbling the stage, and how far does its axis wander?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Without spin, a constant torque makes the transverse rate grow without limit. With spin, the same torque makes a small <b>bounded</b> wobble, however long the engine burns. More spin makes the wobble smaller.</div>
+<h4>After this lesson you should be able to</h4><ul><li>find the transverse rates of a spinning axisymmetric body under a transverse torque;</li><li>describe the path of the spin axis in inertial space;</li><li>treat a very short firing as an impulse, without counting it twice;</li><li>discuss the advantages and disadvantages of spin stabilization.</li></ul>
+</sec>
+<sec id="rates" nav="The rates" title="The transverse rates">
+<p>With no torque about the symmetry axis, $\omega_3 = \omega_{3_0}$ stays constant. Euler's other two equations become linear, tied together by the <b>relative spin rate</b></p>
+$$\Omega \equiv \omega_{3_0}\,\frac{I_t - I_a}{I_t}$$
+<p>which is positive for a prolate body and negative for an oblate one. Keep its sign all the way through. In Laplace form:</p>
+$$\begin{bmatrix}\omega_1(s)\\ \omega_2(s)\end{bmatrix} = \frac{1}{s^2 + \Omega^2}\begin{bmatrix}s & \Omega\\ -\Omega & s\end{bmatrix}\begin{bmatrix}\omega_{1_0} + g_1(s)/I_t\\ \omega_{2_0} + g_2(s)/I_t\end{bmatrix}$$
+<p>For a constant torque $c$ about $\hat p_1$, starting from pure spin:</p>
+$$\omega_1(t) = \frac{c}{I_t\Omega}\sin\Omega t, \qquad \omega_2(t) = -\frac{c}{I_t\Omega}\left(1 - \cos\Omega t\right)$$
+<p>Their combined size never exceeds $2\,|c/I_t\Omega|$. With no spin, $\Omega = 0$ and the first equation is just $I_t\dot\omega_1 = c$, so $\omega_1 = ct/I_t$ climbs for as long as the engine burns.</p>
+<figure class="fig"><svg viewBox="0 0 600 170" role="img" aria-label="Transverse rate against time: a straight line without spin, a bounded oscillation with spin"><arrow/>
+<g transform="translate(60,140)"><line class="ln" x2="420" marker-end="url(#ah)"/><line class="ln" y2="-125" marker-end="url(#ah)"/><line class="lr" x2="300" y2="-120"/><path class="lb" d="M0,0 C18,-30 32,-30 50,0 S82,-30 100,0 S132,-30 150,0 S182,-30 200,0 S232,-30 250,0 S282,-30 300,0 S332,-30 350,0 S382,-30 400,0"/><line class="lm" y1="-23" x2="410" y2="-23"/><text x="428" y="5">time</text><text x="-6" y="-130" class="tm" text-anchor="start">transverse rate</text><text x="312" y="-108" class="fr">no spin: grows without limit</text><text x="318" y="-32" class="fb">with spin: never above 2|c / IₜΩ|</text></g></svg></figure>
+</sec>
+<sec id="path" nav="Where the axis goes" title="Where the spin axis goes">
+<p>Integrating the rates into two small angles gives a path made of two circular motions, a slow precession and a faster nutation:</p>
+$$\theta_1 = -A_p(1 - \cos\omega_p t) + A_n(1 - \cos\omega_n t)$$
+$$\theta_2 = A_p\sin\omega_p t - A_n\sin\omega_n t$$
+$$A_p \approx \frac{c}{I_a\Omega\,\omega_{3_0}}, \quad A_n \approx \frac{c}{I_t\Omega\,\omega_{3_0}}, \quad \omega_p \approx \frac{I_a}{I_t}\omega_{3_0}, \quad \omega_n \approx \omega_{3_0}$$
+<p>It is an <b>epicycloid</b>, the curve drawn by a point on a circle that rolls around another circle. Its cusps come back to the starting direction. For a prolate body the precession circle is the larger of the two, and for an oblate body the nutation circle is.</p>
+<p>When the engine stops, the motion is torque-free again, and the axis cones about the new direction of $\bar h_c$.</p>
+</sec>
+<sec id="impulse" nav="Short firings" title="Very short firings">
+<p>Model a brief thruster pulse as $g_2(t) = H\,\delta(t)$, where $H$ is the angular impulse in N·m·s. The transform of $\delta(t)$ is 1, so $g_2(s) = H$, not $H/s$. The transverse rate jumps at once by $H/I_t$, and after that the motion is torque-free:</p>
+$$\omega_1(t) = \frac{H}{I_t}\sin\Omega t, \qquad \omega_2(t) = \frac{H}{I_t}\cos\Omega t$$
+<div class="caution"><b>Do not count it twice.</b> Either put the jump $H/I_t$ in the initial condition and set the torque to zero, or keep $H\delta(t)$ and start from the rate just before the firing. Doing both doubles the answer.</div>
+<p>The impulse model is good when the firing lasts much less than $1/|\Omega|$.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen"><ul class="screen"><li><b>3D view</b><span>The stage, its spin axis p̂₃ and h̄. The tilt is a fraction of a degree, so it is magnified.</span></li><li><b>Pointing plane</b><span>The path of p̂₃ at true scale, with the formula and its rolling circles.</span></li><li><b>What spin buys you</b><span>The rate and tilt the same burn would cause without spin.</span></li><li><b>Impulse model</b><span>The rate jump, and how good the model is for the current pulse.</span></li></ul></sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="First, no spin" do="[data-preset=nospin];[data-q=rates]"><p>A stage with I<sub>t</sub> = 40 kg·m² fires for 30 s with a misalignment torque of 0.5 N·m.</p><predict>Half a newton-meter is less than you use to open a jar. How fast will the stage be turning after 30 s?</predict><watch>0.375 rad/s, more than 20° every second, and still climbing. The engine has long stopped pointing the right way.</watch></step>
+<step title="The same burn, spinning" do="[data-preset=appA];[data-q=rates]"><p>Now spun up to 2 rad/s first: the worked example of Appendix A.</p><predict>Same torque, same 30 s. Will the transverse rates be smaller at the end but still growing, or bounded?</predict><watch>Bounded. They swing around a circle and never pass 0.025 rad/s, fifteen times less than without spin.</watch></step>
+<step title="Where the axis points" do="[data-preset=appA];[data-q=err]"><p>The same run, now watching the pointing plane.</p><predict>The torque always pushes the same way in body axes. Will the spin axis drift off in one direction?</predict><watch>No. As the body turns, the direction of the push turns with it. The axis loops around and keeps coming back to its starting direction, and never strays more than 0.62° from it.</watch></step>
+<step title="Prolate instead of oblate" do="[data-preset=prolate];[data-pshow=construct]"><p>The same two moments of inertia, swapped.</p><predict>Ω changes sign and becomes smaller in size. Will the wobble be larger or smaller than before?</predict><watch>Look at <b>Epicycloid</b> in the right panel: now A<sub>p</sub> is larger than A<sub>n</sub>. Precession is the big motion and nutation the small one, the reverse of the oblate stage.</watch></step>
+<step title="One hard kick" do="[data-preset=impulse];[data-q=rates]"><p>An impulse of 0.5 N·m·s about p̂₂.</p><predict>After the kick, will the wobble die out?</predict><watch>No. ω<sub>2</sub> jumps by H/I<sub>t</sub> and the motion is torque-free from then on: a steady cone that never decays, because nothing takes energy out. That is the job of Lesson C4.</watch></step>
+</ol>
+<p>Then double the spin with <b>Double the spin</b> and check that the peak transverse rate halves.</p></sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>The engine burns twice as long with the same misalignment on a spinning stage. What happens to the peak transverse rate?</q><o>It doubles.</o><o>It stays the same.</o><o>It halves.</o><why>The peak is $2|c/I_t\Omega|$, which does not depend on the burn time. Without spin it would double.</why></quiz>
+<quiz ans="2"><q>An oblate stage gives Ω = −1 rad/s. What should you do with the minus sign?</q><o>Drop it, because a rate cannot be negative.</o><o>Swap I<sub>t</sub> and I<sub>a</sub> to make it positive.</o><o>Carry it through every step.</o><why>The sign sets the direction in which the transverse rate turns. Taking the absolute value too early gives the wrong motion.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><h4>Checks worth running</h4><ul><li>Positive Ω for prolate, negative for oblate.</li><li>Doubling the spin halves the peak transverse rate.</li></ul><h4>Reading</h4><p>Hughes §4.5 (pp. 124 to 126). Next: the <a href="../nutation-damping-explorer/">Nutation Damping Explorer</a> gets rid of the wobble.</p></sec>

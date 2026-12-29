@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here: how to use the lesson apps · AstroEngr 445</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* How to use these apps. The same colors and fonts as the apps. */
+:root {
+  --scheme: light;
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7;
+  --ink: #141a21; --muted: #586370; --rule: #cfd5dc;
+  --accent: #c97a00; --on-accent: #1a1305; --cov: #cc2b26; --good: #1b8655;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark; --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --accent: #ffb01f; --cov: #ff5d51; --good: #45c58c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark; --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --accent: #ffb01f; --cov: #ff5d51; --good: #45c58c; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 16.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; padding: 28px 20px 60px; }
+button { font: inherit; color: inherit; }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.page { max-width: 1180px; margin: 0 auto; }
+header.top { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 22px; }
+header.top > div { flex: 1 1 520px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 4px 0 8px; font-size: clamp(30px, 5vw, 42px); line-height: 1.05; }
+.lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 17px; }
+.actions { display: flex; gap: 6px; }
+.btn { font-size: 14px; font-weight: 500; line-height: 1.15; padding: 6px 11px; border-radius: 6px; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); color: var(--ink); text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 28px 20px; margin-bottom: 18px; }
+section.narrow { max-width: 900px; }
+h2 { margin: 0 0 10px; font-size: 25px; line-height: 1.15; }
+h2 .n { color: var(--accent); margin-right: 8px; }
+h3 { margin: 18px 0 6px; font-size: 18px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+b { font-weight: 600; }
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.1em; }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--view); white-space: nowrap; }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 0 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); vertical-align: 2px; }
+.badge.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--rule)); }
+/* the annotated screenshot */
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.shot { position: relative; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--view); }
+.shot img { display: block; width: 100%; height: auto; }
+.shot .dk { display: none; }
+:root[data-theme="dark"] .shot .lt { display: none; } :root[data-theme="dark"] .shot .dk { display: block; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .shot .lt { display: none; } :root:not([data-theme="light"]) .shot .dk { display: block; } }
+.mk { position: absolute; width: 26px; height: 26px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #fff; background: var(--accent); color: var(--on-accent); font-family: var(--f-ui); font-size: 13px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); z-index: 2; }
+.hbox { position: absolute; border: 2.5px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 1; }
+.hbox.on { opacity: 1; }
+ol.parts { list-style: none; padding: 0; gap: 2px; counter-reset: none; max-height: none; }
+ol.parts li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-radius: 7px; cursor: default; font-size: 15px; line-height: 1.4; }
+ol.parts li.on { background: var(--sunken); }
+ol.parts li .num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+ol.parts li b:first-child { display: block; }
+.cap { font-size: 14.5px; color: var(--muted); margin-top: 8px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 26px; }
+.cols > div h3 { margin-top: 6px; }
+ol.recipe { counter-reset: r; list-style: none; padding: 0; gap: 10px; }
+ol.recipe li { counter-increment: r; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; }
+ol.recipe li::before { content: counter(r); width: 30px; height: 30px; border-radius: 50%; background: var(--sunken); font-weight: 700; display: grid; place-items: center; }
+table.keys { border-collapse: collapse; width: 100%; max-width: 720px; font-size: 15.5px; }
+table.keys td { padding: 6px 14px 6px 0; border-top: 1px solid var(--rule); vertical-align: top; }
+table.keys td:first-child { white-space: nowrap; width: 150px; }
+footer { color: var(--muted); font-size: 15px; }
+@media (max-width: 1000px) { .tour { grid-template-columns: minmax(0, 1fr); } ol.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+@media (max-width: 700px) {
+  body { padding: 18px 10px 40px; font-size: 16px; }
+  section { padding: 18px 16px 16px; }
+  .mk { width: 18px; height: 18px; font-size: 10px; border-width: 1.5px; margin: -4px 0 0 -4px; }
+  table.keys td:first-child { width: 110px; }
+}
+/* always print in light colors */
+@media print { :root:root:root { --scheme: light; --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --accent: #c97a00; --on-accent: #1a1305; --cov: #cc2b26; --good: #1b8655; --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif; --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color-scheme: light; } body { background: #fff; padding: 0; } .actions { display: none; } section { border: 0; padding: 0; break-inside: auto; } .shot, .tour { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="eyebrow">AstroEngr 445 · Start here · Lesson A1</div>
+      <h1>How to use the lesson apps</h1>
+      <p class="lede">Each app goes with a lesson in this course. It lets you change a spacecraft and watch what the equations do. All of the apps share one layout, so learn it once, here, during Lesson A1. The screenshot is the Gyrostat Explorer from Lesson C5. You don't need to understand the physics in it yet.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="../">All lessons</a>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+    </div>
+  </header>
+
+  <section id="layout">
+    <h2><span class="n">1</span>The layout at a glance</h2>
+    <p>Point at a number, or tap it, to highlight that part of the screen.</p>
+    <div class="tour">
+      <div class="shot" id="shot">
+        <img class="lt" src="layout-light.webp" width="1600" height="950" alt="The Gyrostat Explorer: controls on the left, a 3D view and a pointing plot in the middle with a transport bar and a history plot below, and the analysis column on the right">
+        <img class="dk" src="layout-dark.webp" width="1600" height="950" alt="The same screen in dark colors">
+      </div>
+      <ol class="parts" id="parts">
+        <li data-n="1"><span class="num">1</span><span><b>Lesson overview</b>What the lesson teaches, with steps to try in the app. It opens when the app loads. Press <kbd>O</kbd> to open it again.</span></li>
+        <li data-n="2"><span class="num">2</span><span><b>Presets</b>One click sets up a case and restarts it. Many are the worked examples in the lesson notes: “App. A” means Appendix A.</span></li>
+        <li data-n="3"><span class="num">3</span><span><b>Controls</b>Drag a slider or type a number. Scroll this column for more, including display options.</span></li>
+        <li data-n="4"><span class="num">4</span><span><b>Runs</b>Most of the Block C and D apps run three cases side by side. Click a name to hide or show that run.</span></li>
+        <li data-n="5"><span class="num">5</span><span><b>View buttons</b>Preset camera angles, and <b>Fit</b> to reframe. Drag to rotate, right-drag or Shift-drag to pan, scroll to zoom.</span></li>
+        <li data-n="6"><span class="num">6</span><span><b>Second pane</b>Many apps have a second picture beside the 3D view, such as a phase plane or a stability map. Switch between them here.</span></li>
+        <li data-n="7"><span class="num">7</span><span><b>Transport</b>Play or pause, restart, set the speed (1× is real time), and read the clock.</span></li>
+        <li data-n="8"><span class="num">8</span><span><b>History plot</b>The run so far. The buttons choose what to plot. Point at the plot to read values.</span></li>
+        <li data-n="9"><span class="num">9</span><span><b>What is happening</b>Explains the current case in words. While you follow a lesson step, its question is at the top. Key terms, tables and checks are below.</span></li>
+        <li data-n="10"><span class="num">10</span><span><b>Shortcuts</b>The keyboard shortcuts for this app.</span></li>
+      </ol>
+    </div>
+    <p class="cap">On a narrow window or a phone the columns stack, and you scroll between them.</p>
+  </section>
+
+  <section id="first" class="narrow">
+    <h2><span class="n">2</span>Your first five minutes</h2>
+    <p>Do this with the first app you will use in class, the <a href="../attitude-parameter-explorer/">Attitude Parameter Explorer</a>. You can come back to its lesson later. For now, just learn the routine.</p>
+    <ol class="recipe">
+      <li><span><b>Look through the lesson overview.</b> It opens by itself. It asks the lesson's question, then gives the main ideas and equations. Close it with <b>Start exploring</b> or <kbd>Esc</kbd>.</span></li>
+      <li><span><b>Load step 1.</b> Open the overview again (<kbd>O</kbd>), go to <b>Try this</b>, and press <b>Load this setup</b>. The app sets up the case and waits, with a question on the screen.</span></li>
+      <li><span><b>Predict, then press Play</b> (<kbd>Space</kbd>). Decide on an answer first, and write it down if you can. A wrong guess that you have to explain teaches you more than a right one that you only watched.</span></li>
+      <li><span><b>See what to look for.</b> The box at the top of the <b>What is happening</b> card now tells you. Press <b>Next step</b> there when you are ready.</span></li>
+      <li><span><b>Change one thing.</b> Move one slider, predict again, and restart (<kbd>R</kbd>). Changing one thing at a time is how you find out what matters.</span></li>
+      <li><span><b>Check yourself.</b> Near the end of each overview there are one or two quick questions, with explanations.</span></li>
+    </ol>
+  </section>
+
+  <section id="study" class="narrow">
+    <h2><span class="n">3</span>Using the apps with the course</h2>
+    <ul>
+      <li><b>Before class:</b> read the overview and try the first step or two.</li>
+      <li><b>With the notes:</b> the overviews use the same symbols as the lesson notes. Load a worked example, then change a number the notes did not.</li>
+      <li><b>When you write your own code:</b> use an app as a check. Enter your numbers and compare its answer with your MATLAB or Simulink result.</li>
+      <li><b>When something surprises you:</b> read <b>What is happening</b>, then <b>Checks worth running</b> lower down.</li>
+    </ul>
+    <h3>How the lessons are numbered</h3>
+    <p>The letter is the block and the number is the lesson within it, so C5 is the fifth lesson of Block C.</p>
+    <table class="keys"><tbody>
+      <tr><td>Block A</td><td>Rotational kinematics: describing which way a spacecraft points, and how that changes</td></tr>
+      <tr><td>Block B</td><td>Satellite attitude dynamics: how it moves when nothing pushes on it</td></tr>
+      <tr><td>Block C</td><td>Attitude control, part 1: sensors, actuators and passive stabilization</td></tr>
+      <tr><td>Block D</td><td>Attitude control, part 2: reaction wheels, LQR and thrusters</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="controls">
+    <h2><span class="n">4</span>Controls the apps share</h2>
+    <div class="cols">
+      <div><h3>Setting up a case</h3><ul>
+        <li><b>Presets</b> set everything at once. Use one to get back to a known case.</li>
+        <li>Changing a physical value restarts the run from <span class="sym">t</span> = 0, so you always see the whole story.</li>
+        <li>After you type in a number box, press Enter.</li>
+        <li>In apps with three runs, choose <b>Run 1</b>, <b>2</b> or <b>3</b> to edit that run.</li></ul></div>
+      <div><h3>Watching it</h3><ul>
+        <li>Many motions take minutes or orbits, so the apps start faster than real time. The speed is shown beside <b>Play</b>.</li>
+        <li>Small tilts are often <b>magnified</b> in the 3D view. A label or a control in the view says when. The numbers are never magnified.</li>
+        <li><b>Log scale</b>, where there is one, turns steady growth or decay into a straight line.</li></ul></div>
+      <div><h3>Reading the results</h3><ul>
+        <li><b>What is happening</b> is worked out from your numbers and not from the preset, so it stays right when you change things.</li>
+        <li><b>New to this? Key terms</b> defines the words the app uses.</li>
+        <li>Many tables compare a <b>predicted</b> value, from the lesson's formula, with a <b>measured</b> one, from the simulation. When they disagree, ask which assumption failed.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="keys" class="narrow">
+    <h2><span class="n">5</span>Keyboard shortcuts</h2>
+    <table class="keys"><tbody>
+      <tr><td><kbd>O</kbd></td><td>Open or close the lesson overview</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Restart</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Fit the 3D view, in most apps</td></tr>
+      <tr><td><kbd>0</kbd> <kbd>T</kbd> <kbd>S</kbd></td><td>Isometric, top and side views, in most apps</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close the overview, or leave full screen</td></tr>
+      <tr><td>Others</td><td>Listed under <b>Shortcuts</b> in each app. For example, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> often chooses which run to edit.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="tips" class="narrow">
+    <h2><span class="n">6</span>If something goes wrong</h2>
+    <ul>
+      <li><b>You need an internet connection.</b> The 3D library and the fonts come from public servers. If the 3D view cannot start, the app says so, and the plots and the analysis still work.</li>
+      <li><b>It runs slowly.</b> Close other apps first. Each open one keeps drawing.</li>
+      <li><b>You are lost.</b> Press a preset, or reload the page. Nothing you change is saved, so you cannot break anything.</li>
+      <li><b>The overview is in the way.</b> Clear <b>Show this when the app opens</b> at the bottom of it. Your browser remembers that for each app.</li>
+    </ul>
+  </section>
+
+  <section id="instructors" class="narrow">
+    <h2><span class="n">7</span>Using the apps in class</h2>
+    <ul>
+      <li>Add <code>?step=2</code> to an app's address to open it at step 2, paused with its question on the screen. Everyone then starts from the same place.</li>
+      <li>Add <code>?overview=0</code> to open an app without the overview.</li>
+      <li>Ask for predictions before anyone presses Play. Then have pairs explain the result to each other.</li>
+      <li>The overview's <b>Print</b> button prints it as a handout or a PDF.</li>
+      <li>On a projector, use <b>Full screen</b> and whichever of Light or Dark reads better in the room.</li>
+    </ul>
+  </section>
+
+  <footer>Part of the <a href="../">AstroEngr 445 lesson apps</a>.</footer>
+</div>
+
+<script>
+(function () {
+'use strict';
+/* where each number sits on the screenshot, in percent: left, top, width, height */
+const MARKS = {"1": {"name": "Lesson overview", "box": [72.0, 4.95, 8.12, 2.95]}, "2": {"name": "Presets", "box": [2.06, 13.05, 16.62, 15.05]}, "3": {"name": "Controls", "box": [1.56, 30.74, 17.62, 58.42]}, "4": {"name": "Runs", "box": [21.06, 11.89, 5.62, 10.53]}, "5": {"name": "View buttons", "box": [42.25, 9.79, 9.25, 2.74]}, "6": {"name": "Second pane", "box": [65.0, 9.79, 12.0, 2.74]}, "7": {"name": "Transport", "box": [20.56, 70.42, 56.88, 4.84]}, "8": {"name": "History plot", "box": [20.56, 75.58, 56.88, 22.84]}, "9": {"name": "What is happening", "box": [78.81, 10.21, 19.62, 88.0]}, "10": {"name": "Shortcuts", "box": [85.75, 4.95, 4.62, 2.95]}};
+const el = (id) => document.getElementById(id);
+const root = document.documentElement;
+const shot = el('shot');
+const parts = Array.from(document.querySelectorAll('#parts li'));
+for (const [n, m] of Object.entries(MARKS)) {
+  const [x, y, w, h] = m.box;
+  const box = document.createElement('div'); box.className = 'hbox'; box.dataset.n = n;
+  Object.assign(box.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' });
+  const mk = document.createElement('button'); mk.className = 'mk'; mk.type = 'button'; mk.dataset.n = n; mk.textContent = n;
+  mk.title = m.name; mk.setAttribute('aria-label', n + ': ' + m.name);
+  Object.assign(mk.style, { left: x + '%', top: y + '%' });
+  shot.append(box, mk);
+}
+function show(n) {
+  shot.querySelectorAll('.hbox').forEach((b) => b.classList.toggle('on', b.dataset.n === n));
+  parts.forEach((li) => li.classList.toggle('on', li.dataset.n === n));
+}
+shot.querySelectorAll('.mk').forEach((mk) => {
+  mk.addEventListener('mouseenter', () => show(mk.dataset.n));
+  mk.addEventListener('focus', () => show(mk.dataset.n));
+  mk.addEventListener('click', () => { show(mk.dataset.n); const li = parts.find((p) => p.dataset.n === mk.dataset.n); if (li && window.innerWidth < 1000) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+});
+parts.forEach((li) => { li.addEventListener('mouseenter', () => show(li.dataset.n)); li.addEventListener('click', () => show(li.dataset.n)); });
+shot.addEventListener('mouseleave', () => show(null));
+el('parts').addEventListener('mouseleave', () => show(null));
+const isDark = () => getComputedStyle(root).getPropertyValue('--scheme').trim() === 'dark';
+const sync = () => { el('themeBtn').textContent = isDark() ? 'Light' : 'Dark'; };
+el('themeBtn').addEventListener('click', () => { root.setAttribute('data-theme', isDark() ? 'light' : 'dark'); sync(); });
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', sync);
+sync();
+})();
+</script>
+</body>
+</html>

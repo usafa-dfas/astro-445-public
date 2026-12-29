@@ -1,0 +1,64 @@
+<!-- Lesson C1, part 2 | Attitude determination | Given several measured directions, what is the attitude? Wahba's problem and Davenport's q-method, with real stars. -->
+<sec id="question" nav="The question" title="The question">
+<p>A sensor reports directions $\bar b_i$ in body axes. A catalog, an ephemeris or a field model gives the same directions $\bar r_i$ in a reference frame. The attitude is the rotation that carries one set onto the other:</p>
+$$C_{B/A}\,\bar r_i = \bar b_i, \qquad i = 1,\dots,n$$
+<p>This looks like $Ax = b$, but here the <i>matrix</i> is the unknown. <b>How do you find the best attitude when the measurements do not quite agree?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Choose the rotation with the smallest total mismatch. That is Wahba's problem, and Davenport's q-method turns it into an eigenvalue problem: the best quaternion is the eigenvector of a 4 × 4 matrix <i>K</i> that belongs to its largest eigenvalue.</div>
+<h4>After this part of the lesson you should be able to</h4>
+<ul><li>explain attitude determination and Wahba's problem;</li><li>solve for the quaternion between two sets of vectors with Davenport's q-method;</li><li>recognize from the eigenvalues when the measurements do not determine the attitude.</li></ul>
+</sec>
+<sec id="wahba" nav="Wahba's problem" title="Wahba's problem">
+<p>Three things make this harder than a linear system:</p>
+<ol><li>$C_{B/A}$ must be orthonormal with determinant $+1$, so only three of its nine entries are free.</li><li>One vector is not enough, because turning the spacecraft about it changes nothing. You need at least two that are not parallel.</li><li>Real measurements disagree slightly. The angle between two measured vectors will not exactly match the angle between their references, and then no rotation satisfies every equation.</li></ol>
+<p>So we ask for the rotation that comes closest:</p>
+$$\min_{C_{B/A}}\ \frac12\sum_{i=1}^{n}\left\lVert C_{B/A}\,\bar r_i - \bar b_i\right\rVert^2$$
+<p>It uses only the vectors measured at one instant. A Kalman filter solves a larger problem: it carries the attitude forward with gyro data and corrects it whenever new vectors arrive.</p>
+</sec>
+<sec id="davenport" nav="Davenport's q-method" title="Davenport's q-method">
+<p>With every vector normalized, collect the measured directions in $W = [\hat b_1 \cdots \hat b_n]$ and the references in $V = [\hat r_1 \cdots \hat r_n]$, then form</p>
+$$B = WV^T, \qquad \sigma = \operatorname{Tr}(B), \qquad H = B + B^T, \qquad z = \begin{bmatrix}B_{23}-B_{32}\\ B_{31}-B_{13}\\ B_{12}-B_{21}\end{bmatrix}$$
+$$K = \begin{bmatrix}\sigma & z^T\\ z & H - \sigma I_{3\times3}\end{bmatrix}$$
+<p>Written with the quaternion, the total mismatch is $n - \bar q^T K \bar q$. Making it small means making $\bar q^T K \bar q$ large while $\bar q^T\bar q = 1$. A Lagrange multiplier $\lambda$ handles that constraint and leads to</p>
+$$K\bar q = \lambda\,\bar q$$
+<p>At each solution $\bar q^T K \bar q = \lambda$, so the mismatch is $n - \lambda$. The <b>largest</b> eigenvalue gives the best attitude. The smallest gives the worst possible one.</p>
+<figure class="fig"><svg viewBox="0 0 600 120" role="img" aria-label="Flow: vectors b and r, then B, then K, then the largest eigenvalue, then the quaternion"><arrow/>
+<rect class="box" x="14" y="30" width="110" height="56" rx="7"/><rect class="box" x="166" y="30" width="96" height="56" rx="7"/><rect class="box" x="304" y="30" width="116" height="56" rx="7"/><rect class="box" x="462" y="30" width="124" height="56" rx="7" style="stroke:var(--lo-accent);stroke-width:2.4"/>
+<line class="ln" x1="126" y1="58" x2="163" y2="58" marker-end="url(#ah)"/><line class="ln" x1="264" y1="58" x2="301" y2="58" marker-end="url(#ah)"/><line class="ln" x1="422" y1="58" x2="459" y2="58" marker-end="url(#ah)"/>
+<text x="69" y="54" text-anchor="middle" class="tb">b̂ᵢ and r̂ᵢ</text><text x="69" y="74" text-anchor="middle" class="tm">unit vectors</text><text x="214" y="54" text-anchor="middle" class="tb">B = WVᵀ</text><text x="214" y="74" text-anchor="middle" class="tm">3 × 3</text><text x="362" y="54" text-anchor="middle" class="tb">K</text><text x="362" y="74" text-anchor="middle" class="tm">4 × 4, symmetric</text><text x="524" y="54" text-anchor="middle" class="tb">largest λ</text><text x="524" y="74" text-anchor="middle" class="tm">its eigenvector is q̄</text></svg></figure>
+<h4>Two things the eigenvalues tell you</h4>
+<ul><li><b>$n - \lambda_{max}$ is a free quality check.</b> It is zero when the measurements agree perfectly, and grows with their disagreement.</li><li><b>A repeated largest eigenvalue means the attitude is not determined.</b> There is a whole family of equally good answers, usually because there is only one vector or they are parallel.</li></ul>
+<div class="caution"><b>Pick the largest eigenvalue explicitly.</b> Software does not always return eigenvalues in the order you expect. Also remember that $\bar q$ and $-\bar q$ are the same attitude.</div>
+</sec>
+<sec id="accuracy" nav="Pointing and roll" title="Why a star tracker is worse in roll">
+<p>All the stars in one image lie close to the camera's boresight. Turning about the boresight hardly moves them, so the roll angle is known much less well than the pointing. Stars farther apart help, and so does a second sensor looking in a very different direction.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen"><li><b>Sky view</b><span>The spacecraft, the tracker's field of view, and real stars from a catalog. The ghost is the estimated attitude.</span></li><li><b>Tracker image</b><span>What the camera sees. <b>Error cloud</b> repeats the fix many times and plots the errors.</span></li><li><b>q-method panel</b><span>Every step above with live numbers: B, σ, z, K, its eigenvalues, and the quaternion.</span></li><li><b>Estimate vs truth</b><span>Pointing and roll errors, in arcseconds.</span></li></ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Two sensors that agree" do="[data-preset=appA]"><p>The worked example of Lesson C1, Appendix A: a Sun sensor and a magnetometer, exact.</p>
+<predict>There are n = 2 vectors and they agree perfectly. What should the largest eigenvalue of K be?</predict>
+<watch>λ<sub>max</sub> = 2, so n − λ<sub>max</sub> = 0. The quaternion is [0.9659 0 0 0.2588]<sup>T</sup>, a 30° turn about the third axis.</watch></step>
+<step title="One sensor" do="[data-preset=appAmag]"><p>The same spacecraft with only its magnetometer. The field lies along the third axis.</p>
+<predict>How will the four eigenvalues of K show that the attitude cannot be found?</predict>
+<watch>The largest eigenvalue, 1, appears twice. Any mix of its two eigenvectors fits equally well, and each one is a different turn about the field direction.</watch></step>
+<step title="Sensors that disagree" do="[data-preset=appAtilt]"><p>The Sun sensor now reads 1° too high, so the measured vectors are 89° apart instead of 90°.</p>
+<predict>No rotation can fit both vectors. How will the method share out the 1°?</predict>
+<watch>Equally: each vector ends up 0.50° from its measurement, because both have the same weight. n − λ<sub>max</sub> is no longer zero, but it is only 0.000076, so even a small residual can matter.</watch></step>
+<step title="One star" do="[data-preset=oneStar]"><p>A real star tracker pointed at a patch of sky with a single bright star in it.</p>
+<predict>The star's direction is measured to a few arcseconds. Is that enough?</predict>
+<watch>No, however precise it is. This is step 2 again, with a star. Widen the field of view or raise the magnitude limit until a second star appears.</watch></step>
+<step title="Pointing against roll" do="[data-preset=roll]"><p>The app repeats the fix hundreds of times with fresh noise and plots the errors.</p>
+<predict>Will the roll error be about the same as the pointing error, or larger?</predict>
+<watch>Several times larger. Now widen the field of view: the stars spread away from the boresight and the roll error falls.</watch></step>
+<step title="Gyro and stars together" do="[data-preset=gyroOnly]" tag="Going further"><p>The attitude is carried forward by a gyro with a small bias, and there are no star fixes.</p>
+<predict>How will the error grow with time?</predict>
+<watch>Nearly in a straight line, because a constant rate error integrates to a growing angle. Choose <b>Gyro + fixes</b>: each star fix pulls the error back down, giving a sawtooth.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="3"><q>K has eigenvalues 2.999, −0.4, −1.1 and −1.5, from three unit vectors. Which statement is right?</q><o>The attitude is not determined, because the eigenvalues differ.</o><o>The best quaternion belongs to −1.5.</o><o>The measurements agree perfectly.</o><o>The best quaternion belongs to 2.999, and the measurements nearly agree.</o><why>$n - \lambda_{max} = 3 - 2.999 = 0.001$: small, but not zero. The largest eigenvalue is not repeated, so there is one best answer.</why></quiz>
+<quiz ans="0"><q>Why must every vector be normalized before it goes into W and V?</q><o>The step from the cost function to $n - \bar q^T K\bar q$ assumes unit vectors.</o><o>Otherwise K would not be symmetric.</o><o>Otherwise the quaternion would come out with a negative scalar part.</o><why>Expanding the norm gives $|\bar r_i|^2 + |\bar b_i|^2$, and each is 1 only for a unit vector. Without that, $n - \lambda_{max}$ no longer means anything.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading"><h4>Checks worth running</h4><ul><li>K is symmetric and its trace is zero.</li><li>$n - \lambda_{max}$ is small and never negative.</li><li>Rotate each reference vector by the answer and compare it with its measurement. This is the most convincing check.</li></ul><h4>Reading</h4><p>Yang, Chapter 6. The quaternion conventions are those of Lesson A5.</p></sec>

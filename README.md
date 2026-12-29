@@ -2,7 +2,7 @@
 
 Course materials for students in AstroEngr 445, Department of Astronautics, USAF Academy.
 
-**[Open the lesson apps](https://usafa-dfas.github.io/astro-445-public/)**: interactive apps for lecture and study. They run in your browser, with nothing to install.
+**[Open the lesson apps](https://usafa-dfas.github.io/astro-445-public/)**: interactive apps for lecture and study. They run in your browser, with nothing to install. [Start here](https://usafa-dfas.github.io/astro-445-public/guide/) for a five-minute guide.
 
 ## What is here
 

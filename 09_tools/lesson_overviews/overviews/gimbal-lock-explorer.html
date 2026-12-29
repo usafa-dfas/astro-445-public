@@ -1,0 +1,74 @@
+<!-- Lessons A4 and A7 | Euler-angle singularities | What happens when a spacecraft passes near an attitude its Euler angles cannot describe? Lesson A4 finds the singularity; Lesson A7 shows what it does to the rates. -->
+<sec id="question" nav="The question" title="The question">
+<p>Lesson A4 showed that every Euler-angle sequence has a singular attitude. Lesson A7 asks for more: given the body rates from a gyro, find the <i>rates</i> of the Euler angles, so that the attitude can be updated in real time. <b>What happens to those rates as the spacecraft comes near the singular attitude?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Near a singularity, an ordinary body rate needs enormous Euler-angle rates. At the singularity one direction of rotation cannot be produced at all. The spacecraft is fine: only the description fails, and changing the sequence moves the problem without removing it.</div>
+<h4>After these lessons you should be able to</h4>
+<ul><li>identify the singular attitudes of a 3-1-3 sequence and of the other eleven;</li><li>relate body rates to Euler-angle rates, and say where that relation is singular;</li><li>explain why the quaternion rate equation has no such problem;</li><li>choose a parameter set for real-time propagation and defend the choice.</li></ul>
+</sec>
+<sec id="gimbals" nav="Angles as gimbals" title="Euler angles as three gimbals">
+<p>Mount a payload in three nested rings. Turn the outer ring by $\psi$, the middle by $\theta$ and the inner by $\varphi$, and you have carried out a 3-1-3 Euler sequence with hardware:</p>
+$$C_{B/A} = ROT3(\varphi)\;ROT1(\theta)\;ROT3(\psi)$$
+<figure class="fig"><svg viewBox="0 0 600 190" role="img" aria-label="Left: the outer and inner gimbal axes point in different directions. Right: they line up and one direction is lost"><arrow/>
+<g transform="translate(150,125)"><line class="lb" y2="-92" marker-end="url(#ah)"/><line class="lg" x2="88" y2="20" marker-end="url(#ah)"/><line class="la" x2="-62" y2="-62" marker-end="url(#ah)"/><text x="8" y="-84" class="fb">ψ axis (outer)</text><text x="62" y="42" class="fg">θ axis (middle)</text><text x="-134" y="-66" class="fa">φ axis (inner)</text><path class="ln" d="M0,-40 A40,40 0 0 0 -28,-28"/><text x="-22" y="-44" class="sy">θ</text><text x="0" y="62" text-anchor="middle" class="tb">θ = 45°: three directions</text></g>
+<g transform="translate(440,125)"><line class="lb" x1="-3" x2="-3" y2="-92" marker-end="url(#ah)"/><line class="la" x1="4" x2="4" y2="-70" marker-end="url(#ah)"/><line class="lg" x2="88" y2="20" marker-end="url(#ah)"/><line class="lr" x2="-76" y2="26" style="stroke-dasharray:5 4" marker-end="url(#ah)"/><text x="12" y="-80">ψ and φ axes line up</text><text x="-138" y="12" class="fr">lost direction n̂</text><text x="0" y="62" text-anchor="middle" class="tb">θ = 0: only two</text></g></svg>
+<figcaption>With θ = 0 the outer and inner axes coincide. The three axes then span only a plane, and no gimbal can turn the payload about the direction perpendicular to it.</figcaption></figure>
+<p>At $\theta = 0$ the middle matrix is the identity, and the other two merge:</p>
+$$C_{B/A} = ROT3(\varphi)\;ROT1(0)\;ROT3(\psi) = ROT3(\varphi + \psi)$$
+<p>Only the sum $\varphi + \psi$ can be recovered. Mechanically, two gimbal axes have lined up and a degree of freedom is lost, which is why this is called <b>gimbal lock</b>.</p>
+<h4>Where each family is singular</h4>
+<ul><li><b>Symmetric</b> sequences repeat their first axis (3-1-3, 1-2-1 and four more). They are singular at a middle angle of <b>0° or 180°</b>.</li><li><b>Asymmetric</b> sequences use three different axes (1-2-3, 3-2-1 and four more). They are singular at a middle angle of <b>±90°</b>.</li></ul>
+<p>3-1-3 is singular in the <i>aligned</i> orientation, the one you are most likely to start a simulation in.</p>
+</sec>
+<sec id="rates" nav="The rates (A7)" title="The rates (Lesson A7)">
+<p>The body's angular velocity is the sum of three single-axis rates. Resolve all three in the body frame and add them:</p>
+$$[\omega_{B/A}]_B = S(\theta,\varphi)\begin{bmatrix}\dot\psi\\ \dot\theta\\ \dot\varphi\end{bmatrix}, \qquad S = \begin{bmatrix}\sin\theta\sin\varphi & \cos\varphi & 0\\ \sin\theta\cos\varphi & -\sin\varphi & 0\\ \cos\theta & 0 & 1\end{bmatrix}$$
+<p>A gyro gives the left side, and we want the angle rates, so the matrix has to be inverted:</p>
+$$S^{-1} = \frac{1}{\sin\theta}\begin{bmatrix}\sin\varphi & \cos\varphi & 0\\ \sin\theta\cos\varphi & -\sin\theta\sin\varphi & 0\\ -\cos\theta\sin\varphi & -\cos\theta\cos\varphi & \sin\theta\end{bmatrix}$$
+<p>The $1/\sin\theta$ is the whole story. As $\theta$ approaches zero, $\dot\psi$ and $\dot\varphi$ grow without limit, and at $\theta = 0$ the update produces infinity or NaN. The trouble also starts early: well before the singularity the rates are already large, so a fixed-step update quietly loses accuracy.</p>
+<h4>Why the quaternion does not care</h4>
+$$\dot\varepsilon_{B/A} = \tfrac12\left([\varepsilon_{B/A}^\times] + \eta I\right)[\omega_{B/A}]_B, \qquad \dot\eta = -\tfrac12\,\varepsilon_{B/A}^T\,[\omega_{B/A}]_B$$
+<p>There is nothing here to divide by. The quaternion rate is finite at every attitude, for any finite body rate. The cost is one extra number, whose norm must be reset to 1 now and then.</p>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>3D view</b><span>The three rings and their axes, with the payload in the middle. When the axes line up, the lost direction $\hat n$ appears.</span></li>
+<li><b>Slew command</b><span>The payload is told to turn at a steady rate about one body axis. The gimbals have to follow.</span></li>
+<li><b>Gimbal motors</b><span>Real motors have a top speed. With the limit on, the payload falls behind when the rates it needs are too high.</span></li>
+<li><b>Lock meter</b><span>The distance to the singular angle, and |det S|, which is |sin θ| for 3-1-3 and reaches zero at lock.</span></li>
+<li><b>All 12 sequences</b><span>How far this same attitude is from the singularity of every sequence.</span></li>
+</ul>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Skimming past lock" do="[data-preset=skim];[data-q=rate]">
+<p>A 3-1-3 set. The slew passes about 5° from θ = 0 at 10°/s.</p>
+<predict>The payload turns at a steady 10°/s. How fast will the ψ and φ gimbals have to turn at the closest point: about 10°/s, about 20°/s, or more than 100°/s?</predict>
+<watch>The rates needed for ψ and φ spike in opposite directions, to more than ten times the body rate. The motors stop at 60°/s, so the payload lags behind. See <b>Peak needed this slew</b> and <b>Largest tracking error</b>.</watch></step>
+<step title="The quaternion on the same slew" do="[data-preset=skim];[data-q=quat]">
+<p>Exactly the same slew, with the plot set to the quaternion.</p>
+<predict>Will the quaternion history show any sign of the singularity?</predict>
+<watch>The four curves stay smooth, apart from the small effect of the payload falling behind. Turn off <b>Limit each gimbal rate</b> and run it again to see them with perfect tracking.</watch></step>
+<step title="Straight through the singularity" do="[data-preset=through];[data-q=rate]">
+<p>Now θ passes exactly through zero.</p>
+<predict>This path goes right through the singular attitude. Will it be harder for the gimbals than missing it by 5°?</predict>
+<watch>It is easier. This turn needs only the middle gimbal, so θ simply runs through zero. Lock does not forbid every motion. It removes one direction, and this slew never asks for that one.</watch></step>
+<step title="Starting in lock" do="[data-preset=start];[data-q=err]">
+<p>The payload starts aligned, θ = 0, and is told to turn about b̂₂.</p>
+<predict>Which gimbal can produce a rotation about b̂₂ from here?</predict>
+<watch>None of them can. b̂₂ is the lost direction, so the gimbals do not move and the error grows at the full 10°/s. Set θ to 5° and run it again: now the gimbals can follow, but only by first swinging ψ and φ hard to bring the middle axis around.</watch></step>
+<step title="Changing the sequence" do="[data-preset=pitch];[data-q=rate]">
+<p>The 1-2-3 (roll, pitch, yaw) sequence, pitching up through 90°.</p>
+<predict>1-2-3 is well behaved at zero. Where will it lock instead?</predict>
+<watch>At a pitch of 90°. In the panel <b>This attitude, all 12 sequences</b>, sequences that were in trouble before are now safe and the other way around. The singularity has moved. It has not gone away.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>A 3-1-3 update gives $\dot\psi = 4000°/s$ while the gyros read 2°/s. What is the most likely cause?</q><o>A gyro has failed.</o><o>θ is very close to 0° or 180°.</o><o>The spacecraft is tumbling.</o><o>φ is close to 90°.</o>
+<why>$S^{-1}$ carries a factor of $1/\sin\theta$. The motion is ordinary; its description is close to singular.</why></quiz>
+<quiz ans="2"><q>Why does a flight computer usually propagate a quaternion instead of three Euler angles?</q><o>Three numbers take more storage than four.</o><o>Quaternion integration makes no numerical errors.</o><o>No set of three parameters is free of singularities, and the quaternion rate equation is finite everywhere.</o>
+<why>At least four parameters are needed to avoid singularities. Quaternion integration does drift off unit norm, but renormalizing takes one line.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Common mistakes</h4><ul><li>Using $S^{-1}$ without first checking $\sin\theta$ against zero.</li><li>Forgetting that $[\omega_{B/A}]_B$ is resolved in the body frame, because that is what a body-mounted gyro measures.</li><li>Mixing degrees and radians in the rate equations.</li></ul>
+<h4>Reading</h4><p>Hughes §2.1 to 2.4, and §2.3 for the rates. The <a href="../attitude-parameter-explorer/">Attitude Parameter Explorer</a> compares all four attitude descriptions side by side.</p>
+</sec>
