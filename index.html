@@ -72,12 +72,33 @@ footer { color: var(--muted); font-size: 14px; }
       <span class="eqn">ω = S(θ, φ) ȧ, &nbsp;det S = sin θ</span>
       <span class="go">Open →</span>
     </a>
+    <a class="card" href="attitude-propagation-explorer/">
+      <span class="topic">Lesson A7 · Attitude rates</span>
+      <h3>Attitude Propagation Explorer</h3>
+      <p>One rate gyro feeds a DCM, a set of Euler angles and a quaternion side by side. Work a single update by hand, watch the lengths drift and get repaired, pass close to the Euler-angle singularity, and see how the error falls as the step gets smaller.</p>
+      <span class="eqn">X(t + Δt) ≈ X(t) + Ẋ(t) Δt</span>
+      <span class="go">Open →</span>
+    </a>
     </div>
   </section>
 
   <section aria-labelledby="block-b">
     <h2 class="block" id="block-b"><span>Block B</span> Satellite attitude dynamics</h2>
     <div class="grid">
+    <a class="card" href="spacecraft-inertia-builder/">
+      <span class="topic">Lesson B2 · Inertia matrix</span>
+      <h3>Spacecraft Inertia Builder</h3>
+      <p>Build a spacecraft from boxes, cylinders, rods and point masses. Watch each part turn into the body axes, move to its place and join the total, or run the steps in the wrong order and see what goes wrong.</p>
+      <span class="eqn">I<sub>B</sub> = CᵀI<sub>C</sub> C + m<sub>c</sub>((r<sub>c</sub>ᵀr<sub>c</sub>)1 − r<sub>c</sub> r<sub>c</sub>ᵀ)</span>
+      <span class="go">Open →</span>
+    </a>
+    <a class="card" href="coning-motion-explorer/">
+      <span class="topic">Lessons B7–B8 · Axisymmetric torque-free motion</span>
+      <h3>Coning Motion Explorer</h3>
+      <p>A spinning satellite or a tumbling stage with no torque on it, seen from inertial space and from the body at once. The body cone rolls on the space cone, and the shape alone decides between prograde and retrograde.</p>
+      <span class="eqn">tan θ / tan β = I<sub>t</sub> / I<sub>a</sub>, &nbsp;Ω = ω<sub>3</sub>(I<sub>t</sub> − I<sub>a</sub>) / I<sub>t</sub></span>
+      <span class="go">Open →</span>
+    </a>
     <a class="card" href="polhode-explorer/">
       <span class="topic">Lessons B9–B10 · Torque-free motion</span>
       <h3>Polhode Explorer</h3>

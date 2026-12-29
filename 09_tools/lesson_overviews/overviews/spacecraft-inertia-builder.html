@@ -1,0 +1,72 @@
+<!-- Lesson B2 | Inertia matrix calculations | You know the inertia of a box and of a cylinder. How do you get from there to the inertia matrix of a whole spacecraft? Builds on Lesson B1. -->
+<sec id="question" nav="The question" title="The question">
+<p>Lesson B1 introduced the inertia matrix, which links angular velocity to angular momentum. Tables give it for simple shapes, about each shape's own center of mass and in its own axes. A spacecraft is many such shapes, turned and spread out. <b>How do you combine them into one matrix?</b></p>
+<div class="big"><span class="lo-lbl">The big idea</span>Inertia matrices can be added only when they are all in the same frame and about the same point. So each part goes through the same three steps: <b>turn</b> it into the body axes, <b>move</b> it to the body origin, then <b>add</b> it. The order matters.</div>
+<h4>After this lesson you should be able to</h4>
+<ul><li>turn an inertia matrix into another frame with the similarity transform, in the right direction;</li><li>move it to another point with the parallel axis theorem;</li><li>build the matrix of a whole satellite, one part at a time;</li><li>check the result before you use it.</li></ul>
+</sec>
+<sec id="turn" nav="Turn" title="Step 1: turn it into the body axes">
+<p>In this course the products of inertia are positive quantities, and the matrix carries the minus signs:</p>
+$$I_B = \begin{bmatrix} I_{11} & -I_{12} & -I_{13} \\ -I_{12} & I_{22} & -I_{23} \\ -I_{13} & -I_{23} & I_{33} \end{bmatrix}_B$$
+<p>A part's table inertia $I_C$ is written in its own frame $\mathbf{F}_C$. To write it in axes parallel to $\mathbf{F}_B$:</p>
+$$I_{C'} = C_{C/B}^T\, I_C\, C_{C/B}$$
+<p>Read it from right to left: take body components into the part's frame, apply the part's own inertia, and go back. The part itself has not changed, so the <b>trace</b> and the <b>eigenvalues</b> must come out the same as before. If the trace changes, a matrix is transposed somewhere.</p>
+</sec>
+<sec id="move" nav="Move" title="Step 2: move it to the body origin">
+<p>The axes are now parallel, so the parallel axis theorem applies. With $r_c$ the position of the part's center of mass, in body components:</p>
+$$I_B = I_{C'} + m_c\left((r_c^T r_c)\,\mathbf{1} - r_c\, r_c^T\right)$$
+<p>Each moment grows by the mass times the square of the distance <b>from that axis</b>: $I_{11}$ grows by $m_c(r_{c_2}^2 + r_{c_3}^2)$, and so on. If the offset is along one axis, two moments grow by $m_c d^2$ and the third does not change. If it has parts along two axes, it also adds a product of inertia, such as $m_c r_{c_1} r_{c_3}$.</p>
+<figure class="fig"><svg viewBox="0 0 600 150" role="img" aria-label="Three steps in order: turn the part, move it to its place, then add it to the total"><arrow/>
+<rect class="box" x="20" y="38" width="150" height="66" rx="8"/><rect class="box" x="225" y="38" width="150" height="66" rx="8"/><rect class="box" x="430" y="38" width="150" height="66" rx="8"/>
+<text x="95" y="66" text-anchor="middle">1. Turn</text><text x="95" y="88" text-anchor="middle" class="tm">parallel to the body axes</text><text x="300" y="66" text-anchor="middle">2. Move</text><text x="300" y="88" text-anchor="middle" class="tm">to the body origin O</text><text x="505" y="66" text-anchor="middle">3. Add</text><text x="505" y="88" text-anchor="middle" class="tm">same frame, same point</text>
+<line class="la" x1="172" y1="71" x2="221" y2="71" marker-end="url(#ah)"/><line class="la" x1="377" y1="71" x2="426" y2="71" marker-end="url(#ah)"/><text x="300" y="136" text-anchor="middle" class="tm">The parallel axis theorem needs parallel axes, so turning comes first.</text></svg>
+<figcaption>Every part goes through the same steps, in this order.</figcaption></figure>
+<div class="caution"><b>An inertia matrix carries a frame and a point</b>, the way a column matrix carries a frame. Adding two that disagree gives numbers with no meaning.</div>
+</sec>
+<sec id="screen" nav="On the screen" title="What you see on the screen">
+<ul class="screen">
+<li><b>The satellite</b><span>All the parts, with the body frame at O. Press Play to turn, move and add the selected part.</span></li>
+<li><b>Part</b><span>The matrix after each step, for the selected part. The orange card is the step that is running.</span></li>
+<li><b>Satellite</b><span>What each part adds to the total, and the total itself.</span></li>
+<li><b>The build</b><span>The part's moments, or its products, as it turns and moves. The dashed line is the trace.</span></li>
+<li><b>Method</b><span>Run the steps in the wrong order, or move the total from O to the center of mass.</span></li>
+</ul>
+<p>You can type any mass, size, angle or position, and add up to six parts.</p>
+</sec>
+<sec id="try" nav="Try this" title="Try this, in order">
+<ol class="steps">
+<step title="Turn and move a solar panel" do="[data-preset=panel];[data-pane=part];[data-q=mom]">
+<p>The worked example in the notes, Appendix A: an 8 kg panel, turned 30° about axis 2 and moved 1.5 m along axis 2.</p>
+<predict>Its own matrix is diagonal. Which entries change when it turns, and which when it moves?</predict>
+<watch>Turning trades a little between I₁₁ and I₃₃ and creates I₁₃. I₂₂ and the trace, 5.8155 kg·m², do not move. Moving adds 8 × 1.5² = 18 kg·m² to I₁₁ and I₃₃ and nothing to I₂₂, because the offset is along axis 2.</watch></step>
+<step title="Twice as far" do="[data-preset=panel];[data-pane=part];[data-q=mom];#x2N=3">
+<p>The same panel, 3 m from O.</p>
+<predict>How much does the move add now?</predict>
+<watch>It adds 72 kg·m² to each, four times as much. Distance counts squared, so a light part far out can matter more than a heavy part near the middle.</watch></step>
+<step title="Move first, then turn" do="[data-preset=panel];[data-pane=part];[data-q=pro];#x3N=1;[data-order=wrong]">
+<p>The panel is now off axis 2 as well, 1 m up. The steps run in the wrong order.</p>
+<predict>It is the same mass, shape, angle and distance. Will the matrix come out the same?</predict>
+<watch>No. Turning the finished matrix also turns the offset, so the panel swings about O and ends up away from its outline. The trace is right anyway, so the trace check does not catch this mistake. Set the position along b̂₃ back to 0 and both orders agree, but only because the panel then sits on the axis it turns about.</watch></step>
+<step title="A small mass on a long boom" do="[data-preset=boom];[data-pane=sat];[data-q=mom]">
+<p>A 120 kg bus with a 4 kg tip mass, 5.6 m away on a light boom.</p>
+<predict>Which part adds the most to I₁₁?</predict>
+<watch>The tip mass: 125.4 of 169.6 kg·m², from 3% of the mass. This is how a gravity-gradient satellite gets its shape. Along the boom, about axis 3, it adds nothing.</watch></step>
+<step title="An off-center telescope" do="[data-preset=off];[data-pane=sat];[data-q=pro]">
+<p>A 25 kg telescope is mounted on the bus, ahead of the center and above it. It is not turned.</p>
+<predict>With nothing turned, will every product of inertia be zero?</predict>
+<watch>No. The offset has parts along axes 1 and 3, so I₁₃ = 25 × 0.65 × 0.5 = 8.125 kg·m². The body axes are no longer principal axes. Now load the <b>Counterweight</b> preset: the same mass on the other side of axis 3 cancels it.</watch></step>
+<step title="As flat as it gets" do="[data-preset=plate];[data-pane=sat]" tag="Going further">
+<p>A plate with no thickness. Look at the triangle inequality in the checks.</p>
+<predict>Can one moment of inertia be larger than the other two put together?</predict>
+<watch>No. For a flat plate the largest exactly equals the sum of the other two, and that is the limit. A matrix that breaks this rule does not belong to any real body, so there is a mistake in it.</watch></step>
+</ol>
+</sec>
+<sec id="check" nav="Check yourself" title="Check your understanding">
+<quiz ans="1"><q>You turn an inertia matrix into another frame. Its trace was 12.0 kg·m² before and is 12.7 kg·m² after. What does that tell you?</q><o>The part is now farther from the origin.</o><o>There is a mistake in the transformation.</o><o>The new axes are not principal axes.</o><why>A similarity transform keeps the trace. Leaving the principal axes creates products of inertia, but the sum of the three moments stays the same.</why></quiz>
+<quiz ans="2"><q>Two vendors each send you the inertia matrix of their part, each about that part's own center of mass, with axes parallel to your body frame. What do you do before you add them?</q><o>Nothing. The frames agree.</o><o>Turn both into their principal frames.</o><o>Move both to the same point.</o><why>The axes agree, but the two reference points do not. Each matrix has to be moved to the body origin with the parallel axis theorem first.</why></quiz>
+<quiz ans="0"><q>You move the reference point of a satellite's inertia matrix from O to its center of mass. What can happen to the three moments?</q><o>None of them can grow.</o><o>None of them can shrink.</o><o>They keep the same sum.</o><why>The inertia about O is the inertia about the center of mass plus $m d^2$ terms that are never negative. Going back to the center of mass takes those away. The sum stays the same for a turn, not for a move.</why></quiz>
+</sec>
+<sec id="notes" nav="Notes and reading" title="Notes and reading">
+<h4>Check a matrix before you use it</h4><ul><li>It is symmetric.</li><li>Its diagonal entries and its eigenvalues are positive.</li><li>No moment is larger than the sum of the other two.</li><li>Turning a part did not change its trace.</li><li>Every part is in the same frame and about the same point before you add.</li></ul>
+<h4>Reading</h4><p>The notes for Lesson B2. Appendix B has the formulas for simple shapes. Next, Lesson B3 finds the axes for which every product of inertia is zero.</p>
+</sec>
